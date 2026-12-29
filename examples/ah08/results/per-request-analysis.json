@@ -1,0 +1,454 @@
+{
+  "A-implement": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 5,
+    "hostNumTurns": 12,
+    "hostDurationMs": 59212,
+    "hostApiDurationMs": 58992,
+    "hostUsage": {
+      "fresh": 10,
+      "cacheRead": 83181,
+      "cacheWrite": 28731,
+      "output": 10927,
+      "thinking": 2197
+    },
+    "totalInput": 111922,
+    "knownTokens": 122849,
+    "contextSumFromStream": 111922,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 7762,
+    "lastContext": 32540,
+    "requests": [
+      {
+        "request": 1,
+        "context": 7762,
+        "fresh": 2,
+        "cacheRead": 3807,
+        "cacheWrite": 3953,
+        "growth": null,
+        "tools": [
+          {
+            "name": "Read",
+            "inputChars": 90,
+            "resultChars": 8282
+          },
+          {
+            "name": "Read",
+            "inputChars": 93,
+            "resultChars": 5016
+          },
+          {
+            "name": "Read",
+            "inputChars": 83,
+            "resultChars": 15916
+          }
+        ]
+      },
+      {
+        "request": 2,
+        "context": 20920,
+        "fresh": 2,
+        "cacheRead": 7760,
+        "cacheWrite": 13158,
+        "growth": 13158,
+        "tools": [
+          {
+            "name": "Grep",
+            "inputChars": 180,
+            "resultChars": 1462
+          }
+        ]
+      },
+      {
+        "request": 3,
+        "context": 23169,
+        "fresh": 2,
+        "cacheRead": 20918,
+        "cacheWrite": 2249,
+        "growth": 2249,
+        "tools": [
+          {
+            "name": "Edit",
+            "inputChars": 522,
+            "resultChars": 173
+          },
+          {
+            "name": "Edit",
+            "inputChars": 2217,
+            "resultChars": 173
+          },
+          {
+            "name": "Edit",
+            "inputChars": 3585,
+            "resultChars": 173
+          },
+          {
+            "name": "Edit",
+            "inputChars": 987,
+            "resultChars": 173
+          },
+          {
+            "name": "Edit",
+            "inputChars": 516,
+            "resultChars": 173
+          },
+          {
+            "name": "Edit",
+            "inputChars": 400,
+            "resultChars": 173
+          }
+        ]
+      },
+      {
+        "request": 4,
+        "context": 27531,
+        "fresh": 2,
+        "cacheRead": 23167,
+        "cacheWrite": 4362,
+        "growth": 4362,
+        "tools": [
+          {
+            "name": "Write",
+            "inputChars": 11071,
+            "resultChars": 163
+          }
+        ]
+      },
+      {
+        "request": 5,
+        "context": 32540,
+        "fresh": 2,
+        "cacheRead": 27529,
+        "cacheWrite": 5009,
+        "growth": 5009,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.6771,
+      "cacheWrite": 0.2339,
+      "output": 0.0889
+    },
+    "promptBytes": 3671,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 6845,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  },
+  "C-implement": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 3,
+    "hostNumTurns": 10,
+    "hostDurationMs": 57863,
+    "hostApiDurationMs": 57686,
+    "hostUsage": {
+      "fresh": 6,
+      "cacheRead": 47174,
+      "cacheWrite": 27670,
+      "output": 10759,
+      "thinking": 2530
+    },
+    "totalInput": 74850,
+    "knownTokens": 85609,
+    "contextSumFromStream": 74850,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 20350,
+    "lastContext": 31479,
+    "requests": [
+      {
+        "request": 1,
+        "context": 20350,
+        "fresh": 2,
+        "cacheRead": 3807,
+        "cacheWrite": 16541,
+        "growth": null,
+        "tools": [
+          {
+            "name": "Read",
+            "inputChars": 102,
+            "resultChars": 255
+          }
+        ]
+      },
+      {
+        "request": 2,
+        "context": 23021,
+        "fresh": 2,
+        "cacheRead": 20348,
+        "cacheWrite": 2671,
+        "growth": 2671,
+        "tools": [
+          {
+            "name": "Edit",
+            "inputChars": 523,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 216,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 477,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 498,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 1433,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 570,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 3742,
+            "resultChars": 107
+          },
+          {
+            "name": "Write",
+            "inputChars": 10961,
+            "resultChars": 163
+          }
+        ]
+      },
+      {
+        "request": 3,
+        "context": 31479,
+        "fresh": 2,
+        "cacheRead": 23019,
+        "cacheWrite": 8458,
+        "growth": 8458,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.551,
+      "cacheWrite": 0.3232,
+      "output": 0.1257
+    },
+    "promptBytes": 33442,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 11990,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  },
+  "C-retry": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 2,
+    "hostNumTurns": 3,
+    "hostDurationMs": 6765,
+    "hostApiDurationMs": 6637,
+    "hostUsage": {
+      "fresh": 4,
+      "cacheRead": 26958,
+      "cacheWrite": 16670,
+      "output": 957,
+      "thinking": 199
+    },
+    "totalInput": 43632,
+    "knownTokens": 44589,
+    "contextSumFromStream": 43632,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 21364,
+    "lastContext": 22268,
+    "requests": [
+      {
+        "request": 1,
+        "context": 21364,
+        "fresh": 2,
+        "cacheRead": 5596,
+        "cacheWrite": 15766,
+        "growth": null,
+        "tools": [
+          {
+            "name": "Edit",
+            "inputChars": 571,
+            "resultChars": 107
+          },
+          {
+            "name": "Edit",
+            "inputChars": 537,
+            "resultChars": 107
+          }
+        ]
+      },
+      {
+        "request": 2,
+        "context": 22268,
+        "fresh": 2,
+        "cacheRead": 21362,
+        "cacheWrite": 904,
+        "growth": 904,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.6046,
+      "cacheWrite": 0.3739,
+      "output": 0.0215
+    },
+    "promptBytes": 35825,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 12408,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  },
+  "C-review": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 1,
+    "hostNumTurns": 1,
+    "hostDurationMs": 11546,
+    "hostApiDurationMs": 11143,
+    "hostUsage": {
+      "fresh": 2,
+      "cacheRead": 3223,
+      "cacheWrite": 7276,
+      "output": 1584,
+      "thinking": 913
+    },
+    "totalInput": 10501,
+    "knownTokens": 12085,
+    "contextSumFromStream": 10501,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 10501,
+    "lastContext": 10501,
+    "requests": [
+      {
+        "request": 1,
+        "context": 10501,
+        "fresh": 2,
+        "cacheRead": 3223,
+        "cacheWrite": 7276,
+        "growth": null,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.2667,
+      "cacheWrite": 0.6021,
+      "output": 0.1311
+    },
+    "promptBytes": 11309,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 7674,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  },
+  "P1a-implement": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 2,
+    "hostNumTurns": 3,
+    "hostDurationMs": 22575,
+    "hostApiDurationMs": 22453,
+    "hostUsage": {
+      "fresh": 4,
+      "cacheRead": 13839,
+      "cacheWrite": 10813,
+      "output": 4563,
+      "thinking": 0
+    },
+    "totalInput": 24656,
+    "knownTokens": 29219,
+    "contextSumFromStream": 24656,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 10034,
+    "lastContext": 14622,
+    "requests": [
+      {
+        "request": 1,
+        "context": 10034,
+        "fresh": 2,
+        "cacheRead": 3807,
+        "cacheWrite": 6225,
+        "growth": null,
+        "tools": [
+          {
+            "name": "Write",
+            "inputChars": 4825,
+            "resultChars": 169
+          },
+          {
+            "name": "Write",
+            "inputChars": 5380,
+            "resultChars": 163
+          }
+        ]
+      },
+      {
+        "request": 2,
+        "context": 14622,
+        "fresh": 2,
+        "cacheRead": 10032,
+        "cacheWrite": 4588,
+        "growth": 4588,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.4736,
+      "cacheWrite": 0.3701,
+      "output": 0.1562
+    },
+    "promptBytes": 8638,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 7875,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  },
+  "P1a-review": {
+    "file": "<host log>",
+    "available": true,
+    "responsesInStream": 1,
+    "hostNumTurns": 1,
+    "hostDurationMs": 11802,
+    "hostApiDurationMs": 11398,
+    "hostUsage": {
+      "fresh": 2,
+      "cacheRead": 3223,
+      "cacheWrite": 8892,
+      "output": 1325,
+      "thinking": 616
+    },
+    "totalInput": 12117,
+    "knownTokens": 13442,
+    "contextSumFromStream": 12117,
+    "streamSumEqualsHostInput": true,
+    "firstContext": 12117,
+    "lastContext": 12117,
+    "requests": [
+      {
+        "request": 1,
+        "context": 12117,
+        "fresh": 2,
+        "cacheRead": 3223,
+        "cacheWrite": 8892,
+        "growth": null,
+        "tools": []
+      }
+    ],
+    "shares": {
+      "cacheRead": 0.2398,
+      "cacheWrite": 0.6615,
+      "output": 0.0986
+    },
+    "promptBytes": 14470,
+    "estimatedFixedOverheadOfFreshSession": {
+      "value": 8500,
+      "basis": "first request context minus prompt bytes divided by 4 (an estimate; the tokenizer is not available)"
+    }
+  }
+}

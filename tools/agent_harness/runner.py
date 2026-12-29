@@ -45,8 +45,10 @@ def validate_commands(commands):
     """Strict validation of profile.commands. Returns the list of command dicts (empty if none are declared)."""
     if commands is None:
         return []
-    if not isinstance(commands, dict) or set(commands) - {"notes", "allowedExecutables", "verify", "fix"}:
-        raise InputError("commands may only contain notes, allowedExecutables, verify, fix")
+    if not isinstance(commands, dict) or set(commands) - {"notes", "allowedExecutables", "verify", "fix", "failFast"}:
+        raise InputError("commands may only contain notes, allowedExecutables, verify, fix, failFast")
+    if type(commands.get("failFast", False)) is not bool:
+        raise InputError("commands.failFast must be a boolean")
     validate_fixers(commands)
     verify = commands.get("verify", [])
     if not verify:
@@ -180,7 +182,53 @@ def run_fixer(fixer, project_root, files, out_dir, *, cancel_event=None, time_bu
     return record
 
 
-_FAIL_LINE = re.compile(r"(\berror\b|\bFAIL(?:ED)?\b|\[warn\]|\bAssertionError\b|\u00d7|\u2717|\bTS\d{4}\b)", re.I)
+_FAIL_LINE = re.compile(r"(\berror\b|\bFAIL(?:ED)?\b|\[warn\]|\bAssertionError\b|\u00d7|\u2717|\bTS\d{4,5}\b)", re.I)
+
+
+_PATH_ONLY = re.compile(r"^(?:[A-Za-z]:)?[\\/A-Za-z0-9_.@+-]+\.[A-Za-z0-9]+$")
+_ESLINT_LINE = re.compile(r"^\s+(\d+):(\d+)\s+(?:error|warning)\s+(.*)$")
+_TSC_LINE = re.compile(r"^(?P<p>[A-Za-z0-9_./\\:@+-]+?\.[A-Za-z0-9]+)\((?P<l>\d+),(?P<c>\d+)\):\s*(?:error|warning)\s+(?P<m>.*)$")
+_COLON_LINE = re.compile(r"(?P<p>[A-Za-z0-9_./\\@+-]+?\.[A-Za-z0-9]+):(?P<l>\d+):(?P<c>\d+)(?:\s+(?P<m>.*))?$")
+_PRETTIER_WARN = re.compile(r"^\[warn\]\s+(?P<p>\S+\.[A-Za-z0-9]+)\s*$")
+
+
+def classify_failure(lines):
+    """A coarse, deterministic class for a failed check from its own output: STYLE, LINT, TYPE, TEST or UNKNOWN. A label for routing, never a verdict."""
+    text = chr(10).join(lines)
+    if _PRETTIER_WARN.search(text) or any(_PRETTIER_WARN.match(ln) for ln in lines) or "Code style issues found" in text:
+        return "STYLE"
+    if re.search(r"\bTS\d{4,5}\b", text):
+        return "TYPE"
+    if any(_ESLINT_LINE.match(ln) for ln in lines) or re.search(r"\berror\s+.*\b[a-z-]+/[a-z-]+\b|\bno-[a-z-]+\b", text):
+        return "LINT"
+    if re.search(r"\bAssertionError\b|\bFAIL\b|×|expected .* to ", text):
+        return "TEST"
+    return "UNKNOWN"
+
+
+def failure_locations(lines):
+    """(path, line, message) triples that a check printed, for the common formats: ESLint stylish, tsc, `path:line:col`, Prettier warnings (whole file: line 0)."""
+    found, current = [], None
+    for ln in lines:
+        m = _TSC_LINE.match(ln.strip())
+        if m:
+            found.append((m.group("p").replace(chr(92), "/"), int(m.group("l")), m.group("m")[:160]))
+            continue
+        m = _PRETTIER_WARN.match(ln.strip())
+        if m:
+            found.append((m.group("p").replace(chr(92), "/"), 0, "formatting"))
+            continue
+        if _PATH_ONLY.match(ln.strip()):
+            current = ln.strip().replace(chr(92), "/")
+            continue
+        m = _ESLINT_LINE.match(ln)
+        if m and current:
+            found.append((current, int(m.group(1)), m.group(3)[:160]))
+            continue
+        m = _COLON_LINE.search(ln.strip())
+        if m:
+            found.append((m.group("p").replace(chr(92), "/"), int(m.group("l")), (m.group("m") or "")[:160]))
+    return found
 
 
 def summarize_failure(result, evidence_dir, max_lines=12, max_line_chars=200, max_chars=2400):
@@ -189,7 +237,7 @@ def summarize_failure(result, evidence_dir, max_lines=12, max_line_chars=200, ma
     The logs are tool output (data); the caller must label the text as such. Only lines that look like errors are kept
     (never the whole log); when none match, the last lines are used. Nothing here decides pass or fail.
     """
-    lines = []
+    lines, raw_lines = [], []  # raw_lines keep their indentation: some formats (ESLint) are recognised by it
     for stream in ("stdout", "stderr"):
         path = os.path.join(evidence_dir, "%s.%s.log" % (result["id"], stream))
         try:
@@ -198,6 +246,7 @@ def summarize_failure(result, evidence_dir, max_lines=12, max_line_chars=200, ma
         except OSError:
             continue
         lines += [ln.strip()[:max_line_chars] for ln in text.splitlines() if ln.strip()]
+        raw_lines += [ln.rstrip() for ln in text.splitlines() if ln.strip()]
     picked = [ln for ln in lines if _FAIL_LINE.search(ln)][:max_lines] or lines[-min(max_lines, 6):]
     out, used = [], 0
     for ln in picked:
@@ -206,7 +255,7 @@ def summarize_failure(result, evidence_dir, max_lines=12, max_line_chars=200, ma
         out.append(ln)
         used += len(ln)
     return {"id": result["id"], "status": result["status"], "reasons": list(result.get("reasons") or []), "exitCode": result.get("exitCode"),
-            "parsed": result.get("parsed"), "lines": out}
+            "parsed": result.get("parsed"), "lines": out, "class": classify_failure(raw_lines), "locations": failure_locations(raw_lines)[:40]}
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -341,7 +390,7 @@ def changed_between(before, after):
 
 
 def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_dir, *, approved_heavy=(), cancel_event=None,
-               time_budget_s=None, platform=None, parent_env=None, snapshot=None):
+               time_budget_s=None, platform=None, parent_env=None, snapshot=None, fail_fast=False):
     """Execute the profile's verification commands and write evidence plus a bundle under out_dir (which must not exist).
 
     commands: output of validate_commands (already trusted); approved_heavy: ids of heavy commands the caller has an approval for.
@@ -391,7 +440,9 @@ def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_
         cid = cmd["id"]
         record = {"id": cid, "argv": [redact.redact_text(a)[0] for a in cmd["argv"]], "cwd": cmd["cwd"], "heavy": cmd["heavy"], "timeoutSeconds": cmd["timeoutSeconds"]}
         status, reasons, exit_code, parsed = "NOT_RUN", [], None, None
-        if cmd.get("platforms") and not any(platform.startswith(p) for p in cmd["platforms"]):
+        if fail_fast and any(r["status"] == "FAIL" for r in results):
+            reasons = ["SKIPPED_AFTER_EARLIER_FAILURE"]  # the run cannot complete anyway; NOT_RUN keeps it honest that these did not run
+        elif cmd.get("platforms") and not any(platform.startswith(p) for p in cmd["platforms"]):
             reasons = ["PLATFORM_UNAVAILABLE"]
         elif cmd["heavy"] and cid not in approved_heavy:
             reasons = ["APPROVAL_REQUIRED"]

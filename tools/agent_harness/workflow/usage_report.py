@@ -11,7 +11,15 @@ def _val(telemetry, key):
     return field.get("value") if field.get("status") in ("MEASURED", "DERIVED") else None
 
 
-def usage_report(events):
+def class_costs(row, weights):
+    """USD per token class for one call under `weights` (USD per million tokens), or None if a class is unknown. An estimate, never a billed figure."""
+    parts = {"fresh": row.get("inputTokens"), "cacheRead": row.get("cachedInputTokens"), "cacheWrite": row.get("cacheWriteTokens"), "output": row.get("outputTokens")}
+    if any(v is None for v in parts.values()):
+        return None
+    return {k: round(v * float(weights["perMillion"][k]) / 1e6, 6) for k, v in parts.items()}
+
+
+def usage_report(events, weights=None):
     calls, steps, totals = [], {}, {"calls": 0, "unknownUsageCalls": 0, "inputTokens": 0, "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0,
                                     "totalInputTokens": 0, "knownTokens": 0, "hostReportedCost": Decimal(0), "unknownCostCalls": 0, "durationMs": 0}
     for event in events:
@@ -30,6 +38,8 @@ def usage_report(events):
                "turns": ((tel.get("source") or {}).get("turnCount") or {}).get("value"), "changedPaths": d.get("changedPaths"), "trace": d.get("trace")}
         known = row["totalInputTokens"] is not None and row["outputTokens"] is not None
         row["knownTokens"] = row["totalInputTokens"] + row["outputTokens"] if known else None
+        if weights is not None:
+            row["costByClassEstimate"] = class_costs(row, weights)
         calls.append(row)
         step = steps.setdefault(d.get("step"), {"calls": 0, "knownTokens": 0, "unknownUsageCalls": 0, "durationMs": 0})
         step["calls"] += 1
@@ -49,5 +59,9 @@ def usage_report(events):
         else:
             totals["unknownCostCalls"] += 1
     totals["hostReportedCost"] = str(totals["hostReportedCost"])
+    if weights is not None:
+        known = [c["costByClassEstimate"] for c in calls if c.get("costByClassEstimate")]
+        totals["costByClassEstimate"] = {k: round(sum(c[k] for c in known), 6) for k in ("fresh", "cacheRead", "cacheWrite", "output")} if known else None
+        totals["costByClassBasis"] = weights.get("basis")
     return {"calls": calls, "byStep": steps, "totals": totals,
             "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing"}

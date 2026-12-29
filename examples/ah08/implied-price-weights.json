@@ -1,0 +1,5 @@
+{
+  "perMillion": {"fresh": 2.0, "cacheRead": 0.1, "cacheWrite": 4.0, "output": 10.0},
+  "currency": "USD",
+  "basis": "implied by the host-reported cost estimates of 12 real calls (least squares, maximum residual 0.0000 USD); NOT an official price list and valid only for the model and CLI version those calls used (claude-sonnet-5-5, Claude Code 2.1.330); the cache write figure is for the 1-hour cache that the calls reported"
+}

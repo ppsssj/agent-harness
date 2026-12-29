@@ -144,8 +144,54 @@ def cmd_usage(args):
     if not ledger.exists():
         sys.stdout.write(_dump({"runId": args.run_id, "refused": True, "reasons": ["RUN_NOT_FOUND"]}) + "\n")
         return 5
-    sys.stdout.write(_dump(usage_report.usage_report(ledger.read())) + "\n")
+    weights = None
+    if args.price_weights:
+        with open(args.price_weights, "rb") as handle:
+            weights = json.loads(handle.read().decode("utf-8"))
+    sys.stdout.write(_dump(usage_report.usage_report(ledger.read(), weights)) + "\n")
     return 0
+
+
+def cmd_checks(args):
+    """Deterministic Only mode: no model is called. Run the approved profile's fixers (optional) and checks on a tree, then let the verifier decide."""
+    import tempfile  # noqa: F401  (kept local: only this command needs it)
+    from .. import evidence, profile as prof, runner
+    from ..jsonutil import loads as json_loads
+    profile_path = os.path.abspath(args.profile)
+    try:
+        with open(profile_path, "rb") as handle:
+            profile = prof.validate_profile(json_loads(handle.read()))
+    except (OSError, InputError) as exc:
+        sys.stderr.write("workflow checks: cannot use the profile: %s\n" % str(exc)[:200])
+        return 2
+    if profile.get("status") != "APPROVED" or prof.profile_digest(profile) != args.profile_digest:
+        sys.stderr.write("workflow checks: the profile must be APPROVED and match --profile-digest\n")
+        return 2
+    project = os.path.abspath(args.project)
+    out_dir = os.path.abspath(args.out)
+    if os.path.commonpath([project, out_dir]) == project:
+        sys.stderr.write("workflow checks: --out must be outside the project\n")
+        return 2
+    commands = runner.validate_commands(profile.get("commands"))
+    before = runner.tree_snapshot(project)
+    snapshot = None if before is None else {"treeSha256": before["treeSha256"], "fileCount": before["fileCount"], "changedFiles": {}}
+    try:
+        result = runner.run_checks(commands, project, args.run_id, "checks-only", profile.get("profileId", "project"), args.commit, out_dir,
+                                   snapshot=snapshot, fail_fast=bool((profile.get("commands") or {}).get("failFast", False)))
+    except runner.RunnerError as exc:
+        sys.stderr.write("workflow checks: %s: %s\n" % (exc.code, str(exc)[:200]))
+        return 5
+    after = runner.tree_snapshot(project)
+    moved = before is not None and (after is None or after["treeSha256"] != before["treeSha256"])
+    with open(result["bundle"], "rb") as handle:
+        bundle = json_loads(handle.read())
+    policy, _ = prof.effective_policy(profile)
+    verdict = evidence.verify(bundle, os.path.dirname(result["bundle"]), policy, expect_run_id=args.run_id, expect_commit=args.commit)
+    out = {"mode": "deterministic_only", "aiCalls": 0, "status": "TREE_CHANGED_DURING_CHECKS" if moved else verdict["status"], "failureReasons": verdict["failureReasons"],
+           "checks": [{"id": c["id"], "status": c["status"], "reasons": c["reasons"]} for c in result["commands"]], "bundle": result["bundle"],
+           "bundleSha256": result["bundleSha256"], "treeSha256": None if before is None else before["treeSha256"]}
+    sys.stdout.write(_dump(out) + "\n")
+    return 5 if moved else verdict["exitCode"]
 
 
 def cmd_cancel(args):
@@ -181,7 +227,17 @@ def register(top):
         p = group.add_parser(name)
         common(p)
         p.add_argument("run_id")
+        if name == "usage":
+            p.add_argument("--price-weights", help="JSON {perMillion: {fresh, cacheRead, cacheWrite, output}, basis}; adds an estimated cost per token class")
         p.set_defaults(func=func)
+    p = group.add_parser("checks", help="deterministic only: run an approved profile's checks on a tree with no model call and verify the evidence")
+    p.add_argument("--project", required=True)
+    p.add_argument("--profile", required=True)
+    p.add_argument("--profile-digest", required=True, help="digest supplied by the project owner")
+    p.add_argument("--commit", required=True, help="full commit SHA the evidence is bound to")
+    p.add_argument("--run-id", required=True)
+    p.add_argument("--out", required=True, help="evidence directory (must not exist, must be outside the project)")
+    p.set_defaults(func=cmd_checks)
     p = group.add_parser("approve")
     common(p)
     p.add_argument("run_id")

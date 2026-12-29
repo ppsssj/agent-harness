@@ -59,6 +59,9 @@ class Spec:
     review_require_globs: Tuple[str, ...] = ()       # review mode "risk": any match makes the review mandatory
     review_min_changed_lines: Optional[int] = None
     review_test_globs: Tuple[str, ...] = ()
+    context_retry: str = "excerpts"                  # retry context: "excerpts" (error locations, whole files as a fallback) or "full" (the whole pack again)
+    context_excerpt_lines: int = 20
+    context_stable_first: bool = True                # files the step may write go last in the pack, so the unchanged prefix is identical between attempts
 
 
 def _obj(value, where, allowed, required=()):
@@ -92,7 +95,7 @@ def _plain(obj, key=None):
 def load_spec(raw):
     raw = _plain(raw)
     top = _obj(raw, "spec", ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps", "verify",
-                             "budget", "hostTimeoutSeconds", "gates", "logRoot", "hosts", "checks", "context", "claudeStream"),
+                             "budget", "hostTimeoutSeconds", "gates", "logRoot", "hosts", "checks", "context", "claudeStream", "routing"),
                ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps"))
     if top["schemaVersion"] != SPEC_VERSION:
         raise InputError("schemaVersion must be '%s'" % SPEC_VERSION)
@@ -144,7 +147,10 @@ def load_spec(raw):
     skip = review.get("skipGlobs", [])
     if not isinstance(skip, list) or not all(isinstance(p, str) for p in skip):
         raise InputError("steps.review.skipGlobs must be a list of globs")
-    ctx = _obj(top.get("context", {}), "context", ("files", "maxBytes", "maxFileBytes"))
+    ctx = _obj(top.get("context", {}), "context", ("files", "maxBytes", "maxFileBytes", "retry", "excerptLines", "stableFirst"))
+    ctx_retry, ctx_lines, ctx_stable = ctx.get("retry", "excerpts"), ctx.get("excerptLines", 20), ctx.get("stableFirst", True)
+    if ctx_retry not in ("excerpts", "full") or type(ctx_lines) is not int or not 5 <= ctx_lines <= 100 or type(ctx_stable) is not bool:
+        raise InputError("context.retry must be excerpts or full, context.excerptLines an integer from 5 to 100, context.stableFirst a boolean")
     ctx_files = ctx.get("files", [])
     if not isinstance(ctx_files, list) or not all(isinstance(p, str) for p in ctx_files) or len(ctx_files) > 40:
         raise InputError("context.files must be a list of at most 40 relative paths")
@@ -158,6 +164,13 @@ def load_spec(raw):
     stream = top.get("claudeStream", False)
     if type(stream) is not bool:
         raise InputError("claudeStream must be a boolean")
+    if parse_budget(top.get("budget")).enforce_stream_input and not stream:
+        raise InputError("budget.enforceStreamInput needs claudeStream (the cap is read from the stream)")
+    routing = _obj(top.get("routing", {}), "routing", ("mode",))
+    if "mode" in routing:
+        from . import routing as routing_mod
+        routing_mod.validate_mode(routing["mode"], mode, top.get("checks") is not None, parse_budget(top.get("budget")).max_retries,
+                                  parse_budget(top.get("budget")).on_unknown_usage)
     checks = top.get("checks")
     verify = _obj(top.get("verify", {}), "verify", ("bundle", "evidenceRoot", "policy", "requiredPolicyDigest"), () if checks else ("bundle",))
     bundle = _text(verify["bundle"], "verify.bundle", 1000) if "bundle" in verify else None
@@ -215,4 +228,4 @@ def load_spec(raw):
                 plan_prompt, _text(impl["prompt"], "steps.implement.prompt"), tuple(scope), tuple(extra_tools), mode, tuple(skip), bundle,
                 verify.get("evidenceRoot"), policy, pinned, parse_budget(top.get("budget")), float(timeout), tuple(gates), log_root, digest,
                 tuple(sorted(hosts.items())), checks_profile, checks_digest, checks_output, tuple(ctx_files), ctx_max, ctx_file_max, stream,
-                tuple(require), min_lines, tuple(tests))
+                tuple(require), min_lines, tuple(tests), ctx_retry, ctx_lines, ctx_stable)

@@ -65,6 +65,7 @@ class ProcessOutcome:
     stderr_path: Optional[str] = None
     truncated: bool = False
     redactions: int = 0
+    monitor_stop: Optional[str] = None  # why a monitor ended the run early (the child was killed)
     notes: list = field(default_factory=list)
 
 
@@ -108,7 +109,7 @@ def _pump(stream, raw, path, limit, state):
                 state["truncated"] = True  # keep draining so the child cannot block on a full pipe
 
 
-def run_process(argv, cwd, env, stdin_bytes, timeout_s, stdout_path, stderr_path, max_bytes, cancel_event=None):
+def run_process(argv, cwd, env, stdin_bytes, timeout_s, stdout_path, stderr_path, max_bytes, cancel_event=None, monitor=None):
     """Execute argv (list, never a shell string). Always returns a ProcessOutcome; never raises for child failures."""
     outcome = ProcessOutcome(stdout_path=stdout_path, stderr_path=stderr_path)
     kwargs = {}
@@ -147,12 +148,20 @@ def run_process(argv, cwd, env, stdin_bytes, timeout_s, stdout_path, stderr_path
     for t in threads:
         t.start()
     stop = None
+    next_poll = time.monotonic() + 0.5
     while True:
         try:
             proc.wait(timeout=0.05)
             break
         except subprocess.TimeoutExpired:
             pass
+        if monitor is not None and time.monotonic() >= next_poll:
+            next_poll = time.monotonic() + 0.5
+            reason = monitor(bytes(out_raw))  # a snapshot of what the child has written so far
+            if reason:
+                stop = "monitor"
+                outcome.monitor_stop = reason
+                break
         if cancel_event is not None and cancel_event.is_set():
             stop = "cancelled"
             break

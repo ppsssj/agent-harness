@@ -231,7 +231,7 @@ class WorkflowTests(unittest.TestCase):
         implementer = [p for role, p in prompts if role == "implementer"][0]
         self.assertIn("CONTRACT = 'worker-log-v1'", implementer)
         event = [e["data"] for e in self.box.events() if e["type"] == "context_pack"][0]
-        self.assertEqual([(f["path"], f["included"]) for f in event["files"]], [("src/ctx.py", True), (".env", False)])
+        self.assertEqual([(f["path"], f["included"]) for f in event["files"]], [(".env", False), ("src/ctx.py", True)])  # files the step may write are ordered last
         self.assertEqual(event["omitted"], [".env"])
 
     def test_the_pack_is_recorded_once_even_when_the_step_restarts_after_an_approval_pause(self):

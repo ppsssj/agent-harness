@@ -116,6 +116,8 @@ In every group the code behaves as the contract requires (acceptance 11 of 11) a
 
 The context at the first model request was 7,762 tokens in A and 20,350 in C (the pack makes every request larger); C's first attempt needed 10 requests and 9 tool calls against A's 12 and 11. Each group's own tests killed all seven "remove one log call" mutants applied to its own `worker.ts` (7 of 7 in A, B and C), so the three test suites are equally strong on that probe.
 
+**Correction (AH-08):** the row "Model requests (the host's `num_turns`)" is mislabelled. `num_turns` equals the number of tool calls plus one; the model requests are the distinct responses of the stream (A 5, C 3 + 2 + 1). See `docs/AH_08_TOKEN_ANALYSIS.md`.
+
 ### 9.3 What happened inside C
 
 The first attempt (85,609 known tokens) passed `format`, `typecheck` and the tests but failed `lint`: a `throw` inside a `finally` (`no-unsafe-finally`). The retry received the failed check, its error line and the changed-file list, and fixed it in one 11.8-second call (44,589 known tokens, 957 output tokens). The formatter ran twice and reported both files `(unchanged)`: **it contributed nothing on this task**. The reviewer ran because two triggers held (sensitive path, then a retry) and found nothing blocking, but it said it could not judge the new test file: see finding 1.
