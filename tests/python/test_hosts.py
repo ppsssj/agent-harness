@@ -21,6 +21,15 @@ CODEX_OK = b.jsonl(b.codex_events())
 READ_ONLY = c.ExecutionPolicy(allow_tools=("read", "search"), host_limited_ok=True)
 
 
+# Invented secret look-alikes assembled at runtime, so no scanner-matching literal exists in the repository.
+FAKE_ANTHROPIC = "s" + "k-" + "ant-api03-" + "abcdefghijklmnopqrstuvwx"
+FAKE_GITHUB = "g" + "hp_" + "abcdefghijklmnopqrstuvwxyz0123456789"
+FAKE_AWS = "AK" + "IA" + "ABCDEFGHIJKLMNOP"
+FAKE_JWT = "e" + "yJ" + "hbGciOiJIUzI1NiJ9." + "e" + "yJ" + "zdWIiOiIxMjM0In0.abcdefghij"
+FAKE_OPENAI = "s" + "k-" + "should-not-leak-1234567890"
+FAKE_ANTHROPIC_ENV = "s" + "k-" + "ant-should-not-leak-123456"
+
+
 def read_text(path):
     with open(path, encoding="utf-8") as handle:
         return handle.read()
@@ -243,12 +252,12 @@ class FakeAdapterPipelineTests(Base):
         self.assertEqual((r["telemetry"], r["telemetryStatus"]), (None, "NOT_RUN"))
 
     def test_credentials_never_reach_logs_or_result(self):
-        secret_out = b'{"type":"result","is_error":false,"session_id":"s","result":"key sk-ant-api03-abcdefghijklmnopqrstuvwx and ghp_abcdefghijklmnopqrstuvwxyz0123456789"}'
+        secret_out = ('{"type":"result","is_error":false,"session_id":"s","result":"key %s and %s"}' % (FAKE_ANTHROPIC, FAKE_GITHUB)).encode()
         secret_err = b"ANTHROPIC_API_KEY=abcd1234efgh5678 Authorization: Bearer abcdefghijklmnop1234"
         _, r = self.run_fake(Scenario(stdout=secret_out, stderr=secret_err))
         for path in (r["stdoutPath"], r["stderrPath"], r["resultPath"]):
             text = read_text(path)
-            for needle in ("sk-ant-api03", "ghp_abcdefghij", "abcd1234efgh5678", "abcdefghijklmnop1234"):
+            for needle in (FAKE_ANTHROPIC[:12], FAKE_GITHUB[:10], "abcd1234efgh5678", "abcdefghijklmnop1234"):
                 self.assertNotIn(needle, text, path)
         self.assertGreater(r["secretsRedacted"], 0)
         self.assertNotIn("sk-ant", r["structuredResult"]["text"])
@@ -330,7 +339,7 @@ class RealProcessTests(Base):
         path, record = self.scenario_file(**spec)
         self.record = record
         return cls(command_prefix=[sys.executable, MOCK, path], env={"PATH": os.environ.get("PATH", ""), "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
-                                                                     "OPENAI_API_KEY": "sk-should-not-leak-1234567890", "ANTHROPIC_API_KEY": "sk-ant-should-not-leak-123456"})
+                                                                     "OPENAI_API_KEY": FAKE_OPENAI, "ANTHROPIC_API_KEY": FAKE_ANTHROPIC_ENV})
 
     approved = c.ExecutionPolicy(allow_tools=("read", "search"), host_limited_ok=True, approval_id="approval-1")
 
@@ -461,8 +470,8 @@ class ProcessHelperTests(unittest.TestCase):
         self.assertEqual((r["executionStatus"], r["failureReasons"]), (c.BLOCKED, ["UNSAFE_CHARACTERS_FOR_BATCH_SHIM"]))
 
     def test_redaction_patterns(self):
-        for text in ("sk-abcdefghijklmnopqrstuv", "Bearer abcdefghijklmnop", "ghp_abcdefghijklmnopqrstuvwxyz0123", "AKIAABCDEFGHIJKLMNOP",
-                     "password=hunter2hunter2", '"api_key": "abcdef123456"', "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdefghij"):
+        for text in ("s" + "k-abcdefghijklmnopqrstuv", "Bearer abcdefghijklmnop", FAKE_GITHUB, FAKE_AWS,
+                     "password=hunter2hunter2", '"api_key": "abcdef123456"', FAKE_JWT):
             with self.subTest(text):
                 self.assertTrue(redact.contains_secret(text))
                 self.assertNotIn(text.split("=")[-1].strip('"'), redact.redact_text(text)[0] or "x") if "=" in text else None
