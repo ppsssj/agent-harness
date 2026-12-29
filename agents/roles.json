@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "ah.roles.v1",
+  "note": "Role contracts. 'enforcement' states what the code actually enforces; anything marked POLICY_ONLY is a written rule that nothing prevents an agent from breaking. No property is live-verified against a real host yet (see docs/AH_03_PILOT_PLAN.md).",
+  "enforcementLevels": {
+    "HOST_FLAG": "passed to the host CLI, which is expected to enforce it (not live-verified)",
+    "ADAPTER_CHECK": "checked by agent-harness code after the run; violations are reported, never reverted",
+    "ADAPTER_PRECONDITION": "checked by agent-harness code before the run; the run does not start",
+    "CODE_GATE": "decided by deterministic code, not by a model",
+    "BY_CONSTRUCTION": "the prompt/input builder cannot include the forbidden material",
+    "POLICY_ONLY": "documented rule; not enforced"
+  },
+  "roles": {
+    "planner": {
+      "purpose": "Turn a task into steps, success criteria, and the evidence kinds that will prove them.",
+      "usesHost": true,
+      "readScope": ["project files named by the task"],
+      "writeScope": [],
+      "tools": ["read", "search"],
+      "hostLimitedOk": true,
+      "input": "task specification and constraints",
+      "output": "plan: steps, success criteria, required evidence kinds, expected runId/commit source",
+      "exitConditions": ["plan returned", "host failed or timed out (no plan)"],
+      "verificationResponsibility": "none; a plan is not evidence and is never treated as a result",
+      "enforcement": {
+        "noWrites": "HOST_FLAG+ADAPTER_CHECK",
+        "noShellOnClaude": "HOST_FLAG",
+        "noShellOnCodex": "NOT_ENFORCEABLE (read-only sandbox only)",
+        "approvalBeforeRealRun": "ADAPTER_PRECONDITION"
+      }
+    },
+    "implementer": {
+      "purpose": "Make the scoped change described by an approved plan.",
+      "usesHost": true,
+      "readScope": ["project"],
+      "writeScope": ["task-supplied relative globs; required, never the whole tree by default"],
+      "tools": ["read", "search", "edit", "write"],
+      "optionalTools": ["shell (explicit grant; not in the default set)"],
+      "hostLimitedOk": false,
+      "input": "approved plan, write scope, task specification",
+      "output": "changed files within scope plus an evidence bundle draft produced by tooling, not by the model's own summary",
+      "exitConditions": ["host SUCCEEDED and no policy violation", "any other status: change is not complete"],
+      "verificationResponsibility": "none; its statements of success are claims to be verified, not results",
+      "enforcement": {
+        "writeScope": "ADAPTER_CHECK (post-run detection; changes outside scope are reported as WRITE_OUTSIDE_SCOPE and the run cannot be SUCCEEDED)",
+        "toolList": "HOST_FLAG on Claude; Codex has no tool list so Codex implementer runs are UNSUPPORTED unless shell is granted",
+        "approvalBeforeRealRun": "ADAPTER_PRECONDITION"
+      }
+    },
+    "reviewer": {
+      "purpose": "Independently look for defects and contract violations in the change.",
+      "usesHost": true,
+      "readScope": ["project", "diff", "verifier result"],
+      "writeScope": [],
+      "tools": ["read", "search"],
+      "hostLimitedOk": true,
+      "input": "task specification, the diff or artifact paths, the verifier result. NOT the implementer's narrative or self-assessment",
+      "output": "review: findings with severity and a verdict of NO_BLOCKING_FINDINGS, BLOCKING_FINDINGS, or UNABLE_TO_REVIEW",
+      "exitConditions": ["review returned", "host failed or timed out (counts as UNABLE_TO_REVIEW, never approval)"],
+      "verificationResponsibility": "findings only; approval has no effect unless the verifier result is VERIFIED",
+      "enforcement": {
+        "independentInput": "BY_CONSTRUCTION (build_reviewer_prompt rejects implementer claims)",
+        "readOnly": "HOST_FLAG+ADAPTER_CHECK (READ_ONLY_VIOLATION fails the run)",
+        "approvalAuthority": "CODE_GATE (decide_completion never completes on reviewer approval alone)",
+        "noShellOnCodex": "NOT_ENFORCEABLE (read-only sandbox only)"
+      }
+    },
+    "verifier": {
+      "purpose": "Run the deterministic evidence verifier and report its result unchanged.",
+      "usesHost": false,
+      "readScope": ["evidence bundle and evidence root"],
+      "writeScope": ["its result file, outside the evidence root"],
+      "tools": [],
+      "input": "evidence bundle, policy, runId and commit supplied from outside the bundle",
+      "output": "ah.verification-result.v1 exactly as produced by tools/ah.py evidence verify",
+      "exitConditions": ["exit 0 VERIFIED", "any other exit: not verified"],
+      "verificationResponsibility": "sole source of the pass/fail status; no model is involved",
+      "enforcement": {
+        "noModel": "BY_CONSTRUCTION (no host adapter is used)",
+        "statusAuthority": "CODE_GATE",
+        "outputNotInEvidenceRoot": "ADAPTER_PRECONDITION (CLI refuses --output inside the evidence root)"
+      }
+    },
+    "reporter": {
+      "purpose": "Write the report from verified results only.",
+      "usesHost": true,
+      "readScope": ["verifier result", "evidence manifest"],
+      "writeScope": ["report output path only"],
+      "tools": ["read"],
+      "hostLimitedOk": true,
+      "input": "verification result; numbers are quoted from it, never recomputed or invented",
+      "output": "report whose status line is copied from the verifier result",
+      "exitConditions": ["report written", "verifier result not VERIFIED: report must say NOT VERIFIED and may not claim success"],
+      "verificationResponsibility": "none; must not upgrade a status",
+      "enforcement": {
+        "statusLine": "CODE_GATE (decide_completion) for the completion state; report wording itself is POLICY_ONLY",
+        "readOnlyOutsideReportPath": "HOST_FLAG+ADAPTER_CHECK"
+      }
+    }
+  }
+}

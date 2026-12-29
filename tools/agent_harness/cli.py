@@ -5,7 +5,7 @@ import os
 import sys
 from datetime import date
 
-from . import __version__, evidence, jsonutil, telemetry
+from . import __version__, evidence, jsonutil, roles, telemetry
 from .jsonutil import InputError
 
 MAX_BUNDLE_BYTES = 4 * 1024 * 1024
@@ -162,6 +162,128 @@ def _cmd_summarize(args):
     return 0
 
 
+# ----------------------------------------------------------------- host commands
+HOST_EXIT = {"SUCCEEDED": 0, "FAILED": 1, "TIMED_OUT": 1, "CANCELLED": 1, "INVALID_OUTPUT": 1, "ERROR": 1, "BLOCKED": 5, "UNSUPPORTED": 6}
+
+
+def _host_adapter(args):
+    from .hosts.claude import ClaudeCodeAdapter
+    from .hosts.codex import CodexAdapter
+    from .hosts.fake import FakeAdapter, Scenario
+    if args.host == "claude":
+        return ClaudeCodeAdapter()
+    if args.host == "codex":
+        return CodexAdapter()
+    scenario = Scenario()
+    if args.scenario:
+        spec = jsonutil.loads(_read_file(args.scenario, MAX_BUNDLE_BYTES, "scenario"))
+        scenario = Scenario(stdout=spec.get("stdout", "").encode("utf-8"), stderr=spec.get("stderr", "").encode("utf-8"),
+                            exit_code=spec.get("exitCode", 0))
+    return FakeAdapter(scenario, flavor=args.flavor)
+
+
+def _host_request(args, adapter_name):
+    from .hosts import contract as c
+    prompt = args.prompt
+    if args.prompt_file:
+        prompt = _read_file(args.prompt_file, 200_000, "prompt file").decode("utf-8")
+    role_map = roles.load_roles()
+    if args.role not in role_map:
+        raise InputError("unknown role '%s'; known: %s" % (args.role, ", ".join(sorted(role_map))))
+    policy = roles.policy_for(args.role, role_map, write_scope=tuple(args.write_scope or ()), approval_id=args.approval_id)
+    if args.no_tools:  # minimal pilot policy: grant nothing; Codex then needs the explicit host_limited_ok acceptance
+        policy = c.ExecutionPolicy(allow_tools=(), host_limited_ok=True, approval_id=args.approval_id)
+    root = args.project_root
+    if args.isolated_temp:
+        import tempfile
+        root = tempfile.mkdtemp(prefix="ah-host-")
+    if not root:
+        raise InputError("--project-root or --isolated-temp is required")
+    return c.HostRequest(task_id=args.task_id, run_id=args.run_id, project_root=root, role=args.role, prompt=prompt or "",
+                         timeout_s=args.timeout, policy=policy, model_preference=args.model, log_root=args.log_root)
+
+
+def _cmd_host_plan(args):
+    """Dry run: show exactly what would be executed and which gates would stop it. Never starts the host."""
+    try:
+        from .hosts import contract as c
+        from .hosts import process
+        adapter = _host_adapter(args)
+        request = _host_request(args, adapter.name)
+        c.validate_request(request)
+        tail, unsupported = adapter.build_argv(request, request.project_root)
+        env, forbidden = process.build_child_env()
+        prefix = adapter.command_prefix()
+        plan = {"host": adapter.name, "executable": os.path.basename(prefix[0]) if prefix else None, "argvTail": tail,
+                "promptDelivery": "stdin (never in argv)", "cwd": "project_root (isolated temp dir when --isolated-temp)",
+                "timeoutSeconds": request.timeout_s, "retries": 0, "unsupported": unsupported,
+                "forbiddenEnvPresentButNotPassed": forbidden, "capabilities": adapter.capabilities,
+                "gates": ["approval id required" if adapter.real and not request.policy.approval_id else "approval id present",
+                          "subscription login verified by preflight (not run in plan)", "no API-key execution"]}
+        if request.project_root and args.isolated_temp:
+            import shutil
+            shutil.rmtree(request.project_root, ignore_errors=True)
+    except InputError as exc:
+        sys.stderr.write("host plan: input error: %s\n" % exc)
+        return 2
+    sys.stdout.write(_dump(plan) + "\n")
+    return 0 if not unsupported else 6
+
+
+def _cmd_host_run(args):
+    from .hosts import contract as c
+    try:
+        adapter = _host_adapter(args)
+        if adapter.real and os.environ.get("AH_ALLOW_REAL_HOST_EXECUTION") != "1":
+            sys.stderr.write("host run: refusing a real host without AH_ALLOW_REAL_HOST_EXECUTION=1 and --approval-id (BLOCKED)\n")
+            return 5
+        request = _host_request(args, adapter.name)
+        result = adapter.run(request)
+    except InputError as exc:
+        sys.stderr.write("host run: input error: %s\n" % exc)
+        return 2
+    finally:
+        if getattr(args, "isolated_temp", False) and "request" in locals():
+            import shutil
+            shutil.rmtree(request.project_root, ignore_errors=True)
+    if args.report == "json":
+        sys.stdout.write(_dump(result) + "\n")
+    else:
+        sys.stdout.write("Host run: %s on %s (role %s), exit %s, %s\n  reasons: %s\n  telemetry: %s\n  result file: %s\n" % (
+            result["executionStatus"], result["host"], result["role"], result["exitCode"],
+            "timed out" if result["timedOut"] else "within time", ", ".join(result["failureReasons"]) or "-",
+            result["telemetryStatus"], result["resultPath"] or "(no log root)"))
+    return HOST_EXIT[result["executionStatus"]]
+
+
+def _cmd_host_roles(args):
+    try:
+        role_map = roles.load_roles()
+    except InputError as exc:
+        sys.stderr.write("host roles: %s\n" % exc)
+        return 2
+    if args.report == "json":
+        sys.stdout.write(_dump(role_map) + "\n")
+        return 0
+    for name, role in role_map.items():
+        sys.stdout.write("%s: host=%s tools=%s write=%s\n" % (name, role["usesHost"], ",".join(role["tools"]) or "-", "scoped" if role["writeScope"] else "none"))
+        for prop, level in role["enforcement"].items():
+            sys.stdout.write("    %-26s %s\n" % (prop, level))
+    return 0
+
+
+def _cmd_completion(args):
+    try:
+        verification = jsonutil.loads(_read_file(args.verification, MAX_BUNDLE_BYTES, "verification result"))
+        hosts = [jsonutil.loads(_read_file(p, MAX_BUNDLE_BYTES, "host result")) for p in args.host_result or []]
+    except InputError as exc:
+        sys.stderr.write("completion: input error: %s\n" % exc)
+        return 2
+    decision = roles.decide_completion(verification, args.expect_run_id, args.review_verdict, not args.no_review_required, hosts)
+    sys.stdout.write(_dump(decision) + "\n")
+    return 0 if decision["state"] == "COMPLETE" else 1
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="ah", description="agent-harness evidence verifier and telemetry normalizer (AH-02)")
     parser.add_argument("--version", action="version", version="agent-harness tools %s" % __version__)
@@ -198,6 +320,38 @@ def build_parser():
     s.add_argument("--report", choices=("text", "json"), default="text")
     s.add_argument("--output")
     s.set_defaults(func=_cmd_summarize)
+
+    host = top.add_parser("host", help="host adapters and role contracts").add_subparsers(dest="command", required=True)
+    for name, func in (("plan", _cmd_host_plan), ("run", _cmd_host_run)):
+        h = host.add_parser(name, help="dry-run the execution plan" if name == "plan" else "run one host invocation (real hosts need approval)")
+        h.add_argument("--host", choices=("claude", "codex", "fake"), required=True)
+        h.add_argument("--flavor", choices=("claude", "codex"), default="claude", help="fake host: which output format to emulate")
+        h.add_argument("--scenario", help="fake host: JSON file with stdout, stderr, exitCode")
+        h.add_argument("--role", default="reviewer")
+        h.add_argument("--task-id", default="task-1")
+        h.add_argument("--run-id", default="run-1")
+        h.add_argument("--project-root")
+        h.add_argument("--isolated-temp", action="store_true", help="run in a fresh empty temporary directory")
+        h.add_argument("--no-tools", action="store_true", help="grant no tools (minimal pilot policy)")
+        h.add_argument("--write-scope", action="append", help="implementer only: relative glob (repeatable)")
+        h.add_argument("--prompt")
+        h.add_argument("--prompt-file")
+        h.add_argument("--timeout", type=float, default=60)
+        h.add_argument("--model")
+        h.add_argument("--approval-id")
+        h.add_argument("--log-root")
+        h.add_argument("--report", choices=("text", "json"), default="text")
+        h.set_defaults(func=func)
+    r = host.add_parser("roles", help="print role contracts and the enforcement matrix")
+    r.add_argument("--report", choices=("text", "json"), default="text")
+    r.set_defaults(func=_cmd_host_roles)
+    comp = top.add_parser("completion", help="deterministic completion gate")
+    comp.add_argument("--verification", required=True, help="verification result JSON from `evidence verify --report json`")
+    comp.add_argument("--expect-run-id", required=True)
+    comp.add_argument("--review-verdict", choices=roles.REVIEW_VERDICTS)
+    comp.add_argument("--no-review-required", action="store_true")
+    comp.add_argument("--host-result", action="append")
+    comp.set_defaults(func=_cmd_completion)
     return parser
 
 
