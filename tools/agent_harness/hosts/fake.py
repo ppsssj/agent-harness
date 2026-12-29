@@ -18,6 +18,8 @@ class Scenario:
     cancelled: bool = False
     spawn_error: Optional[str] = None
     duration_ms: int = 5
+    delay_s: float = 0.0      # really sleep, to hold a run open (concurrency tests)
+    crash: bool = False       # hard-exit the whole process mid-call (crash/resume tests)
     writes: Dict[str, bytes] = field(default_factory=dict)  # relative path -> content written into project_root
     preflight: Optional[dict] = None
 
@@ -54,6 +56,11 @@ class FakeAdapter(HostAdapter):
     def execute(self, argv, request, env, stdout_path, stderr_path, cancel_event):
         self.spawned += 1
         s = self.scenario
+        if s.delay_s:
+            import time
+            time.sleep(s.delay_s)
+        if s.crash:
+            os._exit(3)
         outcome = process.ProcessOutcome(exit_code=s.exit_code, timed_out=s.timed_out, cancelled=s.cancelled,
                                          spawn_error=s.spawn_error, duration_ms=s.duration_ms,
                                          stdout=s.stdout, stderr=s.stderr, stdout_path=stdout_path, stderr_path=stderr_path)
