@@ -71,6 +71,10 @@ v0.2 provides a Windows-first, ownership-aware installer for self-contained name
 
 `ah profile validate|digest|policy|check-spec` and `workflow ... --profile` apply a project-owned `ah.profile.v1` (verification policy, required checks, protected paths, role scopes) and refuse workflow specs that would let an agent weaken it. A draft Peephole profile with an importer for its evidence is in `profiles/peephole/`; see [docs/AH_05_PROFILE_CONTRACT.md](docs/AH_05_PROFILE_CONTRACT.md) and [docs/AH_05_PEEPHOLE_AUDIT.md](docs/AH_05_PEEPHOLE_AUDIT.md).
 
+## Independent verification runner (AH-06)
+
+The workflow controller can run the project's verification commands itself, from an approved, digest-pinned profile, with no shell and a timeout, and write the evidence (logs, run records, test results, SHA-256 hashes, bundle) that the Evidence Verifier then checks. No model decides whether tests passed. See [docs/AH_06_IMPLEMENTATION.md](docs/AH_06_IMPLEMENTATION.md), [docs/AH_06_VERIFICATION.md](docs/AH_06_VERIFICATION.md) (including the one real pilot run, which ended `BLOCKED`), and [docs/AH_06_PEEPHOLE_RUNBOOK.md](docs/AH_06_PEEPHOLE_RUNBOOK.md).
+
 ## Later roadmap
 
 Potential later areas include security, accessibility, performance, database, deployment, production smoke-testing, incident analysis, an eval runner, and skill quality measurement. They are not implemented here.

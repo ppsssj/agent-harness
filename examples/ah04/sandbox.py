@@ -83,6 +83,13 @@ class Sandbox:
     def event_types(self, run_id="run-1"):
         return [e["type"] for e in self.events(run_id)]
 
+    def event_types_safe(self, run_id="run-1"):
+        """Like event_types, but tolerant of reading while another thread or process is appending."""
+        try:
+            return self.event_types(run_id)
+        except Exception:
+            return []
+
     def states_seen(self, run_id="run-1"):
         return [e["data"]["to"] for e in self.events(run_id) if e["type"] == "state_changed"]
 

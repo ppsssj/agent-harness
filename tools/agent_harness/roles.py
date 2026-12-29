@@ -52,15 +52,18 @@ def policy_for(role_name, roles=None, write_scope=(), extra_tools=(), approval_i
                              approval_id=approval_id)
 
 
-def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, **forbidden):
+def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text=None, **forbidden):
     """The reviewer never sees the implementer's narrative; passing it is an error, not a warning."""
     if forbidden:
         raise InputError("reviewer input must not include: %s" % ", ".join(sorted(forbidden)))
     if not isinstance(task_spec, str) or not task_spec.strip():
         raise InputError("task_spec is required")
     paths = "\n".join("- " + p for p in artifact_paths) or "- (none supplied)"
+    if diff_text:  # computed by the controller from Git, so the review does not depend on the host being able to read files
+        paths += "\n\nCHANGE UNDER REVIEW (unified diff computed by the controller, not written by the implementer):\n" + diff_text
     return ("You are an independent reviewer. Do not modify any file. Judge the change only from the task specification, "
-            "the listed artifacts, and the verifier result. Do not assume the change works.\n\n"
+            "the listed artifacts, and the verifier result. Do not assume the change works. "
+            "Do not run commands to read files: the change is included below when available.\n\n"
             "TASK SPECIFICATION:\n%s\n\nARTIFACTS TO READ:\n%s\n\nVERIFIER RESULT (authoritative, produced by code):\n%s\n\n"
             "Reply with findings, then a final line of exactly the form 'VERDICT: <one of %s>'." % (task_spec.strip(), paths, verifier_summary, ", ".join(REVIEW_VERDICTS)))
 

@@ -47,7 +47,7 @@ class CodexAdapter(HostAdapter):
             unsupported.append("TOOL_RESTRICTION_NOT_ENFORCEABLE")
         sandbox = "workspace-write" if writes else "read-only"
         tail = ["exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
-                "--sandbox", sandbox, "-C", request.project_root]
+                "--sandbox", sandbox, "-c", "approval_policy=never", "-C", request.project_root]  # never = no prompts (they are auto-rejected in exec); the sandbox is unchanged
         if request.model_preference:
             tail += ["-m", request.model_preference]
         tail.append("-")  # prompt is read from stdin

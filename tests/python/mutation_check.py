@@ -73,6 +73,23 @@ MUTANTS = [
     ("DRAFT profile accepted by check-spec", "profile.py", 'if profile.get("status") != "APPROVED":', "if False:"),
     ("policy digest pin not required", "profile.py", 'if verify.get("requiredPolicyDigest") != digest:', "if False:"),
     ("write scope outside the profile accepted", "profile.py", "if pattern not in allowed:", "if False:"),
+    ("zero tests counted as a pass", "runner.py", 'if parsed["total"] == 0:', "if False:"),
+    ("all-skipped counted as a pass", "runner.py", 'if parsed["passed"] < 1:', "if False:"),
+    ("exit 0 with reported failures accepted", "runner.py", 'if parsed["failed"] > 0:', "if False:"),
+    ("timeout counted as a pass", "runner.py", 'return "FAIL", ["TIMEOUT"]', 'return "PASS", []'),
+    ("executable allowlist ignored", "runner.py", "if argv[0] not in allowed:", "if False:"),
+    ("working directory may leave the project", "runner.py", "if not inside(cwd, root) or not os.path.isdir(cwd):", "if False:"),
+    ("evidence may be written inside the project", "runner.py", "if inside(out, root) or inside(root, out):", "if False:"),
+    ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
+    ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
+    ("earlier evidence directory reused", "runner.py", "os.makedirs(out, exist_ok=False)", "os.makedirs(out, exist_ok=True)"),
+    ("cancellation ignored by the runner", "runner.py", "raise Cancelled()", "pass"),
+    ("profile digest not compared", "workflow/controller.py", "if prof.profile_digest(profile) != spec.checks_digest:", "if False:"),
+    ("DRAFT profile accepted by the controller", "workflow/controller.py", 'if profile.get("status") != "APPROVED":', "if False:"),
+    ("checks not run before review", "workflow/controller.py", 'if spec.checks_profile and s["lastChecksSeq"] < s["lastImplementFinishSeq"]:', "if False:"),
+    ("bundle hash not compared with the checks record", "workflow/controller.py", 'if spec.checks_profile and hashlib.sha256(raw).hexdigest() != s["checks"]["bundleSha256"]:', "if False:"),
+    ("heavy commands without a recorded approval", "workflow/controller.py", 'if not self.gate("heavy_host_test", cmd["id"], {"maxUses": 1}):', "if False:"),
+    ("profile and evidence may sit inside the project", "workflow/spec.py", "if within(c[key], root_abs) or within(root_abs, os.path.abspath(c[key])):", "if False:"),
     ("test count compare removed", "evidence.py", 'res.add(cid, "FAIL", "TEST_COUNT_MISMATCH", "claimed counts differ from evidence", claimed, actual)', 'res.passed(cid, "ignored")'),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),
@@ -92,6 +109,10 @@ MUTANTS = [
 
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
+    if filename == "runner.py":
+        return ["test_runner"]
+    if filename in ("workflow/controller.py", "workflow/spec.py"):
+        return ["test_workflow", "test_runner"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename.startswith("workflow/"):
