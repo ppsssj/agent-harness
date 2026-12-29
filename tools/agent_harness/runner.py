@@ -45,8 +45,9 @@ def validate_commands(commands):
     """Strict validation of profile.commands. Returns the list of command dicts (empty if none are declared)."""
     if commands is None:
         return []
-    if not isinstance(commands, dict) or set(commands) - {"notes", "allowedExecutables", "verify"}:
-        raise InputError("commands may only contain notes, allowedExecutables, verify")
+    if not isinstance(commands, dict) or set(commands) - {"notes", "allowedExecutables", "verify", "fix"}:
+        raise InputError("commands may only contain notes, allowedExecutables, verify, fix")
+    validate_fixers(commands)
     verify = commands.get("verify", [])
     if not verify:
         return []
@@ -91,6 +92,123 @@ def validate_commands(commands):
 
 
 # --------------------------------------------------------------------- output parsers
+FILES_TOKEN = "{files}"
+SAFE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._@+/-]{0,255}$")
+
+
+def validate_fixers(commands):
+    """Validate commands.fix: deterministic programs (formatters) the controller runs on the files an implementer changed.
+
+    Each argv must contain the token {files} exactly once as a whole element; it is replaced by the changed, validated
+    file paths. A fixer is never evidence: the verification commands still decide everything.
+    """
+    if not isinstance(commands, dict):
+        return []
+    fix = commands.get("fix", [])
+    if not fix:
+        return []
+    allowed = commands.get("allowedExecutables")
+    if not isinstance(allowed, list) or not allowed:
+        raise InputError("commands.allowedExecutables is required for commands.fix")
+    seen, out = set(), []
+    verify_ids = {c.get("id") for c in commands.get("verify", []) if isinstance(c, dict)}
+    for i, cmd in enumerate(fix):
+        where = "commands.fix[%d]" % i
+        if not isinstance(cmd, dict) or set(cmd) - {"id", "argv", "cwd", "timeoutSeconds", "platforms"} or "id" not in cmd or "argv" not in cmd:
+            raise InputError("%s must be an object with id and argv (and optionally cwd, timeoutSeconds, platforms)" % where)
+        if not isinstance(cmd["id"], str) or not ID_RE.match(cmd["id"]) or cmd["id"] in seen or cmd["id"] in verify_ids:
+            raise InputError("%s.id must be a unique identifier, also distinct from the verify ids" % where)
+        seen.add(cmd["id"])
+        argv = cmd["argv"]
+        if (not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a and not re.search(r"[\x00\r\n]", a) for a in argv)
+                or argv[0] not in allowed or argv.count(FILES_TOKEN) != 1 or argv[0] == FILES_TOKEN):
+            raise InputError("%s.argv must start with an allowed executable and contain %s exactly once" % (where, FILES_TOKEN))
+        cwd = cmd.get("cwd", ".")
+        parts = str(cwd).replace(chr(92), "/").split("/") if isinstance(cwd, str) else [".."]
+        if not isinstance(cwd, str) or cwd.startswith(("/", chr(92))) or ":" in cwd or ".." in parts:
+            raise InputError("%s.cwd must be a relative path inside the project" % where)
+        timeout = cmd.get("timeoutSeconds", 120)
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float, Decimal)) or not 1 <= float(timeout) <= 3600:
+            raise InputError("%s.timeoutSeconds must be between 1 and 3600" % where)
+        plats = cmd.get("platforms")
+        if plats is not None and (not isinstance(plats, list) or not plats or not all(p in ("win32", "linux", "darwin") for p in plats)):
+            raise InputError("%s.platforms must be a list of win32, linux, darwin" % where)
+        out.append(dict(cmd, cwd=cwd, timeoutSeconds=float(timeout)))
+    return out
+
+
+def run_fixer(fixer, project_root, files, out_dir, *, cancel_event=None, time_budget_s=None, platform=None, parent_env=None):
+    """Run one fixer on `files` (relative posix paths, validated here). Returns a record; never raises for child failures."""
+    platform = platform or sys.platform
+    root = os.path.realpath(project_root)
+    record = {"id": fixer["id"], "status": "NOT_RUN", "reasons": [], "exitCode": None, "files": 0, "durationMs": 0}
+    if fixer.get("platforms") and not any(platform.startswith(p) for p in fixer["platforms"]):
+        record["reasons"] = ["PLATFORM_UNAVAILABLE"]
+        return record
+    clean = []
+    for rel in files:
+        full = os.path.realpath(os.path.join(root, *rel.split("/"))) if isinstance(rel, str) else None
+        if not isinstance(rel, str) or not SAFE_FILE.match(rel) or ".." in rel.split("/") or not full or not inside(full, root) or not os.path.isfile(full):
+            continue
+        clean.append(rel)
+    if not clean:
+        record["reasons"] = ["NO_FILES"]
+        return record
+    cwd = os.path.realpath(os.path.join(root, *fixer["cwd"].replace(chr(92), "/").split("/")))
+    if not inside(cwd, root) or not os.path.isdir(cwd):
+        raise RunnerError("CWD_OUTSIDE_PROJECT", "fixer '%s' working directory is not a directory inside the project" % fixer["id"])
+    exe = resolve_executable(fixer["argv"][0])
+    if not exe:
+        record["reasons"] = ["EXECUTABLE_NOT_FOUND"]
+        return record
+    argv = [exe]
+    for a in fixer["argv"][1:]:
+        argv.extend(clean if a == FILES_TOKEN else [a])
+    if process.is_batch_shim(exe) and not process.argv_is_batch_safe(argv):
+        raise RunnerError("UNSAFE_ARGUMENTS", "fixer '%s' has characters that cmd.exe would re-interpret" % fixer["id"])
+    os.makedirs(out_dir, exist_ok=False)
+    env, _ = process.build_child_env(parent_env)
+    timeout = fixer["timeoutSeconds"] if time_budget_s is None else max(1.0, min(fixer["timeoutSeconds"], time_budget_s))
+    t0 = time.time()
+    outcome = process.run_process(argv, cwd, env, b"", timeout, os.path.join(out_dir, fixer["id"] + ".stdout.log"),
+                                  os.path.join(out_dir, fixer["id"] + ".stderr.log"), MAX_OUTPUT_BYTES, cancel_event)
+    if outcome.cancelled:
+        raise Cancelled()
+    ok = outcome.exit_code == 0 and not outcome.timed_out
+    record.update(status="OK" if ok else "FAILED", exitCode=outcome.exit_code, files=len(clean), durationMs=int((time.time() - t0) * 1000),
+                  reasons=[] if ok else (["TIMEOUT"] if outcome.timed_out else ["NONZERO_EXIT"]), fileList=clean)
+    return record
+
+
+_FAIL_LINE = re.compile(r"(\berror\b|\bFAIL(?:ED)?\b|\[warn\]|\bAssertionError\b|\u00d7|\u2717|\bTS\d{4}\b)", re.I)
+
+
+def summarize_failure(result, evidence_dir, max_lines=12, max_line_chars=200, max_chars=2400):
+    """Structured retry feedback for one non-passing check: its code-decided facts plus a few error lines from its own logs.
+
+    The logs are tool output (data); the caller must label the text as such. Only lines that look like errors are kept
+    (never the whole log); when none match, the last lines are used. Nothing here decides pass or fail.
+    """
+    lines = []
+    for stream in ("stdout", "stderr"):
+        path = os.path.join(evidence_dir, "%s.%s.log" % (result["id"], stream))
+        try:
+            with open(path, "rb") as handle:
+                text = _ANSI.sub("", handle.read().decode("utf-8", "replace"))
+        except OSError:
+            continue
+        lines += [ln.strip()[:max_line_chars] for ln in text.splitlines() if ln.strip()]
+    picked = [ln for ln in lines if _FAIL_LINE.search(ln)][:max_lines] or lines[-min(max_lines, 6):]
+    out, used = [], 0
+    for ln in picked:
+        if used + len(ln) > max_chars:
+            break
+        out.append(ln)
+        used += len(ln)
+    return {"id": result["id"], "status": result["status"], "reasons": list(result.get("reasons") or []), "exitCode": result.get("exitCode"),
+            "parsed": result.get("parsed"), "lines": out}
+
+
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 

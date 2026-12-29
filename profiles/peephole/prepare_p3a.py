@@ -66,6 +66,8 @@ def prepare(clone, base, commit=None, on_unknown="allow", max_calls=4, max_retri
                                 "requireExpectedIdentity": True}}
     p["roles"]["implementer"]["write"] = list(WRITE_SCOPE)
     p["commands"]["verify"] = [c for c in p["commands"]["verify"] if c["id"] in CHECKS]
+    # deterministic formatter run by the controller on the files the implementer changed (not evidence; `format` still decides)
+    p["commands"]["fix"] = [{"id": "prettier-fix", "argv": ["npm", "exec", "--", "prettier", "--write", "--ignore-unknown", "{files}"], "timeoutSeconds": 120}]
     sha = commit or git(clone, "rev-parse", "HEAD")
     if git(clone, "rev-parse", "HEAD") != sha or git(clone, "status", "--porcelain"):
         raise SystemExit("the clone must be clean and at the pinned commit")
