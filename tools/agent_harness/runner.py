@@ -23,7 +23,7 @@ from .jsonutil import InputError
 
 ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
-PARSERS = ("exit-code", "unittest", "vitest")
+PARSERS = ("exit-code", "unittest", "vitest", "mocha")
 PRODUCES = ("test-results", "check")
 STATUSES = ("PASS", "FAIL", "NOT_RUN")
 
@@ -290,8 +290,23 @@ def parse_vitest(text):
     return {"total": int(m.group(2)), "failed": parts.get("failed", 0), "skipped": parts.get("skipped", 0) + parts.get("todo", 0), "passed": parts.get("passed", 0)}
 
 
+def parse_mocha(text):
+    """Counts from Mocha's closing summary ('N passing', optional 'N pending' and 'N failing'). None when there is no 'passing' or 'failing' line.
+
+    A host that printed nothing of the kind (for example the test instance never started) therefore yields no counts, never zero failures.
+    """
+    text = _ANSI.sub("", text)
+    counts = {}
+    for number, word in re.findall(r"^\s*(\d+) (passing|failing|pending)\b", text, re.M):
+        counts[word] = counts.get(word, 0) + int(number)
+    if "passing" not in counts and "failing" not in counts:
+        return None
+    passed, failed, skipped = counts.get("passing", 0), counts.get("failing", 0), counts.get("pending", 0)
+    return {"total": passed + failed + skipped, "failed": failed, "skipped": skipped, "passed": passed}
+
+
 def parse_output(parser, text):
-    return {"unittest": parse_unittest, "vitest": parse_vitest}[parser](text)
+    return {"unittest": parse_unittest, "vitest": parse_vitest, "mocha": parse_mocha}[parser](text)
 
 
 # ------------------------------------------------------------------------ helpers
