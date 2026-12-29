@@ -19,9 +19,27 @@ MUTANTS = [
     ("stat claim never compared", "evidence.py", 'if abs(to_decimal(claim[key]) - stats[key]) > policy["valueTolerance"]:', "if False:"),
     ("baseline zero guard removed", "evidence.py", 'if b_stats["median"] <= 0:', "if False:"),
     ("duplicate content allowed", "evidence.py", 'if digest in seen_hashes and not policy["allowDuplicateContent"]:', "if False:"),
+    ("empty test results accepted for PASS", "evidence.py", "if passed_total < policy[\"passRequiresMinPassedTests\"]:", "if False:"),
     ("PASS without evidence allowed", "evidence.py", 'if kind not in usable:', "if False:"),
     ("internal errors reuse a verdict exit", "cli.py", "return INTERNAL_ERROR_EXIT", "return 0"),
-    ("empty test results accepted for PASS", "evidence.py", "if passed_total < policy[\"passRequiresMinPassedTests\"]:", "if False:"),
+    ("approval requirement dropped", "hosts/base.py", "if self.real and not policy.approval_id:", "if False:"),
+    ("api-key policy ignored", "hosts/base.py", "if policy.allow_api_key:", "if False:"),
+    ("duplicate execution allowed", "hosts/base.py", "os.makedirs(run_dir, exist_ok=False)", "os.makedirs(run_dir, exist_ok=True)"),
+    ("write scope never checked", "hosts/base.py", "bad = [p for p in changed if not path_allowed(p, policy.write_scope)]", "bad = []"),
+    ("violating run may still succeed", "hosts/base.py", 'if result["policyViolations"] and result["executionStatus"] == c.SUCCEEDED:', "if False:"),
+    ("truncated output may succeed", "hosts/base.py", 'if outcome.truncated and result["executionStatus"] == c.SUCCEEDED:', "if False:"),
+    ("preflight failure ignored", "hosts/base.py", "if not pre[\"ok\"]:", "if False:"),
+    ("forbidden env passed to child", "hosts/process.py", 'env = {name: upper[name] for name in ENV_ALLOW if name in upper}', 'env = dict(upper)'),
+    ("nonzero exit treated as success (claude)", "hosts/claude.py", "if outcome.exit_code != 0:", "if False:"),
+    ("missing is_error treated as ok", "hosts/claude.py", 'if last.get("is_error") is not False:', 'if last.get("is_error") is True:'),
+    ("no-result output accepted", "hosts/claude.py", 'return {"status": c.INVALID_OUTPUT, "reasons": reasons + ["NO_RESULT_EVENT"]}', 'return {"status": c.SUCCEEDED, "reasons": []}'),
+    ("codex tool restriction silently widened", "hosts/codex.py", "if not exact and not policy.host_limited_ok:", "if False:"),
+    ("secrets not redacted in logs", "hosts/process.py", "cleaned, n = redact.redact_bytes(part)", "cleaned, n = part, 0"),
+    ("process tree never killed", "hosts/process.py", '"""Terminate the child and its descendants. Returns True if a kill was attempted."""',
+     '"""Terminate the child and its descendants. Returns True if a kill was attempted."""\n    return False'),
+    ("verifier failure does not block completion", "roles.py", 'if vr.get("status") != "VERIFIED" or vr.get("exitCode") != 0:', "if False:"),
+    ("reviewer approval alone completes", "roles.py", "if require_review:", "if False:"),
+    ("reviewer sees implementer claims", "roles.py", "if forbidden:", "if False:"),
     ("test count compare removed", "evidence.py", "if claimed != actual:", "if False:"),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),
@@ -30,11 +48,22 @@ MUTANTS = [
     ("cache counted twice (codex)", "telemetry.py", 'raw["inputTokens"]["value"] - raw["cachedInputTokens"]["value"]', 'raw["inputTokens"]["value"]'),
     ("running total summed (claude)", "telemetry.py", "cost = max(costs)", "cost = sum(costs)"),
     ("billed cost fabricated as zero", "telemetry.py", '"billedCost": unknown("NOT_OBSERVABLE_FROM_CLI_OUTPUT")', '"billedCost": known("0", "MEASURED")'),
-    ("unknown tokens coerced to zero", "telemetry.py", 'tokens[field] = unknown("NOT_REPORTED_BY_SOURCE")\n            per_model', 'tokens[field] = known(0)\n            per_model'),
+    ("unknown tokens coerced to zero", "telemetry.py", 'tokens[field] = unknown("NOT_REPORTED_BY_SOURCE")\n            if "thinkingTokens"', 'tokens[field] = known(0)\n            if "thinkingTokens"'),
+    ("codex cache write ignored", "telemetry.py", '"cacheWriteTokens": raw["cacheWriteTokens"]}', '"cacheWriteTokens": unknown("NOT_REPORTED_BY_SOURCE")}'),
+    ("claude thinking tokens ignored", "telemetry.py", 'tokens["reasoningTokens"] = known(0)  # modelUsage', 'tokens["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")  # modelUsage'),
     ("duplicate recordId allowed", "telemetry.py", "if record[\"recordId\"] in seen:", "if False:"),
     ("incomplete log treated as complete", "telemetry.py", "complete = bool(completed) and not failed and not truncated and started <= len(completed)", "complete = bool(completed)"),
     ("price date ignored", "telemetry.py", "if observed_at is not None and (observed_at < table[\"from\"]", "if False and (observed_at < table[\"from\"]"),
 ]
+
+
+def modules_for(filename):
+    """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
+    if filename.startswith("hosts/") or filename == "roles.py":
+        return ["test_hosts"]
+    if filename == "telemetry.py":
+        return ["test_telemetry", "test_hosts"]
+    return ["test_evidence", "test_cli"]
 
 
 def main():
@@ -44,7 +73,7 @@ def main():
         try:
             copy = os.path.join(workdir, "tools")
             shutil.copytree(TOOLS, copy, ignore=shutil.ignore_patterns("__pycache__"))
-            target = os.path.join(copy, "agent_harness", filename)
+            target = os.path.join(copy, "agent_harness", *filename.split("/"))
             with open(target, encoding="utf-8") as handle:
                 source = handle.read()
             if source.count(old) != 1:
@@ -54,7 +83,7 @@ def main():
             with open(target, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(source.replace(old, new))
             env = dict(os.environ, AH_TOOLS_DIR=copy, PYTHONDONTWRITEBYTECODE="1")
-            done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", HERE, "-p", "test_*.py"],
+            done = subprocess.run([sys.executable, "-m", "unittest", "-f", *modules_for(filename)],
                                   capture_output=True, text=True, env=env, cwd=HERE)
             killed = done.returncode != 0
             print("%-8s %s" % ("killed" if killed else "SURVIVED", label))

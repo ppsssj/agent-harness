@@ -1,3 +1,4 @@
 # Synthetic AH-02 fixtures carry SHA-256 hashes: never convert line endings.
 examples/ah02/** -text
 tests/python/fixtures/** -text
+examples/ah03/** -text
