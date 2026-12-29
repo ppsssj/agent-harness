@@ -1,0 +1,32 @@
+{
+ "A": {
+  "jobStarted": "killed",
+  "cacheRecheck": "killed",
+  "sandboxAllocated": "killed",
+  "phaseFinished": "killed",
+  "jobCompleted": "killed",
+  "jobFailed": "killed",
+  "cleanupFinished": "killed",
+  "restored": true
+ },
+ "B": {
+  "jobStarted": "killed",
+  "cacheRecheck": "killed",
+  "sandboxAllocated": "killed",
+  "phaseFinished": "killed",
+  "jobCompleted": "killed",
+  "jobFailed": "killed",
+  "cleanupFinished": "killed",
+  "restored": true
+ },
+ "C": {
+  "jobStarted": "killed",
+  "cacheRecheck": "killed",
+  "sandboxAllocated": "killed",
+  "phaseFinished": "killed",
+  "jobCompleted": "killed",
+  "jobFailed": "killed",
+  "cleanupFinished": "killed",
+  "restored": true
+ }
+}

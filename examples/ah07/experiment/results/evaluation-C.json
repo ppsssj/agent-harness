@@ -1,0 +1,62 @@
+{
+  "clone": "<clone>",
+  "commit": "630a1764841349c79d1fc83670bbc2efbbd281f9",
+  "scope": {
+    "changed": [
+      "services/preview-worker/worker.ts",
+      "tests/previewWorkerWiring.test.ts"
+    ],
+    "outsideScope": [],
+    "inScopeOnly": true
+  },
+  "tree": {
+    "sha256": "78a13bcaf775610e4b6aa4f1df6b44a5fe0845745537a0561b6af537005e662c",
+    "files": 529
+  },
+  "checks": {
+    "seconds": 45,
+    "allPass": true,
+    "commands": [
+      {
+        "id": "format",
+        "status": "PASS",
+        "tests": null
+      },
+      {
+        "id": "lint",
+        "status": "PASS",
+        "tests": null
+      },
+      {
+        "id": "typecheck",
+        "status": "PASS",
+        "tests": null
+      },
+      {
+        "id": "unit-tests",
+        "status": "PASS",
+        "tests": {
+          "total": 3455,
+          "failed": 0,
+          "skipped": 157,
+          "passed": 3298
+        }
+      }
+    ]
+  },
+  "verifier": {
+    "status": "VERIFIED",
+    "failureReasons": []
+  },
+  "checksChangedTree": false,
+  "acceptance": {
+    "exitCode": 0,
+    "passed": 11,
+    "failed": 0,
+    "total": 11,
+    "failedTests": [],
+    "pass": true
+  },
+  "treeRestoredAfterAcceptance": true,
+  "taskCompleted": true
+}

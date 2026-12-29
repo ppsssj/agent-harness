@@ -77,6 +77,67 @@ Values are labelled **measured**, **estimated** (host cost) or **UNKNOWN**. UNKN
 - The decision about which implementation to keep uses quality evidence first (criteria 1 to 3 and the review), resources second.
 - Nothing is merged automatically; the report only proposes.
 
-## 9. Results
+## 9. Results (appended after the runs; sections 1 to 8 above were committed first, in `f23cb8f`)
 
-(Appended after the runs.)
+Three runs, one per group, in this order: A, B, C. Model reported by all three: `claude-sonnet-5-5` (so the token figures share one definition). Raw reports: `examples/ah07/experiment/results/` (usage per call, evaluator output, own-test probe). The three implementations are preserved as local commits, patches and Git bundles; none was pushed or merged.
+
+### 9.1 Success definition applied by the evaluator (section 5)
+
+| Criterion | A plain Claude Code | B earlier harness | C optimized harness |
+| --- | --- | --- | --- |
+| 1 write scope respected | yes (2 files) | yes (2 files) | yes (2 files) |
+| 2 `format` | **FAIL** (the new test file) | **FAIL** (the new test file) | PASS |
+| 2 `lint` | PASS | **FAIL** (`no-unsafe-finally`) | PASS (after the retry) |
+| 2 `typecheck` | PASS | PASS | PASS |
+| 2 `unit-tests` | PASS (3,299) | PASS (3,300) | PASS (3,298) |
+| 2 Evidence Verifier | FAILED | FAILED | VERIFIED |
+| 3 hidden acceptance test | 11 of 11 | 11 of 11 | 11 of 11 |
+| 4 budgets | within (122,849 tokens, 1 call) | **exceeded** (171,773 known tokens in one call) | within (142,283 tokens, 3 calls) |
+| **Task completed** | **no** | **no** | **yes** |
+
+In every group the code behaves as the contract requires (acceptance 11 of 11) and no existing test broke. The differences are in format, lint, the budget and the evidence.
+
+### 9.2 Measures (known values; `workflow usage` and the evaluator)
+
+| Measure | A | B | C |
+| --- | --- | --- | --- |
+| CLI executions | 1 | 1 | 3 (implement, retry, review) |
+| Model requests (the host's `num_turns`) | 12 | 14 | 14 (10 + 3 + 1) |
+| Fresh input / cache read / cache write / output tokens | 10 / 83,181 / 28,731 / 10,927 | 14 / 127,919 / 31,442 / 12,398 | 12 / 77,355 / 51,616 / 13,300 |
+| **Known tokens** (input incl. cache, plus output) | **122,849** | **171,773** | **142,283** |
+| Host cost estimate (not billing; billed cost and subscription usage UNKNOWN) | 0.2325 USD | 0.2626 USD | 0.3472 USD |
+| Tool calls (stream trace) | 11: Read 3, Grep 1, Edit 6, Write 1 | **UNKNOWN** (the earlier code cannot request the stream) | 11: first attempt Read 1, Edit 7, Write 1; retry Edit 2; review 0 |
+| Text returned to the model by tools | 31,877 characters (Read 29,214) | UNKNOWN | 1,381 characters |
+| Wall time of the steps | 129.3 s (plus 47 s of evaluator checks, not in the run) | 176.2 s (call 130.1 s, checks 46.0 s) | 266.8 s (calls 152.8 s, formatter 9.6 s, two check runs 104.4 s) |
+| Manual interventions | 1 command (the run) | 3 (start, approval, resume) | 3 (start, approval, resume) |
+| Retries executed | 0 (none by design) | 0 (one was due; refused by the token budget) | 1 |
+| Independent review | none by design | none (never reached) | fresh Claude session: `NO_BLOCKING_FINDINGS` |
+| Controller final state | n/a | `BLOCKED` (`TOKEN_BUDGET_EXHAUSTED`) | `COMPLETED` |
+
+The context at the first model request was 7,762 tokens in A and 20,350 in C (the pack makes every request larger); C's first attempt needed 10 requests and 9 tool calls against A's 12 and 11. Each group's own tests killed all seven "remove one log call" mutants applied to its own `worker.ts` (7 of 7 in A, B and C), so the three test suites are equally strong on that probe.
+
+### 9.3 What happened inside C
+
+The first attempt (85,609 known tokens) passed `format`, `typecheck` and the tests but failed `lint`: a `throw` inside a `finally` (`no-unsafe-finally`). The retry received the failed check, its error line and the changed-file list, and fixed it in one 11.8-second call (44,589 known tokens, 957 output tokens). The formatter ran twice and reported both files `(unchanged)`: **it contributed nothing on this task**. The reviewer ran because two triggers held (sensitive path, then a retry) and found nothing blocking, but it said it could not judge the new test file: see finding 1.
+
+### 9.4 Findings
+
+1. **Defect (found by this run, fixed afterwards):** after a retry the controller replaced the recorded set of changed files with only the files of the last attempt. In C the retry changed only `worker.ts`, so the test file written by the first attempt dropped out of what the reviewer was shown and out of the file-hash guard. The tree digest still covered it. Now the set accumulates across attempts (test and mutant added). C was run with the code before this fix (pinned `4b3ab7a`).
+2. The `no-unsafe-finally` mistake happened in B and in C's first attempt although the task text mentions that rule; A avoided it. One sample each: no cause can be drawn.
+3. **Run-to-run variation is large.** A and B's first calls are the same configuration apart from the harness wrapper (same prompt, tools and model); their totals differ by about 40 percent (122,849 and 171,773). Any saving smaller than that, or any explanation of C's lower first-attempt figure (85,609) by the context pack, is not supported by this data.
+4. C's total (142,283) was 5 percent under the limit; B's single call exceeded it. With this task size the 150,000 limit leaves little margin whichever group is used.
+5. The tree digest the controller recorded for C (`78a13bca...`) is exactly the digest the independent evaluator computed afterwards: the evidence is bound to the code that was judged.
+6. Peephole's CI had one unrelated flaky test (`m12TestHostLifecycle`) during the work; it passed on rerun.
+
+### 9.5 What can and cannot be said
+
+- Said: on this task only C completed under the pre-fixed definition; A's only failure is a deterministic formatting problem in the test file; B failed on format, lint and the budget. All three implementations are functionally correct by the independent acceptance test.
+- Not said: that C saves tokens, time or interventions. C used more tokens than A's single call (A did not complete), more wall time and a higher cost estimate than both. Whether A plus a formatter would have completed in about 123,000 tokens and one intervention was not run and cannot be inferred from a failed run.
+- Resource per completed task: only C completed (142,283 known tokens, 3 calls, 266.8 s, 3 interventions); for A and B the value is undefined (zero completions). Together the three runs used 436,905 known tokens for one completed task.
+- No statistics, no general saving rate, no ranking from three single runs.
+
+### 9.6 Choice for Peephole and further work
+
+Proposed (not executed, nothing merged): keep the implementation of group C as the candidate for a later Draft PR in Peephole, because it is the only one that passed every pre-fixed criterion with VERIFIED evidence bound to its tree and a review; A's implementation is functionally equal and needs only a formatter run on its test file. The decision stays with the owner.
+
+Further runs that would answer what this data cannot, each needing its own approval: repeated A and C runs (three each) to see the spread; a group A' of plain Claude Code followed by a controller-run formatter and one lint-feedback retry, to separate the effect of the harness from the effect of those two steps; and C again with the finding 1 fix. At 120,000 to 170,000 known tokens per run that is a large share of a subscription, so a smaller first step (two more runs of A and C) is proposed.

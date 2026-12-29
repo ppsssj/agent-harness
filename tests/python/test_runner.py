@@ -626,6 +626,23 @@ class PilotRehearsalTests(Base):
         done = [e["data"] for e in ctl.Ledger(info["state"], spec_obj["runId"]).read() if e["type"] == "checks_finished"][0]
         self.assertEqual(done["changedPaths"], ["src/side.txt"])
 
+    def test_files_changed_by_an_earlier_attempt_stay_in_the_reviewed_and_guarded_set(self):
+        info, spec_obj = self.prepare()
+        bad = "def mean(values):" + chr(10) + "    return 0" + chr(10)
+        script = {"roles": {"planner": [{"result": "plan", "usage": USAGE, "cost": "0.01"}],
+                            "implementer": [{"result": "first", "writes": {"src/stats.py": bad, "src/extra.py": "EXTRA_MARKER = 1"}, "usage": USAGE, "cost": "0.01"},
+                                            {"result": "second", "writes": {"src/stats.py": self.FIXED}, "usage": USAGE, "cost": "0.01"}],
+                            "reviewer": [{"result": "VERDICT: NO_BLOCKING_FINDINGS", "usage": USAGE, "cost": "0.01"}]}}
+        prompts = []
+        controller = ctl.Controller(info["state"], fakehost.make_factory(script, prompts=prompts), real_hosts_allowed=True)
+        out = controller.run(spec_obj)
+        self.assertEqual((out["state"], out["retries"]), ("COMPLETED", 1))
+        recorded = [e["data"]["hashes"] for e in ctl.Ledger(info["state"], spec_obj["runId"]).read() if e["type"] == "artifacts_recorded"]
+        self.assertEqual(sorted(recorded[0]), ["src/extra.py", "src/stats.py"])
+        self.assertEqual(sorted(recorded[-1]), ["src/extra.py", "src/stats.py"])  # the second attempt changed only stats.py
+        reviewer_prompt = [p for role, p in prompts if role == "reviewer"][0]
+        self.assertIn("EXTRA_MARKER", reviewer_prompt)  # the reviewer is shown the file the first attempt created
+
     def test_a_change_after_the_checks_is_refused_at_verification(self):
         info, spec_obj = self.prepare()
         spec_obj = dict(spec_obj, gates=[{"action": "merge_main", "target": "demo", "before": "complete"}])
