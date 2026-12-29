@@ -69,7 +69,7 @@ def git(project, *args):
     return done.stdout.strip()
 
 
-def prepare(base, hosts="real", max_calls=4, max_retries=1, wall=600, tokens=150000, cost="0.50", host_timeout=120):
+def prepare(base, hosts="real", max_calls=4, max_retries=1, wall=600, tokens=150000, cost="0.50", host_timeout=120, on_unknown="block"):
     base = os.path.abspath(base)
     project, trusted, evidence_out, state = (os.path.join(base, d) for d in ("project", "trusted", "evidence", "state"))
     os.makedirs(base)
@@ -109,7 +109,7 @@ def prepare(base, hosts="real", max_calls=4, max_retries=1, wall=600, tokens=150
                   "review": {"mode": "conditional"}},
         "checks": {"profile": profile_path, "profileDigest": digest, "outputRoot": evidence_out},
         "budget": {"maxAgentCalls": max_calls, "maxRetries": max_retries, "maxWallSeconds": wall, "maxTokens": tokens, "maxCost": cost,
-                   "costCurrency": "USD", "costSource": "hostReportedEstimate", "onUnknownUsage": "block"},
+                   "costCurrency": "USD", "costSource": "hostReportedEstimate", "onUnknownUsage": on_unknown},
         "hostTimeoutSeconds": host_timeout,
     }
     write(os.path.join(base, "spec.json"), json.dumps(spec, indent=2) + "\n")
@@ -121,8 +121,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--base", required=True)
     p.add_argument("--hosts", choices=("real", "fake"), default="real")
+    p.add_argument("--on-unknown-usage", choices=("block", "allow"), default="block")
     args = p.parse_args(argv)
-    print(json.dumps(prepare(args.base, args.hosts), indent=2))
+    print(json.dumps(prepare(args.base, args.hosts, on_unknown=args.on_unknown_usage), indent=2))
     return 0
 
 

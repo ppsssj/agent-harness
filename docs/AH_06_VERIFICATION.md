@@ -7,8 +7,8 @@ Results observed on 2026-12-29 on branch `feat/ah-06-independent-verification-ru
 | Gate | Result |
 | --- | --- |
 | Unit and scenario tests, Windows (Python 3.11.9) | **PASS**: 295 tests (new: `test_runner` 38) with `ResourceWarning` treated as an error |
-| Unit tests, Linux (WSL Ubuntu, Python 3.12.3) | **PASS** after one fix (below); the final full Linux run is recorded in the PR checks |
-| Mutation check | see the final report: the first full run killed 92 of 92 mutants; it was repeated after the pilot-time changes |
+| Unit tests, Linux (WSL Ubuntu, Python 3.12.3) | **PASS**: 295 tests, 2 skipped (platform-specific cases), after one fix (below); the GitHub Actions matrix (ubuntu and windows, Python 3.11 and 3.12), both PowerShell installer jobs, and GitGuardian also passed on the pull request |
+| Mutation check | **92 of 92** mutants killed on the first PR state; **93 of 93** after the Codex approval-policy mutant was added (see section 4) |
 | Existing installer tests | **PASS**: 69 assertions |
 | Earlier suites (AH-02 to AH-05) | unchanged and passing |
 
@@ -75,3 +75,58 @@ Defects found while building and fixed:
 - The profile, evidence, and state separation is by path validation and digest pinning; **operating-system permissions were not changed or tested**, and the runner executes project code with the user's own permissions (no sandbox).
 - A mid-pilot change was made (the reviewer diff); it is tested offline but its behaviour with the real Codex reviewer is unobserved.
 - The 6-manual-intervention count includes the owner-approved approvals recorded by the assistant.
+
+## 4. Pilot failure analysis and rerun (closeout)
+
+### 4.1 Why Codex could not read the file in the first pilot (established from the host logs)
+
+The reviewer's own stdout and stderr, kept in the run's host-logs, show the sequence: Codex tried to read `src/stats.py` by starting `powershell.exe -Command Get-Content -LiteralPath src/stats.py` (twice), and both attempts failed with `approval request failed` / `Rejected("approval request failed")`. Codex's own warning says the thread is configured to ask a human for approval and that `codex exec` runs non-interactively and rejects such requests immediately.
+
+| Item compared | Observation |
+| --- | --- |
+| Working directory | the fixture project (`-C`), correct; the relative path was right |
+| File path | `src/stats.py`, exists, readable by the same user |
+| Sandbox | `--sandbox read-only`, as designed |
+| Arguments | `exec --json --ephemeral --ignore-user-config --ignore-rules --skip-git-repo-check`; no approval policy given, so the default (ask) applied once user config was ignored |
+| Permissions | not an operating-system permission error: the process was never allowed to start because the approval was refused |
+| Host output | exit code 0; the model then reported "access denied" and chose `UNABLE_TO_REVIEW` |
+
+**Cause (established):** a shell read needed an approval that a non-interactive run cannot give. **Not established (UNKNOWN):** whether the same read would have succeeded inside the read-only sandbox on this Windows setup had no approval been requested; this was not tested separately, because the rerun changed two things at once (below).
+
+**Fix without loosening isolation:** the sandbox stays `read-only`; the adapter now passes `-c approval_policy=never` (no prompts: a command that would need an approval simply fails instead of waiting); and the controller puts a Git-computed diff of the change into the reviewer prompt, with an instruction not to run commands to read files. The value is written without quotes because the Windows batch-shim guard (`UNSAFE_CHARACTERS_FOR_BATCH_SHIM`) correctly rejected a first version with quotes before any process started. The guard was not bypassed. An offline test asserts the sandbox is not widened and the argument is guard-safe.
+
+### 4.2 First pilot, by step (ledger of 39 events)
+
+| Step | Result | Tokens (input incl. cache read / output) | Host cost estimate |
+| --- | --- | --- | --- |
+| Plan (Claude) | succeeded | 12,161 / 385 | 0.0173 USD |
+| Implement (Claude) | succeeded, changed only `src/stats.py` | 21,279 / 582 | 0.0222 USD |
+| Checks (runner) | unittest exit 0, 4 passed | n/a | n/a |
+| Review (Codex) | ran, answered `UNABLE_TO_REVIEW` | 50,515 / 166 | UNKNOWN (not reported) |
+| 4th call | refused before starting: `COST_BUDGET_UNVERIFIABLE` | n/a | n/a |
+
+Stop reason: no usable review, then an unverifiable cost cap. State `BLOCKED`.
+
+### 4.3 Rerun (one run, approved limits; unknown usage allowed for this subscription pilot only)
+
+Limits unchanged: 4 calls counting retries, 1 retry, 600 s, 150,000 tokens, 0.50 USD. Only `onUnknownUsage` changed from `block` to `allow`, because Codex reports no cost. **Consequences stated plainly:** the cost cap applies only to the host-reported estimates that exist (Claude); Codex cost stays UNKNOWN and is not counted as zero; so the 0.50 USD cap is **not enforced for Codex calls**. It is also only checked between calls, never live. Subscription logins only (`claude.ai`, ChatGPT); no API key variable present; a fresh disposable fixture; the same one-bug `mean()` task.
+
+| Step | Result | Tokens (input incl. cache read / output) | Host cost estimate |
+| --- | --- | --- | --- |
+| Plan (Claude) | succeeded | 12,167 / 376 | 0.0172 USD |
+| Implement (Claude) | succeeded, changed only `src/stats.py` (no policy violation) | 21,258 / 629 | 0.0226 USD |
+| Checks (runner) | `unittest` exit 0, tests passed, evidence bundle with SHA-256 outside the project; verifier `VERIFIED` | n/a | n/a |
+| Review attempt 1 | blocked by the batch-shim guard in 16 ms before any process started (counted as a call attempt, not a real AI call) | none | n/a |
+| Review attempt 2 (Codex, after the one-line argument fix) | succeeded, `NO_BLOCKING_FINDINGS`, no stderr errors | 16,150 / 49 | UNKNOWN |
+| Final verification | `VERIFIED` (same policy digest, bound to run and commit) | n/a | n/a |
+| Completion decision | **`COMPLETED`**, made by code from the verifier result | n/a | n/a |
+
+| Measure | Value |
+| --- | --- |
+| Real AI calls | 3 (Claude 2, Codex 1); the controller counted 4 attempts because the blocked reviewer start used one slot; 0 retries |
+| Known tokens | 50,629 (49,575 input incl. cache reads, 1,054 output); limit 150,000. Billing-relevant breakdown of cache is as reported by the hosts |
+| Cost | Claude host estimates 0.0399 USD (client-side estimates, not billing); Codex UNKNOWN; billed cost and subscription usage UNKNOWN |
+| Step time | about 18 s of 600 s |
+| Manual interventions | 1 initial run, 2 approvals, 3 resumes, and 1 code fix during the run (the guard rejection); approvals were recorded by the assistant on the owner's chat approval and are not authenticated |
+
+**What this does and does not show.** It shows one complete path (plan, edit, ordinary-program tests, independent evidence, verifier, independent review by a different host, completion by code) on a tiny task. Because the diff and the approval policy were both changed before the rerun, it does not show which of the two made the Codex review work. It says nothing about reliability, productivity, or cost savings, and the mid-run code fix means the run was not hands-off. No automatic further pilot was started.

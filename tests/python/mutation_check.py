@@ -80,6 +80,7 @@ MUTANTS = [
     ("executable allowlist ignored", "runner.py", "if argv[0] not in allowed:", "if False:"),
     ("working directory may leave the project", "runner.py", "if not inside(cwd, root) or not os.path.isdir(cwd):", "if False:"),
     ("evidence may be written inside the project", "runner.py", "if inside(out, root) or inside(root, out):", "if False:"),
+    ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
     ("earlier evidence directory reused", "runner.py", "os.makedirs(out, exist_ok=False)", "os.makedirs(out, exist_ok=True)"),
     ("cancellation ignored by the runner", "runner.py", "raise Cancelled()", "pass"),

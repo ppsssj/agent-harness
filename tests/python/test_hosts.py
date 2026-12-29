@@ -199,6 +199,15 @@ class FakeAdapterPipelineTests(Base):
         self.assertEqual(ok["executionStatus"], c.SUCCEEDED)
         self.assertIn("claude-synthetic-model", ok["argv"])
 
+    def test_codex_never_prompts_but_keeps_the_sandbox(self):
+        adapter = self.fake(Scenario(stdout=CODEX_OK), "codex")
+        argv = adapter.run(self.request(READ_ONLY))["argv"]
+        self.assertEqual(argv[argv.index("--sandbox") + 1], "read-only")
+        self.assertEqual(argv[argv.index("-c") + 1], "approval_policy=never")
+        self.assertTrue(all(c.isalnum() or c in "-_=./:" for c in argv[argv.index("-c") + 1]))  # passes the Windows batch-shim guard
+        for loosened in ("danger-full-access", "--dangerously-bypass-approvals-and-sandbox", "workspace-write"):
+            self.assertNotIn(loosened, argv)
+
     def test_codex_refuses_tool_restriction_it_cannot_enforce(self):
         adapter = self.fake(Scenario(stdout=CODEX_OK), "codex")
         strict = c.ExecutionPolicy(allow_tools=("read", "search"))

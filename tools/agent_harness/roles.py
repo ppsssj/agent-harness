@@ -62,7 +62,8 @@ def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text
     if diff_text:  # computed by the controller from Git, so the review does not depend on the host being able to read files
         paths += "\n\nCHANGE UNDER REVIEW (unified diff computed by the controller, not written by the implementer):\n" + diff_text
     return ("You are an independent reviewer. Do not modify any file. Judge the change only from the task specification, "
-            "the listed artifacts, and the verifier result. Do not assume the change works.\n\n"
+            "the listed artifacts, and the verifier result. Do not assume the change works. "
+            "Do not run commands to read files: the change is included below when available.\n\n"
             "TASK SPECIFICATION:\n%s\n\nARTIFACTS TO READ:\n%s\n\nVERIFIER RESULT (authoritative, produced by code):\n%s\n\n"
             "Reply with findings, then a final line of exactly the form 'VERDICT: <one of %s>'." % (task_spec.strip(), paths, verifier_summary, ", ".join(REVIEW_VERDICTS)))
 

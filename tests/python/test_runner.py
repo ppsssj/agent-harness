@@ -592,6 +592,15 @@ class PilotRehearsalTests(Base):
     def controller(self, info, script):
         return ctl.Controller(info["state"], fakehost.make_factory(script), real_hosts_allowed=True)
 
+    def test_unknown_usage_allow_keeps_caps_for_known_values_only(self):
+        info = __import__("prepare_pilot").prepare(os.path.join(self.root, "pilot-allow"), hosts="fake", on_unknown="allow")
+        with open(info["spec"], "rb") as handle:
+            spec_obj = jsonutil.loads(handle.read())
+        script = {"roles": {"planner": [{"result": "plan"}], "implementer": [{"result": "fixed", "writes": {"src/stats.py": self.FIXED}}],
+                            "reviewer": [{"result": "VERDICT: NO_BLOCKING_FINDINGS"}]}}
+        out = self.controller(info, script).run(spec_obj)
+        self.assertEqual((out["state"], out["agentCalls"]), ("COMPLETED", 3))
+
     def test_fixture_starts_red_and_the_spec_is_valid(self):
         from agent_harness.workflow import spec as specmod
         info, spec_obj = self.prepare()
