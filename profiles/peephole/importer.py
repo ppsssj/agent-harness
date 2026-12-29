@@ -578,7 +578,7 @@ def build(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--evidence-root", required=True, help="e.g. C:/dev/evidence/peephole (read-only)")
+    p.add_argument("--evidence-root", required=True, help="directory holding the Peephole evidence groups (opened read-only)")
     p.add_argument("--group", choices=sorted(GROUPS), required=True)
     p.add_argument("--out", required=True, help="new directory, outside the evidence root")
     p.add_argument("--git-repo", help="read-only git source to expand short commit ids: a path or wsl:<distro>:<path>")
