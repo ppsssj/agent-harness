@@ -18,8 +18,11 @@ MEASUREMENTS_VERSION = "ah.measurements.v1"
 ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 COMMIT_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-KINDS = ("test-results", "measurements", "log", "other")
-CLAIM_TYPES = ("outcome", "tests", "measurement_summary", "change")
+KINDS = ("test-results", "measurements", "job-results", "residue", "log", "other")
+CLAIM_TYPES = ("outcome", "tests", "measurement_summary", "change", "jobs", "residue", "percentile", "check")
+JOB_RESULTS_VERSION = "ah.job-results.v1"
+RESIDUE_VERSION = "ah.residue.v1"
+CHECK_STATUSES = ("PASS", "FAIL", "NOT_RUN")
 MAX_COUNT = 10 ** 12
 
 EXIT_CODES = {"VERIFIED": 0, "FAILED": 1, "INPUT_INVALID": 2, "INSUFFICIENT_EVIDENCE": 3, "INTERRUPTED": 4}
@@ -30,6 +33,8 @@ DEFAULT_POLICY = {
     "requiredEvidenceKinds": [],
     "passRequiresEvidenceKinds": ["test-results"],
     "passRequiresMinPassedTests": 1,
+    "requiredChecks": [],
+    "minPercentileTailSamples": 1,
     "minSamples": 3,
     "percentDecimals": 2,
     "percentTolerance": "0.01",
@@ -164,6 +169,32 @@ def validate_bundle(bundle):
                     for key in ("min", "max", "median"):
                         if key in claim:
                             _check_number(claim[key], "%s.%s" % (where, key), errors)
+            elif ctype == "jobs":
+                if _check_keys(claim, where, ("type", "evidenceId", "total", "succeeded", "failed"), (), errors):
+                    _check_id(claim.get("evidenceId"), where + ".evidenceId", errors)
+                    for key in ("total", "succeeded", "failed"):
+                        if key in claim:
+                            _check_count(claim[key], "%s.%s" % (where, key), errors)
+            elif ctype == "residue":
+                if _check_keys(claim, where, ("type", "evidenceId", "clean"), (), errors):
+                    _check_id(claim.get("evidenceId"), where + ".evidenceId", errors)
+                    if type(claim.get("clean")) is not bool:
+                        errors.add(where + ".clean", "must be a boolean")
+            elif ctype == "percentile":
+                if _check_keys(claim, where, ("type", "evidenceId", "percentile", "value"), (), errors):
+                    _check_id(claim.get("evidenceId"), where + ".evidenceId", errors)
+                    _check_number(claim.get("percentile"), where + ".percentile", errors)
+                    _check_number(claim.get("value"), where + ".value", errors)
+                    if is_number(claim.get("percentile")) and not 0 < to_decimal(claim["percentile"]) < 100:
+                        errors.add(where + ".percentile", "must be greater than 0 and less than 100")
+            elif ctype == "check":
+                if _check_keys(claim, where, ("type", "name", "status"), ("evidenceId",), errors):
+                    if not isinstance(claim.get("name"), str) or not ID_RE.match(claim["name"]):
+                        errors.add(where + ".name", "must match %s" % ID_RE.pattern)
+                    if claim.get("status") not in CHECK_STATUSES:
+                        errors.add(where + ".status", "must be one of %s" % ", ".join(CHECK_STATUSES))
+                    if "evidenceId" in claim:
+                        _check_id(claim["evidenceId"], where + ".evidenceId", errors)
             else:
                 if _check_keys(claim, where, ("type", "baselineEvidenceId", "candidateEvidenceId", "claimedChangePercent"), (), errors):
                     _check_id(claim.get("baselineEvidenceId"), where + ".baselineEvidenceId", errors)
@@ -191,6 +222,11 @@ def load_policy(obj):
             val = policy[key]
             if not isinstance(val, list) or any(v not in CLAIM_TYPES for v in val):
                 errors.add("policy." + key, "must be a list of claim types")
+        val = policy["requiredChecks"]
+        if not isinstance(val, list) or any(not isinstance(v, str) or not ID_RE.match(v) for v in val):
+            errors.add("policy.requiredChecks", "must be a list of check names")
+        if not is_int(policy["minPercentileTailSamples"]) or policy["minPercentileTailSamples"] < 1:
+            errors.add("policy.minPercentileTailSamples", "must be an integer >= 1")
         for key in ("requiredEvidenceKinds", "passRequiresEvidenceKinds"):
             val = policy[key]
             if not isinstance(val, list) or any(v not in KINDS for v in val):
@@ -277,6 +313,54 @@ def _parse_test_results(content):
         if not errors.items and "total" in content and content["total"] != content["passed"] + content["failed"] + content["skipped"]:
             errors.add("total", "does not equal passed + failed + skipped")
     return errors.items
+
+
+def _parse_jobs(content):
+    errors = _Errors()
+    if _check_keys(content, "job-results", ("schemaVersion", "runId", "commitSha", "jobs"), (), errors):
+        if content.get("schemaVersion") != JOB_RESULTS_VERSION:
+            errors.add("schemaVersion", "must be '%s'" % JOB_RESULTS_VERSION)
+        jobs = content.get("jobs")
+        if not isinstance(jobs, list) or len(jobs) > 1_000_000:
+            errors.add("jobs", "must be an array")
+        else:
+            for i, job in enumerate(jobs):
+                if not isinstance(job, dict) or set(job) != {"id", "status"} or not isinstance(job["id"], str) or job["status"] not in ("succeeded", "failed"):
+                    errors.add("jobs[%d]" % i, "must be {id, status: succeeded|failed}")
+                    break
+    return errors.items
+
+
+def _parse_residue(content):
+    errors = _Errors()
+    if _check_keys(content, "residue", ("schemaVersion", "runId", "commitSha", "checks"), (), errors):
+        if content.get("schemaVersion") != RESIDUE_VERSION:
+            errors.add("schemaVersion", "must be '%s'" % RESIDUE_VERSION)
+        checks = content.get("checks")
+        if not isinstance(checks, list) or not checks:
+            errors.add("checks", "must be a non-empty array (an empty residue scan proves nothing)")
+        else:
+            for i, check in enumerate(checks):
+                if (not isinstance(check, dict) or not {"name", "count"} <= set(check) or set(check) - {"name", "count", "structural"}
+                        or not isinstance(check["name"], str) or not is_int(check["count"]) or check["count"] < 0
+                        or ("structural" in check and type(check["structural"]) is not bool)):
+                    errors.add("checks[%d]" % i, "must be {name, count >= 0[, structural: bool]}")
+                    break
+    return errors.items
+
+
+def _percentile_nearest_rank(sorted_values, percent):
+    """Nearest-rank percentile: the value at rank ceil(p/100 * n)."""
+    with localcontext() as ctx:
+        ctx.prec = 60
+        rank = (percent / 100 * len(sorted_values)).to_integral_value(rounding="ROUND_CEILING")
+    return sorted_values[max(int(rank), 1) - 1]
+
+
+def _min_samples_for_percentile(percent, tail):
+    with localcontext() as ctx:
+        ctx.prec = 60
+        return int((Decimal(100) / (Decimal(100) - percent) * tail).to_integral_value(rounding="ROUND_CEILING"))
 
 
 def _parse_measurements(content, min_samples):
@@ -389,7 +473,8 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
         except InputError as exc:
             res.add(cid + ".content", "FAIL", "EVIDENCE_CONTENT_INVALID", str(exc))
             continue
-        problems = _parse_test_results(content) if kind == "test-results" else _parse_measurements(content, policy["minSamples"])
+        problems = (_parse_test_results(content) if kind == "test-results" else _parse_jobs(content) if kind == "job-results"
+                    else _parse_residue(content) if kind == "residue" else _parse_measurements(content, policy["minSamples"]))
         if problems:
             res.add(cid + ".content", "FAIL", "EVIDENCE_CONTENT_INVALID", "; ".join(problems[:5]))
             continue
@@ -461,6 +546,13 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
             else:
                 for eid, state in loaded.items():
                     content = state["content"]
+                    if state["status"] == "OK" and state["entry"].get("role", "current") == "current":
+                        if state["entry"]["kind"] == "job-results" and any(j["status"] != "succeeded" for j in content["jobs"]):
+                            problem = ("FAIL", "OUTCOME_CONTRADICTED", "PASS claimed but job evidence '%s' records failed jobs" % eid)
+                            break
+                        if state["entry"]["kind"] == "residue" and any(c["count"] > 0 and not c.get("structural", False) for c in content["checks"]):
+                            problem = ("FAIL", "OUTCOME_CONTRADICTED", "PASS claimed but residue evidence '%s' records leftovers" % eid)
+                            break
                     if state["entry"]["kind"] == "test-results" and state["status"] == "OK" and state["entry"].get("role", "current") == "current" and content["failed"] > 0:
                         problem = ("FAIL", "OUTCOME_CONTRADICTED", "PASS claimed but evidence '%s' records %d failed test(s)" % (eid, content["failed"]))
                         break
@@ -502,6 +594,61 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
                 res.add(cid, "FAIL", "STAT_MISMATCH", "claimed statistics differ from raw samples", None, diffs)
             else:
                 res.passed(cid, "min, max, median match raw samples")
+        elif ctype == "jobs":
+            content = lookup(cid, claim["evidenceId"], "job-results")
+            if content is None:
+                continue
+            actual = {"total": len(content["jobs"]), "succeeded": sum(1 for j in content["jobs"] if j["status"] == "succeeded")}
+            actual["failed"] = actual["total"] - actual["succeeded"]
+            claimed = {k: claim[k] for k in ("total", "succeeded", "failed")}
+            if claimed != actual:
+                res.add(cid, "FAIL", "JOB_COUNT_MISMATCH", "claimed job counts differ from the job records", claimed, actual)
+            else:
+                res.passed(cid, "job counts match the job records (%d failed)" % actual["failed"])
+        elif ctype == "residue":
+            content = lookup(cid, claim["evidenceId"], "residue")
+            if content is None:
+                continue
+            leftovers = {c["name"]: c["count"] for c in content["checks"] if c["count"] > 0 and not c.get("structural", False)}
+            if claim["clean"] != (not leftovers):
+                res.add(cid, "FAIL", "RESIDUE_MISMATCH", "claimed residue state differs from the scan", "clean" if claim["clean"] else "not clean", leftovers or "clean")
+            else:
+                res.passed(cid, "residue state matches the scan")
+        elif ctype == "percentile":
+            content = lookup(cid, claim["evidenceId"], "measurements")
+            if content is None:
+                continue
+            values = sorted(to_decimal(s) for s in content["samples"])
+            percent = to_decimal(claim["percentile"])
+            needed = _min_samples_for_percentile(percent, policy["minPercentileTailSamples"])
+            if len(values) < needed:
+                res.add(cid, "FAIL", "PERCENTILE_SAMPLE_TOO_SMALL",
+                        "p%s needs at least %d samples to be more than the maximum; %d recorded" % (dec_str(percent), needed, len(values)))
+                continue
+            value = _percentile_nearest_rank(values, percent)
+            if abs(to_decimal(claim["value"]) - value) > policy["valueTolerance"]:
+                res.add(cid, "FAIL", "STAT_MISMATCH", "claimed percentile differs from raw samples (nearest-rank)", dec_str(to_decimal(claim["value"])), dec_str(value))
+            else:
+                res.passed(cid, "p%s matches raw samples (nearest-rank, n=%d)" % (dec_str(percent), len(values)))
+        elif ctype == "check":
+            if claim["status"] != "PASS":
+                res.passed(cid, "check '%s' reported as %s (not counted as a pass)" % (claim["name"], claim["status"]))
+                continue
+            if "evidenceId" not in claim:
+                res.add(cid, "INSUFFICIENT", "CHECK_PASS_WITHOUT_EVIDENCE", "check '%s' is reported PASS without any evidence" % claim["name"])
+                continue
+            state = loaded.get(claim["evidenceId"])
+            if state is None:
+                res.add(cid, "INSUFFICIENT", "DANGLING_EVIDENCE_REF", "check references unregistered evidence '%s'" % claim["evidenceId"])
+            elif state["status"] == "MISSING":
+                res.add(cid, "INSUFFICIENT", "EVIDENCE_FILE_MISSING", "evidence for check '%s' is missing" % claim["name"])
+            elif state["status"] != "OK":
+                res.add(cid, "FAIL", "EVIDENCE_UNUSABLE", "evidence for check '%s' failed integrity or content checks" % claim["name"])
+            elif state["entry"]["kind"] == "test-results" and (state["content"]["failed"] > 0 or state["content"]["passed"] < 1):
+                res.add(cid, "FAIL", "CHECK_CONTRADICTED", "check '%s' reported PASS but its test evidence has %d failed and %d passed" % (
+                    claim["name"], state["content"]["failed"], state["content"]["passed"]))
+            else:
+                res.passed(cid, "check '%s' PASS is backed by usable evidence" % claim["name"])
         else:
             base = lookup(cid, claim["baselineEvidenceId"], "measurements")
             cand = lookup(cid, claim["candidateEvidenceId"], "measurements")
@@ -526,6 +673,18 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
                 res.add(cid, "FAIL", "CHANGE_MISMATCH", "claimed change differs from recomputed change (positive = improvement)", dec_str(claimed), dec_str(percent))
             else:
                 res.passed(cid, "change percent matches recomputation (%s%%)" % dec_str(percent))
+
+    for name in policy["requiredChecks"]:
+        claimed = [c for c in bundle["claims"] if c["type"] == "check" and c["name"] == name]
+        cid = "policy.check.%s" % name
+        if not claimed or all(c["status"] == "NOT_RUN" for c in claimed):
+            res.add(cid, "INSUFFICIENT", "REQUIRED_CHECK_NOT_RUN", "required check '%s' was not run or not reported" % name)
+        elif any(c["status"] == "FAIL" for c in claimed):
+            res.add(cid, "FAIL", "REQUIRED_CHECK_FAILED", "required check '%s' failed" % name)
+        elif not any(c["status"] == "PASS" and "evidenceId" in c for c in claimed):
+            res.add(cid, "INSUFFICIENT", "CHECK_PASS_WITHOUT_EVIDENCE", "required check '%s' has no evidence-backed PASS" % name)
+        else:
+            res.passed(cid, "required check '%s' present" % name)
 
     for ctype in policy["requiredClaims"]:
         if ctype not in claim_types_present:

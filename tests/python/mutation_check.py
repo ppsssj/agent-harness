@@ -63,7 +63,17 @@ MUTANTS = [
     ("lock ignored when held", "workflow/ledger.py", "if not self._stale():", "if False:"),
     ("COMPLETED has an exit", "workflow/states.py", "    COMPLETED: set(),", "    COMPLETED: {IMPLEMENTING},"),
     ("policy in write scope allowed", "workflow/spec.py", "if any(fnmatch.fnmatchcase(rel, p) for p in scope):", "if False:"),
-    ("test count compare removed", "evidence.py", "if claimed != actual:", "if False:"),
+    ("percentile sample size not enforced", "evidence.py", "if len(values) < needed:", "if False:"),
+    ("job counts not compared", "evidence.py", 'res.add(cid, "FAIL", "JOB_COUNT_MISMATCH", "claimed job counts differ from the job records", claimed, actual)', 'res.passed(cid, "ignored")'),
+    ("residue state not compared", "evidence.py", 'if claim["clean"] != (not leftovers):', "if False:"),
+    ("check PASS without evidence accepted", "evidence.py", 'res.add(cid, "INSUFFICIENT", "CHECK_PASS_WITHOUT_EVIDENCE", "check \'%s\' is reported PASS without any evidence" % claim["name"])', 'res.passed(cid, "ignored")'),
+    ("required checks not enforced", "evidence.py", 'if not claimed or all(c["status"] == "NOT_RUN" for c in claimed):', "if False:"),
+    ("failed jobs ignored by PASS", "evidence.py", 'any(j["status"] != "succeeded" for j in content["jobs"])', "False"),
+    ("profile overlap never detected", "profile.py", "if not _segment_match(x, y):", "if True:"),
+    ("DRAFT profile accepted by check-spec", "profile.py", 'if profile.get("status") != "APPROVED":', "if False:"),
+    ("policy digest pin not required", "profile.py", 'if verify.get("requiredPolicyDigest") != digest:', "if False:"),
+    ("write scope outside the profile accepted", "profile.py", "if pattern not in allowed:", "if False:"),
+    ("test count compare removed", "evidence.py", 'res.add(cid, "FAIL", "TEST_COUNT_MISMATCH", "claimed counts differ from evidence", claimed, actual)', 'res.passed(cid, "ignored")'),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),
     ("absolute path allowed", "safepath.py", 'if path[0] in "/\\\\" or ":" in path:', "if False:"),
@@ -82,6 +92,8 @@ MUTANTS = [
 
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
+    if filename in ("profile.py", "profile_cli.py"):
+        return ["test_peephole"]
     if filename.startswith("workflow/"):
         return ["test_workflow"]
     if filename.startswith("hosts/") or filename == "roles.py":

@@ -78,9 +78,21 @@ def cmd_plan(args):
     return 0
 
 
+def _profile_gate(args, raw):
+    """If --profile is given, refuse specs that let the agent weaken what 'verified' means."""
+    if not getattr(args, "profile", None):
+        return []
+    from .. import profile_cli, profile as prof
+    return prof.check_workflow_spec(profile_cli.load(args.profile), raw, getattr(args, "profile_digest", None))
+
+
 def _with_spec(args, action):
     try:
         raw = _read_json(args.spec, "spec")
+        problems = _profile_gate(args, raw)
+        if problems:
+            sys.stderr.write("workflow %s: refused by the project profile: %s\n" % (action, ", ".join(problems)))
+            return 5
         controller = _controller(args, raw)
         out = getattr(controller, action)(raw)
     except InputError as exc:
@@ -136,6 +148,8 @@ def register(top):
             p.add_argument("spec")
             p.add_argument("--fake-script", help="host fake: scripted scenarios")
             p.add_argument("--allow-real-hosts", action="store_true", help="second key for real hosts; AH_ALLOW_REAL_HOST_EXECUTION=1 is also required")
+            p.add_argument("--profile", help="project profile (ah.profile.v1); the spec is refused if it would weaken verification")
+            p.add_argument("--profile-digest", help="profile digest supplied by the project owner, independent of the profile file")
 
     for name, func, needs_spec in (("plan", cmd_plan, True), ("run", cmd_run, True), ("resume", cmd_resume, True)):
         p = group.add_parser(name)

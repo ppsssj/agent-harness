@@ -107,6 +107,7 @@
   "policy": {
     "allowDuplicateContent": false,
     "maxEvidenceBytes": 16777216,
+    "minPercentileTailSamples": 1,
     "minSamples": 3,
     "passRequiresEvidenceKinds": [
       "test-results"
@@ -115,6 +116,7 @@
     "percentDecimals": 2,
     "percentTolerance": "0.01",
     "requireExpectedIdentity": false,
+    "requiredChecks": [],
     "requiredClaims": [
       "outcome"
     ],
@@ -122,7 +124,7 @@
     "schemaVersion": "ah.policy.v1",
     "valueTolerance": "0"
   },
-  "policyDigest": "229aeaed96273cfeca3e4cba6a504c4fc15840bd03660930f4518ab62a0b046f",
+  "policyDigest": "8298f8bfa0d5afa4894d1a6e1e0c922165e107e9016b7169366eb0ae2f855ff1",
   "projectId": "demo-project",
   "recomputed": {
     "changes": [

@@ -286,6 +286,120 @@ class NegativeEvidenceTests(Base):
         self.assertStatus(self.verify(case), "FAILED", "TIME_ORDER_INVALID")
 
 
+class ProjectEvidenceTests(Base):
+    """Claims added for real project audits (AH-05): jobs, residue, percentiles, named checks."""
+
+    def case(self, claims, evidence=(), tests=True):
+        case = b.Case(self.root)
+        if tests:
+            case.add("tests", "test-results", "tests.json", b.tests_content())
+        for eid, kind, content in evidence:
+            case.add(eid, kind, eid + ".json", content)
+        case.bundle["claims"] = [{"type": "outcome", "status": "PASS"}] + list(claims)
+        return case
+
+    def test_jobs_counts_and_omitted_failures(self):
+        jobs = ("j", "job-results", b.jobs_content(["succeeded"] * 4 + ["failed"] * 2))
+        ok = self.case([{"type": "jobs", "evidenceId": "j", "total": 6, "succeeded": 4, "failed": 2}], [jobs])
+        result = self.verify(ok)
+        self.assertIn("OUTCOME_CONTRADICTED", result["failureReasons"])  # a PASS cannot stand with failed jobs
+        shutil.rmtree(self.root, ignore_errors=True)
+        omitted = self.case([{"type": "jobs", "evidenceId": "j", "total": 6, "succeeded": 6, "failed": 0}], [jobs])
+        self.assertStatus(self.verify(omitted), "FAILED", "JOB_COUNT_MISMATCH")
+        shutil.rmtree(self.root, ignore_errors=True)
+        clean = self.case([{"type": "jobs", "evidenceId": "j", "total": 3, "succeeded": 3, "failed": 0}], [("j", "job-results", b.jobs_content(["succeeded"] * 3))])
+        self.assertStatus(self.verify(clean), "VERIFIED")
+
+    def test_residue(self):
+        dirty = ("r", "residue", b.residue_content([{"name": "loops", "count": 0}, {"name": "mounts", "count": 2}, {"name": "null-netns", "count": 1, "structural": True}]))
+        claim_clean = self.case([{"type": "residue", "evidenceId": "r", "clean": True}], [dirty])
+        result = self.verify(claim_clean)
+        self.assertTrue({"RESIDUE_MISMATCH", "OUTCOME_CONTRADICTED"} <= set(result["failureReasons"]))
+        shutil.rmtree(self.root, ignore_errors=True)
+        honest = self.case([{"type": "residue", "evidenceId": "r", "clean": False}], [dirty])
+        self.assertNotIn("RESIDUE_MISMATCH", self.verify(honest)["failureReasons"])
+        shutil.rmtree(self.root, ignore_errors=True)
+        structural_only = ("r", "residue", b.residue_content([{"name": "loops", "count": 0}, {"name": "null-netns", "count": 1, "structural": True}]))
+        self.assertStatus(self.verify(self.case([{"type": "residue", "evidenceId": "r", "clean": True}], [structural_only])), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.assertStatus(self.verify(self.case([{"type": "residue", "evidenceId": "r", "clean": False}], [structural_only])), "FAILED", "RESIDUE_MISMATCH")
+
+    def test_empty_residue_scan_is_invalid_evidence(self):
+        result = self.verify(self.case([{"type": "residue", "evidenceId": "r", "clean": True}], [("r", "residue", b.residue_content([]))]))
+        self.assertStatus(result, "FAILED", "EVIDENCE_CONTENT_INVALID")
+
+    def test_percentiles_need_enough_samples(self):
+        def samples(n):
+            return ("m", "measurements", b.measurements_content(list(range(1, n + 1))))
+        few = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 95, "value": 3}], [samples(3)])
+        self.assertStatus(self.verify(few), "FAILED", "PERCENTILE_SAMPLE_TOO_SMALL")
+        shutil.rmtree(self.root, ignore_errors=True)
+        enough = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 95, "value": 19}], [samples(20)])
+        self.assertStatus(self.verify(enough), "VERIFIED")  # nearest rank: ceil(0.95 * 20) = 19th value
+        shutil.rmtree(self.root, ignore_errors=True)
+        wrong = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 95, "value": 20}], [samples(20)])
+        self.assertStatus(self.verify(wrong), "FAILED", "STAT_MISMATCH")
+        shutil.rmtree(self.root, ignore_errors=True)
+        p99 = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 99, "value": 99}], [samples(99)])
+        self.assertStatus(self.verify(p99), "FAILED", "PERCENTILE_SAMPLE_TOO_SMALL")
+        shutil.rmtree(self.root, ignore_errors=True)
+        p99_ok = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 99, "value": 99}], [samples(100)])
+        self.assertStatus(self.verify(p99_ok), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        median = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 50, "value": 2}], [samples(3)])
+        self.assertStatus(self.verify(median), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        strict = {"schemaVersion": "ah.policy.v1", "minPercentileTailSamples": 5}
+        tail = self.case([{"type": "percentile", "evidenceId": "m", "percentile": 95, "value": 19}], [samples(20)])
+        self.assertStatus(self.verify(tail, strict), "FAILED", "PERCENTILE_SAMPLE_TOO_SMALL")
+
+    def test_percentile_claim_shape(self):
+        for bad in (0, 100, -5, 101):
+            with self.subTest(bad):
+                shutil.rmtree(self.root, ignore_errors=True)
+                self.invalid(self.case([{"type": "percentile", "evidenceId": "m", "percentile": bad, "value": 1}]))
+
+    def test_named_checks(self):
+        no_evidence = self.case([{"type": "check", "name": "lint", "status": "PASS"}])
+        self.assertStatus(self.verify(no_evidence), "INSUFFICIENT_EVIDENCE", "CHECK_PASS_WITHOUT_EVIDENCE")
+        shutil.rmtree(self.root, ignore_errors=True)
+        contradicted = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "t2"}], [("t2", "test-results", b.tests_content(passed=3, failed=2))])
+        self.assertIn("CHECK_CONTRADICTED", self.verify(contradicted)["failureReasons"])
+        shutil.rmtree(self.root, ignore_errors=True)
+        empty = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "t2"}], [("t2", "test-results", b.tests_content(passed=0, failed=0, skipped=4))])
+        self.assertIn("CHECK_CONTRADICTED", self.verify(empty)["failureReasons"])
+        shutil.rmtree(self.root, ignore_errors=True)
+        backed = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}])
+        self.assertStatus(self.verify(backed), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        not_run = self.case([{"type": "check", "name": "lint", "status": "NOT_RUN"}])
+        self.assertStatus(self.verify(not_run), "VERIFIED")  # honest NOT_RUN is not a failure unless the policy requires the check
+
+    def test_required_checks(self):
+        policy = {"schemaVersion": "ah.policy.v1", "requiredChecks": ["lint", "unit"]}
+        missing = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}])
+        self.assertStatus(self.verify(missing, policy), "INSUFFICIENT_EVIDENCE", "REQUIRED_CHECK_NOT_RUN")
+        shutil.rmtree(self.root, ignore_errors=True)
+        not_run = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}, {"type": "check", "name": "lint", "status": "NOT_RUN"}])
+        self.assertStatus(self.verify(not_run, policy), "INSUFFICIENT_EVIDENCE", "REQUIRED_CHECK_NOT_RUN")
+        shutil.rmtree(self.root, ignore_errors=True)
+        failed = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}, {"type": "check", "name": "lint", "status": "FAIL"}])
+        self.assertStatus(self.verify(failed, policy), "FAILED", "REQUIRED_CHECK_FAILED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        both = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}, {"type": "check", "name": "lint", "status": "PASS", "evidenceId": "tests"}])
+        self.assertStatus(self.verify(both, policy), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        unbacked = self.case([{"type": "check", "name": "unit", "status": "PASS", "evidenceId": "tests"}, {"type": "check", "name": "lint", "status": "PASS"}])
+        self.assertIn("CHECK_PASS_WITHOUT_EVIDENCE", self.verify(unbacked, policy)["failureReasons"])
+
+    def test_new_policy_fields_validated(self):
+        for policy in ({"schemaVersion": "ah.policy.v1", "requiredChecks": "lint"}, {"schemaVersion": "ah.policy.v1", "requiredChecks": ["bad name"]},
+                       {"schemaVersion": "ah.policy.v1", "minPercentileTailSamples": 0}):
+            with self.subTest(policy):
+                with self.assertRaises(InputError):
+                    evidence.load_policy(policy)
+
+
 class MalformedInputTests(Base):
     def test_bad_evidence_content(self):
         for label, raw in [("not json", b"{nope"), ("nan", b'{"a": NaN}'), ("infinity", b'{"a": Infinity}'), ("dup key", b'{"a":1,"a":2}'),

@@ -39,6 +39,15 @@ def measurements_content(samples, run=RUN, commit=COMMIT, metric="request_latenc
             "unit": unit, "direction": direction, "samples": samples}
 
 
+def jobs_content(statuses, run=RUN, commit=COMMIT):
+    return {"schemaVersion": "ah.job-results.v1", "runId": run, "commitSha": commit,
+            "jobs": [{"id": "job-%d" % i, "status": st} for i, st in enumerate(statuses)]}
+
+
+def residue_content(checks, run=RUN, commit=COMMIT):
+    return {"schemaVersion": "ah.residue.v1", "runId": run, "commitSha": commit, "checks": checks}
+
+
 class Case:
     """Writes evidence files under root and keeps a mutable bundle dict."""
 
