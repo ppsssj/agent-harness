@@ -70,6 +70,11 @@ Superseded in part by the pilot: the flags listed in the plan were accepted by b
 | Token field meanings beyond the documentation (Codex input includes cached; per-turn increments) | **Inferred, unverified** |
 | Plan-limit effect of headless runs | **UNKNOWN** |
 
+## Closeout notes (added after the original run)
+
+- The AH-02 follow-up fixes (F1 PASS without evidence, F2 exit 70, F3 empty or all-skipped test results, `policyDigest`) were applied to the AH-02 branch (PR #8) and merged into this branch with an ordinary merge commit; no history was rewritten. At that point this branch had 158 tests and 43 mutants, all passing; the numbers in the table above are from before the pilot and F3.
+- GitGuardian reports 2 findings on this PR. They are invented placeholder strings (`abcdefghij...` patterns, names containing `should-not-leak`) in `tests/python/test_hosts.py` at commit `9a8a65f`, used to test the redactor. They were rebuilt at runtime in the next commit, so HEAD contains no matching literal, but the earlier commit remains in the PR history. They are false positives and need the false-positive handling in the GitGuardian dashboard; the check was not bypassed and no history was rewritten.
+
 ## Limits
 
 - Everything about real hosts is documentation and help-text based. A flag that exists can still behave differently; role enforcement marked `HOST_FLAG` has not been live-verified.

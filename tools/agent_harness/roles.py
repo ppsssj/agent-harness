@@ -62,7 +62,7 @@ def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, **forbidd
     return ("You are an independent reviewer. Do not modify any file. Judge the change only from the task specification, "
             "the listed artifacts, and the verifier result. Do not assume the change works.\n\n"
             "TASK SPECIFICATION:\n%s\n\nARTIFACTS TO READ:\n%s\n\nVERIFIER RESULT (authoritative, produced by code):\n%s\n\n"
-            "Reply with findings and one verdict line: %s." % (task_spec.strip(), paths, verifier_summary, " | ".join(REVIEW_VERDICTS)))
+            "Reply with findings, then a final line of exactly the form 'VERDICT: <one of %s>'." % (task_spec.strip(), paths, verifier_summary, ", ".join(REVIEW_VERDICTS)))
 
 
 def decide_completion(verification_result, expected_run_id, review_verdict=None, require_review=True, host_results=()):

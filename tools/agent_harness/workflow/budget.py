@@ -1,0 +1,137 @@
+"""Execution budgets. Usage is read from recorded host calls; UNKNOWN is never counted as zero.
+
+What is enforced, exactly:
+- agent calls: hard limit, checked before every call (exact).
+- retries: hard limit on the controller's retry decisions (exact).
+- wall time: remaining time is passed to the host call as its timeout, and no call starts after the limit.
+- tokens and estimated cost: checked only *between* calls against what earlier calls reported. A single
+  call can exceed the cap, the hosts offer no live usage limit, and a call whose usage is UNKNOWN makes
+  the cap unverifiable (next call blocked by default).
+"""
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Optional
+
+from ..jsonutil import InputError
+
+COST_SOURCES = ("listPriceEstimate", "hostReportedEstimate")
+
+
+@dataclass(frozen=True)
+class Budget:
+    max_agent_calls: int = 6
+    max_retries: int = 1
+    max_wall_seconds: float = 900
+    max_tokens: Optional[int] = None
+    max_cost: Optional[Decimal] = None
+    cost_currency: str = "USD"
+    cost_source: str = "listPriceEstimate"
+    on_unknown_usage: str = "block"  # "block" or "allow" (then only call/time limits protect the run)
+
+    def to_dict(self):
+        return {"maxAgentCalls": self.max_agent_calls, "maxRetries": self.max_retries, "maxWallSeconds": self.max_wall_seconds,
+                "maxTokens": self.max_tokens, "maxCost": None if self.max_cost is None else str(self.max_cost),
+                "costCurrency": self.cost_currency, "costSource": self.cost_source, "onUnknownUsage": self.on_unknown_usage}
+
+
+def parse_budget(obj):
+    if obj is None:
+        obj = {}
+    if not isinstance(obj, dict):
+        raise InputError("budget must be an object")
+    allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage"}
+    extra = set(obj) - allowed
+    if extra:
+        raise InputError("unknown budget fields: %s" % sorted(extra))
+
+    def integer(key, default, minimum):
+        value = obj.get(key, default)
+        if value is None:
+            return None
+        if type(value) is not int or value < minimum:
+            raise InputError("budget.%s must be an integer >= %d" % (key, minimum))
+        return value
+
+    calls = integer("maxAgentCalls", 6, 1)
+    retries = integer("maxRetries", 1, 0)
+    tokens = integer("maxTokens", None, 1)
+    wall = obj.get("maxWallSeconds", 900)
+    if isinstance(wall, bool) or not isinstance(wall, (int, float)) or not 1 <= wall <= 86400:
+        raise InputError("budget.maxWallSeconds must be between 1 and 86400")
+    cost = obj.get("maxCost")
+    if cost is not None:
+        try:
+            cost = Decimal(str(cost))
+            if not cost.is_finite() or cost < 0:
+                raise InvalidOperation
+        except InvalidOperation:
+            raise InputError("budget.maxCost must be a non-negative decimal")
+    if obj.get("costSource", "listPriceEstimate") not in COST_SOURCES:
+        raise InputError("budget.costSource must be one of %s" % ", ".join(COST_SOURCES))
+    if obj.get("onUnknownUsage", "block") not in ("block", "allow"):
+        raise InputError("budget.onUnknownUsage must be block or allow")
+    return Budget(calls, retries, float(wall), tokens, cost, str(obj.get("costCurrency", "USD")), obj.get("costSource", "listPriceEstimate"),
+                  obj.get("onUnknownUsage", "block"))
+
+
+def usage_from_calls(host_calls, budget):
+    """Aggregate recorded host calls. Returns known sums plus how many calls had unknown usage."""
+    tokens_known, tokens_unknown_calls = 0, 0
+    cost_known, cost_unknown_calls = Decimal(0), 0
+    for call in host_calls:
+        telemetry = call.get("telemetry")
+        parts = []
+        if telemetry:
+            parts = [telemetry.get("totalInputTokens"), telemetry.get("outputTokens")]
+        if telemetry and all(p and p.get("status") in ("MEASURED", "DERIVED") for p in parts):
+            tokens_known += sum(p["value"] for p in parts)
+        else:
+            tokens_unknown_calls += 1
+        field = telemetry.get(budget.cost_source) if telemetry else None
+        if field and field.get("status") in ("MEASURED", "DERIVED") and field.get("currency") == budget.cost_currency:
+            cost_known += Decimal(field["value"])
+        else:
+            cost_unknown_calls += 1
+    return {"tokensKnown": tokens_known, "tokensUnknownCalls": tokens_unknown_calls,
+            "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
+
+
+def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout):
+    """Return (reasons, timeout_for_this_call). Empty reasons means the call may start."""
+    reasons = []
+    if calls >= budget.max_agent_calls:
+        reasons.append("CALL_BUDGET_EXHAUSTED")
+    remaining = budget.max_wall_seconds - wall_ms / 1000.0
+    if remaining <= 0:
+        reasons.append("WALL_BUDGET_EXHAUSTED")
+    usage = usage_from_calls(host_calls, budget)
+    if budget.max_tokens is not None:
+        if usage["tokensUnknownCalls"] and budget.on_unknown_usage == "block":
+            reasons.append("TOKEN_BUDGET_UNVERIFIABLE")
+        elif usage["tokensKnown"] >= budget.max_tokens:
+            reasons.append("TOKEN_BUDGET_EXHAUSTED")
+    if budget.max_cost is not None:
+        if usage["costUnknownCalls"] and budget.on_unknown_usage == "block":
+            reasons.append("COST_BUDGET_UNVERIFIABLE")
+        elif usage["costKnown"] >= budget.max_cost:
+            reasons.append("COST_BUDGET_EXHAUSTED")
+    return reasons, max(1.0, min(float(requested_timeout), remaining)) if remaining > 0 else 0.0
+
+
+def retry_allowed(budget, retries_so_far):
+    return retries_so_far < budget.max_retries
+
+
+# Failure causes that must not be retried automatically: another call cannot fix them or could make them worse.
+NON_RETRIABLE = ("AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "APPROVAL_REQUIRED", "API_KEY_EXECUTION_FORBIDDEN", "AUTH_NOT_SUBSCRIPTION",
+                 "NOT_LOGGED_IN", "USER_HOOKS_PRESENT", "WRITE_OUTSIDE_SCOPE", "READ_ONLY_VIOLATION", "DUPLICATE_EXECUTION",
+                 "FORBIDDEN_FLAG_IN_ARGV", "UNSAFE_CHARACTERS_FOR_BATCH_SHIM", "TREE_TOO_LARGE_TO_SNAPSHOT")
+RETRIABLE_STATUSES = ("FAILED", "INVALID_OUTPUT", "TIMED_OUT")
+
+
+def host_failure_retriable(host_result):
+    """A failed host call may be retried only if its status and every reason say another attempt could help."""
+    if host_result.get("executionStatus") not in RETRIABLE_STATUSES:
+        return False
+    reasons = set(host_result.get("failureReasons", [])) | set(host_result.get("policyViolations", []))
+    return not (reasons & set(NON_RETRIABLE))

@@ -1,0 +1,583 @@
+"""Workflow controller: deterministic code that moves a run through PENDING..COMPLETED, driven by a ledger.
+
+No model decides a state. Hosts return data; this module applies fixed rules to it. The controller has no
+code path that merges, deploys, changes credentials, rewrites Git history, escalates privileges, or calls a
+paid API: it can only withhold progress until an approval exists.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+
+from .. import evidence, jsonutil, roles
+from ..hosts import contract as hc
+from ..jsonutil import InputError
+from . import budget as bud
+from . import states as st
+from .ledger import Ledger, LedgerCorrupt, Locked, RunLock, atomic_write, canonical, derive
+from .spec import load_spec
+
+VERDICT_RE = re.compile(r"^VERDICT:\s*(NO_BLOCKING_FINDINGS|BLOCKING_FINDINGS|UNABLE_TO_REVIEW)\s*$", re.MULTILINE)
+CONTROLLER_VERSION = "0.1.0"
+PAUSE_ON_BLOCK = ("AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "AUTH_NOT_SUBSCRIPTION", "NOT_LOGGED_IN", "USER_HOOKS_PRESENT", "APPROVAL_REQUIRED",
+                  "EXECUTABLE_NOT_FOUND", "UNSAFE_CHARACTERS_FOR_BATCH_SHIM", "API_KEY_EXECUTION_FORBIDDEN")
+
+
+def default_git_head(root):
+    try:
+        done = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20, shell=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = done.stdout.strip()
+    return out if done.returncode == 0 and re.match(r"^[0-9a-f]{40,64}$", out) else None
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class Controller:
+    def __init__(self, state_root, adapter_factory, clock=time.time, git_head=default_git_head, real_hosts_allowed=False):
+        """adapter_factory(role, call_index, spec) -> HostAdapter. real_hosts_allowed is the second key for real CLIs."""
+        self.state_root = os.path.abspath(state_root)
+        self.adapter_factory = adapter_factory
+        self.clock = clock
+        self.git_head = git_head
+        self.real_hosts_allowed = real_hosts_allowed
+        os.makedirs(self.state_root, exist_ok=True)
+
+    # ------------------------------------------------------------- entry points
+    def run(self, spec_obj, cancel_event=None):
+        spec = load_spec(spec_obj)
+        lock = RunLock(os.path.join(self.state_root, spec.run_id + ".lock"), clock=self.clock)
+        try:
+            lock.acquire()
+        except Locked:
+            return self._refusal(spec.run_id, "RUN_LOCKED")
+        try:
+            ledger = Ledger(self.state_root, spec.run_id, self.clock)
+            if ledger.exists() or os.path.exists(ledger.dir):
+                return self._refusal(spec.run_id, "RUN_ALREADY_EXISTS_USE_RESUME")
+            policy, digest = self._load_policy(spec)
+            pinned = spec.required_policy_digest or digest
+            if pinned != digest:
+                return self._refusal(spec.run_id, "POLICY_DIGEST_MISMATCH")
+            ledger.create(spec.task_id, {
+                "projectId": spec.project_id, "commit": {"sha": spec.commit_sha, "check": spec.commit_check}, "host": spec.host,
+                "policyDigest": pinned, "specDigest": spec.digest, "budget": spec.budget.to_dict(), "controllerVersion": CONTROLLER_VERSION})
+            return self._drive(ledger, spec, lock, cancel_event)
+        finally:
+            lock.release()
+
+    def resume(self, spec_obj, cancel_event=None):
+        spec = load_spec(spec_obj)
+        lock = RunLock(os.path.join(self.state_root, spec.run_id + ".lock"), clock=self.clock)
+        try:
+            lock.acquire()
+        except Locked:
+            return self._refusal(spec.run_id, "RUN_LOCKED")
+        try:
+            ledger = Ledger(self.state_root, spec.run_id, self.clock)
+            if not ledger.exists():
+                return self._refusal(spec.run_id, "RUN_NOT_FOUND")
+            try:
+                events = ledger.open_for_append()
+            except LedgerCorrupt as exc:
+                return self._refusal(spec.run_id, "LEDGER_CORRUPT", detail=str(exc))
+            state = derive(events)
+            if state["created"]["specDigest"] != spec.digest:
+                return self._refusal(spec.run_id, "SPEC_CHANGED_SINCE_RUN_CREATED")
+            if lock.took_over:
+                ledger.append("lock_takeover", {"previousLock": lock.took_over})
+            return self._drive(ledger, spec, lock, cancel_event, resumed=True)
+        finally:
+            lock.release()
+
+    def cancel(self, run_id):
+        lock = RunLock(os.path.join(self.state_root, run_id + ".lock"), clock=self.clock)
+        flag = os.path.join(self.state_root, run_id + ".cancel")
+        try:
+            lock.acquire()
+        except Locked:
+            atomic_write(flag, b"cancel requested\n")  # the running controller polls for this flag
+            return {"runId": run_id, "action": "CANCEL_SIGNALLED_TO_RUNNING_PROCESS"}
+        try:
+            ledger = Ledger(self.state_root, run_id, self.clock)
+            if not ledger.exists():
+                return self._refusal(run_id, "RUN_NOT_FOUND")
+            try:
+                state = derive(ledger.open_for_append())
+            except LedgerCorrupt as exc:
+                return self._refusal(run_id, "LEDGER_CORRUPT", detail=str(exc))
+            if state["state"] in st.TERMINAL:
+                return {"runId": run_id, "action": "ALREADY_TERMINAL", "state": state["state"]}
+            ledger.append("cancel_requested", {"by": "workflow cancel"})
+            ledger.append("state_changed", {"from": state["state"], "to": st.FAILED, "reasons": ["CANCELLED_BY_USER"], "resumeState": None})
+            return {"runId": run_id, "action": "CANCELLED", "state": st.FAILED}
+        finally:
+            lock.release()
+
+    def approve(self, run_id, digest, approver, note="", deny=False):
+        """Record a human decision for one pending request. Not an authentication step (see the documentation)."""
+        lock = RunLock(os.path.join(self.state_root, run_id + ".lock"), clock=self.clock)
+        try:
+            lock.acquire()
+        except Locked:
+            return self._refusal(run_id, "RUN_LOCKED")
+        try:
+            ledger = Ledger(self.state_root, run_id, self.clock)
+            if not ledger.exists():
+                return self._refusal(run_id, "RUN_NOT_FOUND")
+            try:
+                state = derive(ledger.open_for_append())
+            except LedgerCorrupt as exc:
+                return self._refusal(run_id, "LEDGER_CORRUPT", detail=str(exc))
+            entry = state["approvals"].get(digest)
+            if entry is None:
+                return self._refusal(run_id, "UNKNOWN_APPROVAL_DIGEST")
+            if entry["status"] != "PENDING":
+                return self._refusal(run_id, "APPROVAL_NOT_PENDING:" + entry["status"])
+            if not isinstance(approver, str) or not approver.strip():
+                return self._refusal(run_id, "APPROVER_REQUIRED")
+            ledger.append("approval_denied" if deny else "approval_granted", {"digest": digest, "approver": approver[:100], "note": note[:500]})
+            return {"runId": run_id, "action": "DENIED" if deny else "GRANTED", "request": entry["request"]["action"] + ":" + entry["request"]["target"]}
+        finally:
+            lock.release()
+
+    def status(self, run_id):
+        ledger = Ledger(self.state_root, run_id, self.clock)
+        if not ledger.exists():
+            return self._refusal(run_id, "RUN_NOT_FOUND")
+        try:
+            events = ledger.read()
+        except LedgerCorrupt as exc:
+            return self._refusal(run_id, "LEDGER_CORRUPT", detail=str(exc))
+        state = derive(events)
+        pending = state["approvals"].get(state["pendingApproval"]) if state["pendingApproval"] else None
+        return {"runId": run_id, "taskId": state["taskId"], "state": state["state"], "reasons": state["reasons"], "resumeState": state["resumeState"],
+                "agentCalls": state["calls"], "retries": state["retries"], "events": len(events),
+                "pendingApproval": None if pending is None else {"digest": state["pendingApproval"], "action": pending["request"]["action"],
+                                                                 "target": pending["request"]["target"], "status": pending["status"]},
+                "verifications": [{"phase": v["phase"], "status": v["status"]} for v in state["verifications"]],
+                "completed": state["completed"] is not None}
+
+    # ------------------------------------------------------------------- driving
+    def _refusal(self, run_id, reason, detail=None):
+        out = {"runId": run_id, "state": st.BLOCKED, "reasons": [reason], "refused": True, "ledgerChanged": False}
+        if detail:
+            out["detail"] = detail
+        return out
+
+    def _drive(self, ledger, spec, lock, cancel_event, resumed=False):
+        ctx = _Run(self, ledger, spec, lock, cancel_event or threading.Event())
+        ctx.events = ledger.open_for_append() if resumed else ledger.read()
+        try:
+            ctx.loop(resumed)
+        except LedgerCorrupt as exc:
+            return self._refusal(spec.run_id, "LEDGER_CORRUPT", detail=str(exc))
+        return ctx.outcome()
+
+    def _load_policy(self, spec):
+        path = spec.policy_path
+        obj = None
+        if path:
+            full = path if os.path.isabs(path) else os.path.join(spec.project_root, path)
+            try:
+                with open(full, "rb") as handle:
+                    obj = jsonutil.loads(handle.read(4 * 1024 * 1024))
+            except OSError as exc:
+                raise InputError("cannot read the verification policy: %s" % exc.__class__.__name__)
+        policy = evidence.load_policy(obj)
+        return policy, evidence.policy_digest(policy)
+
+
+class _Run:
+    """Per-invocation working context. Every state change goes through `to`, which checks the transition table."""
+
+    def __init__(self, controller, ledger, spec, lock, cancel_event):
+        self.c, self.ledger, self.spec, self.lock, self.cancel_event = controller, ledger, spec, lock, cancel_event
+        self.events = []
+        self.stop = False
+        self._proof = None
+
+    # ---- ledger helpers
+    def state(self):
+        return derive(self.events)
+
+    def append(self, etype, data):
+        event = self.ledger.append(etype, data)
+        self.events.append(event)
+        self.lock.heartbeat()
+        return event
+
+    def to(self, new, reasons=(), resume=None, stop=None, **extra):
+        current = self.state()
+        st.check_transition(current["state"], new)
+        if new == st.COMPLETED and self._proof is None:
+            raise st.IllegalTransition("COMPLETED requires a fresh VERIFIED result produced in this invocation")
+        if st.is_pause(new):
+            resume = resume or (current["workState"] if st.is_pause(current["state"]) else current["state"])
+            self.stop = (not st.is_pause(current["state"])) if stop is None else stop
+        self.append("state_changed", dict({"from": current["state"], "to": new, "reasons": sorted(set(reasons)), "resumeState": resume}, **extra))
+
+    def outcome(self):
+        s = self.state()
+        pending = s["approvals"].get(s["pendingApproval"]) if s["pendingApproval"] else None
+        return {"runId": self.spec.run_id, "state": s["state"], "reasons": s["reasons"], "agentCalls": s["calls"], "retries": s["retries"],
+                "pendingApproval": None if pending is None or pending["status"] != "PENDING" else {
+                    "digest": s["pendingApproval"], "action": pending["request"]["action"], "target": pending["request"]["target"]},
+                "refused": False}
+
+    # ---- main loop
+    def loop(self, resumed):
+        s = self.state()
+        if resumed and s["unfinished"] is not None and s["state"] in st.WORK_STATES:
+            step = s["unfinished"]
+            self.append("step_finished", {"step": step.get("step"), "role": step.get("role"), "status": "INTERRUPTED",
+                                          "durationMs": int(float(step.get("timeoutSeconds", 0)) * 1000), "durationKnown": False})
+            self.to(st.INTERRUPTED, ["PROCESS_DIED_MID_STEP"], resume=s["state"], interruptedStep=step.get("step"), interruptedRole=step.get("role"))
+            self.stop = False  # a recovery attempt may proceed in this same invocation
+        guard = 0
+        while not self.stop:
+            guard += 1
+            if guard > 200:
+                raise RuntimeError("controller loop did not converge")
+            s = self.state()
+            if s["state"] in st.TERMINAL:
+                return
+            if s["cancelRequested"] or os.path.exists(os.path.join(self.c.state_root, self.spec.run_id + ".cancel")):
+                self.append("cancel_requested", {"by": "flag"})
+                self._fail(["CANCELLED_BY_USER"])
+                return
+            handler = {st.PENDING: self.h_pending, st.PLANNING: self.h_planning, st.IMPLEMENTING: self.h_implementing,
+                       st.REVIEWING: self.h_reviewing, st.VERIFYING: self.h_verifying, st.APPROVAL_REQUIRED: self.h_approval,
+                       st.INTERRUPTED: self.h_interrupted, st.BLOCKED: self.h_blocked}[s["state"]]
+            handler()
+
+    def _fail(self, reasons):
+        self.stop = False
+        self.to(st.FAILED, reasons)
+
+    def _block(self, reasons, resume=None):
+        self.to(st.BLOCKED, reasons, resume=resume)
+
+    # ---- checks shared by handlers
+    def commit_ok(self):
+        if self.spec.commit_check == "none":
+            return True
+        head = self.c.git_head(self.spec.project_root)
+        return head is not None and head == self.spec.commit_sha
+
+    # ---- handlers
+    def h_pending(self):
+        if not self.commit_ok():
+            return self._block(["COMMIT_CHANGED_OR_UNKNOWN"], resume=st.PENDING)
+        self.to(st.PLANNING if self.spec.plan_enabled else st.IMPLEMENTING)
+
+    def h_blocked(self):
+        s = self.state()
+        self.to(s["resumeState"] or st.PENDING, ["RESUMED_AFTER_BLOCK"])
+
+    def h_approval(self):
+        s = self.state()
+        open_requests = [e for e in s["approvals"].values() if e["status"] != "CONSUMED"]
+        entry = max(open_requests, key=lambda e: e["seq"]) if open_requests else None
+        if entry is None:
+            return self._block(["APPROVAL_STATE_INCONSISTENT"], resume=s["resumeState"])
+        if entry["status"] == "DENIED":
+            return self._fail(["APPROVAL_DENIED:" + entry["request"]["action"]])
+        if entry["status"] == "PENDING":
+            self.stop = True
+            return
+        self.to(s["resumeState"])  # GRANTED: the gate that asked will consume it when it runs again
+
+    def h_interrupted(self):
+        s = self.state()
+        last = [e for e in self.events if e["type"] == "state_changed" and e["data"]["to"] == st.INTERRUPTED and "interruptedStep" in e["data"]][-1]["data"]
+        step, role = last.get("interruptedStep"), last.get("interruptedRole")
+        if step == "implement":  # a write-capable step may have changed files: never repeat it without a human decision
+            if not self.gate("rerun_interrupted_step", "implement:" + str(role), {"reason": "PROCESS_DIED_MID_STEP", "maxUses": 1}):
+                return
+        if step in bud_host_steps():
+            if not bud.retry_allowed(self.spec.budget, s["retries"]):
+                return self._fail(["RETRY_BUDGET_EXHAUSTED_AFTER_INTERRUPTION"])
+            self.append("retry", {"step": step, "reasons": ["INTERRUPTED_STEP_RERUN"]})
+        self.to(s["workState"], ["RESUMED_AFTER_INTERRUPTION"])
+
+    # ---- approvals
+    def gate(self, action, target, scope=None):
+        """True if an unconsumed approval for exactly this (run, action, target) exists and was consumed now."""
+        scope = dict(scope or {})
+        scope.setdefault("maxUses", 1)
+        s = self.state()
+        for digest, entry in s["approvals"].items():
+            req = entry["request"]
+            if req["action"] == action and req["target"] == target and req["scope"] == scope:
+                if entry["status"] == "GRANTED":
+                    self.append("approval_consumed", {"digest": digest, "action": action, "target": target})
+                    return True
+                if entry["status"] == "DENIED":
+                    self._fail(["APPROVAL_DENIED:" + action])
+                    return False
+                if entry["status"] == "PENDING":
+                    self.to(st.APPROVAL_REQUIRED, ["APPROVAL_REQUIRED:" + action], resume=s["state"], stop=True)
+                    return False
+        request_id = "req-%d" % (s["lastSeq"] + 1)
+        body = {"taskId": self.spec.task_id, "runId": self.spec.run_id, "action": action, "target": target, "scope": scope, "requestId": request_id}
+        digest = hashlib.sha256(canonical(body)).hexdigest()
+        self.append("approval_requested", dict(body, digest=digest, resumeState=s["state"]))
+        self.to(st.APPROVAL_REQUIRED, ["APPROVAL_REQUIRED:" + action], resume=s["state"], stop=True)
+        return False
+
+    def gates_before(self, point):
+        for action, target, before in self.spec.gates:
+            if before == point and not self._gate_done(action, target):
+                if not self.gate(action, target, {"maxUses": 1}):
+                    return False
+        return True
+
+    def _gate_done(self, action, target):
+        return any(e["type"] == "approval_consumed" and e["data"].get("action") == action and e["data"].get("target") == target for e in self.events)
+
+    # ---- host calls
+    def host_call(self, step, role, prompt, policy_overrides=None):
+        """Returns the host result dict, or None when the run moved to a pause/terminal state instead."""
+        s = self.state()
+        if not self.commit_ok():
+            self._block(["COMMIT_CHANGED_OR_UNKNOWN"])
+            return None
+        call_index = s["startedByRole"].get(role, 0)  # counts attempts that started, including ones that crashed
+        adapter = self.c.adapter_factory(role, call_index, self.spec)
+        if adapter.real:
+            if not self.c.real_hosts_allowed:
+                self._block(["REAL_HOST_NOT_ALLOWED_BY_OPERATOR"])
+                return None
+            if not self.gate("host_run", adapter.name, {"maxCalls": self.spec.budget.max_agent_calls, "maxUses": self.spec.budget.max_agent_calls}):
+                return None
+        reasons, timeout = bud.check_before_call(self.spec.budget, s["calls"], s["wallMs"] + s["wallUnknownMs"], s["hostCalls"], self.spec.host_timeout)
+        if reasons:
+            self.append("budget_blocked", {"reasons": reasons, "calls": s["calls"]})
+            self._block(reasons)
+            return None
+        self.append("step_started", {"step": step, "role": role, "callIndex": call_index, "timeoutSeconds": timeout})
+        approval = None
+        if adapter.real:
+            approvals = [d for d, e in self.state()["approvals"].items() if e["request"]["action"] == "host_run" and e["request"]["target"] == adapter.name]
+            approval = "approval-" + approvals[-1][:24] if approvals else None
+        policy = roles.policy_for(role, write_scope=self.spec.write_scope if role == "implementer" else (),
+                                  extra_tools=self.spec.extra_tools if role == "implementer" else (), approval_id=approval)
+        log_root = self.spec.log_root or os.path.join(self.c.state_root, self.spec.run_id, "host-logs")
+        request = hc.HostRequest(task_id="%s-a%d" % (self.spec.task_id, call_index), run_id=self.spec.run_id, project_root=self.spec.project_root, role=role,
+                                 prompt=prompt, timeout_s=timeout, policy=policy, log_root=log_root)
+        done = threading.Event()
+        flag = os.path.join(self.c.state_root, self.spec.run_id + ".cancel")
+
+        def watch():
+            while not done.wait(0.3):
+                if os.path.exists(flag):
+                    self.cancel_event.set()
+
+        threading.Thread(target=watch, daemon=True).start()
+        started = time.monotonic()
+        try:
+            result = adapter.run(request, self.cancel_event)
+        finally:
+            done.set()
+        duration = int((time.monotonic() - started) * 1000)
+        slim = {k: result.get(k) for k in ("executionStatus", "exitCode", "failureReasons", "policyViolations", "changedPaths", "telemetry",
+                                           "telemetryStatus", "resultPath", "timedOut", "cancelled", "unsupported")}
+        slim.update(role=role, step=step, callIndex=call_index, durationMs=duration)
+        self.append("host_call", slim)
+        self.append("step_finished", {"step": step, "role": role, "status": result["executionStatus"], "durationMs": duration, "durationKnown": True})
+        if self.cancel_event.is_set() or os.path.exists(flag):
+            self.append("cancel_requested", {"by": "flag"})
+            self._fail(["CANCELLED_BY_USER"])
+            return None
+        return result
+
+    def retry_or_end(self, step, result, feedback_reasons, stay_state):
+        """Decide what follows a failed host call. Returns True if the same step should run again."""
+        s = self.state()
+        status = result.get("executionStatus")
+        reasons = list(result.get("failureReasons", [])) + list(result.get("policyViolations", []))
+        if status in ("BLOCKED", "UNSUPPORTED") or set(reasons) & set(PAUSE_ON_BLOCK):
+            self._block(reasons or [status], resume=stay_state)
+            return False
+        if not bud.host_failure_retriable(result):
+            self._fail(reasons or [status])
+            return False
+        if not bud.retry_allowed(self.spec.budget, s["retries"]):
+            self._fail(["RETRY_BUDGET_EXHAUSTED"] + reasons)
+            return False
+        self.append("retry", {"step": step, "reasons": feedback_reasons or reasons})
+        return True
+
+    def last_retry_reasons(self):
+        for event in reversed(self.events):
+            if event["type"] == "retry":
+                return event["data"].get("reasons", [])
+        return []
+
+    def h_planning(self):
+        result = self.host_call("plan", "planner", self.spec.plan_prompt)
+        if result is None:
+            return
+        if result["executionStatus"] == hc.SUCCEEDED:
+            return self.to(st.IMPLEMENTING)
+        self.retry_or_end("plan", result, None, st.PLANNING)
+
+    def h_implementing(self):
+        if not self.gates_before("implement"):
+            return
+        prompt = self.spec.implement_prompt
+        reasons = self.last_retry_reasons()
+        if reasons:  # feedback is made of verifier/review codes, never of the previous model's own claims
+            prompt += "\n\nThe previous attempt was rejected. Codes: " + ", ".join(str(r) for r in reasons)[:500]
+        result = self.host_call("implement", "implementer", prompt)
+        if result is None:
+            return
+        if result["executionStatus"] == hc.SUCCEEDED and not result.get("policyViolations"):
+            hashes = {}
+            for rel in result.get("changedPaths") or []:
+                full = os.path.join(self.spec.project_root, *rel.split("/"))
+                if os.path.isfile(full):
+                    hashes[rel] = sha256_file(full)
+            self.append("artifacts_recorded", {"hashes": hashes})
+            return self.to(st.REVIEWING)
+        self.retry_or_end("implement", result, None, st.IMPLEMENTING)
+
+    # ---- verification
+    def verify(self, phase):
+        """Run the AH-02 verifier with controller-owned policy and identity. Returns (result, blocked_reasons)."""
+        spec, s = self.spec, self.state()
+        try:
+            policy, digest = self.c._load_policy(spec)
+        except InputError:
+            return None, ["POLICY_UNREADABLE"]
+        if digest != s["created"]["policyDigest"]:
+            return None, ["POLICY_CHANGED_SINCE_RUN_CREATED"]
+        for rel, expected in ((s["artifacts"] or {}).get("hashes") or {}).items():
+            full = os.path.join(spec.project_root, *rel.split("/"))
+            if not os.path.isfile(full) or sha256_file(full) != expected:
+                return None, ["ARTIFACT_CHANGED_SINCE_IMPLEMENTATION"]
+        bundle_path = spec.bundle if os.path.isabs(spec.bundle) else os.path.join(spec.project_root, spec.bundle)
+        root = spec.evidence_root or os.path.dirname(os.path.abspath(bundle_path))
+        root = root if os.path.isabs(root) else os.path.join(spec.project_root, root)
+        try:
+            with open(bundle_path, "rb") as handle:
+                raw = handle.read(4 * 1024 * 1024)
+            bundle = jsonutil.loads(raw)
+            evidence.validate_bundle(bundle)
+            result = evidence.verify(bundle, root, policy, expect_run_id=spec.run_id, expect_commit=spec.commit_sha)
+            fingerprint = hashlib.sha256(canonical({"bundle": hashlib.sha256(raw).hexdigest(),
+                                                    "evidence": sorted((e["id"], e["sha256"]) for e in bundle["evidence"])})).hexdigest()
+        except (OSError, InputError) as exc:
+            result = evidence.input_invalid_result(str(exc)[:300])
+            fingerprint = None
+        previous = s["verifications"][-1] if s["verifications"] else None
+        if previous and fingerprint and previous.get("fingerprint") and previous["fingerprint"] != fingerprint and s["lastImplementFinishSeq"] < previous["seq"]:
+            self.append("verification", {"phase": phase, "status": "NOT_RUN", "exitCode": None, "fingerprint": fingerprint, "failureReasons": ["EVIDENCE_CHANGED_SINCE_LAST_CHECK"]})
+            return None, ["EVIDENCE_CHANGED_SINCE_LAST_CHECK"]
+        self.append("verification", {"phase": phase, "status": result["status"], "exitCode": result["exitCode"], "runId": result.get("runId"),
+                                     "commit": result.get("commitSha"), "policyDigest": result.get("policyDigest"), "fingerprint": fingerprint,
+                                     "failureReasons": result["failureReasons"]})
+        return result, []
+
+    def h_reviewing(self):
+        spec, s = self.spec, self.state()
+        changed = sorted((s["artifacts"] or {}).get("hashes", {}))
+        skip = None
+        if spec.review_mode == "never":
+            skip, required = "REVIEW_DISABLED", False
+        elif not changed:
+            skip, required = "NO_CHANGES", False
+        elif spec.review_mode == "conditional" and all(any(fnmatch_path(p, g) for g in spec.review_skip_globs) for p in changed):
+            skip, required = "ONLY_SKIPPABLE_PATHS", False
+        else:
+            required = True
+        precheck = None
+        if skip is None:
+            precheck, blocked = self.verify("precheck")
+            if blocked:
+                return self._block(blocked, resume=st.REVIEWING)
+            if precheck["status"] != "VERIFIED":  # no point spending a model call on a change that already fails deterministic checks
+                skip = "VERIFIER_ALREADY_FAILING_NO_REVIEW_SPENT"
+        if skip is not None:
+            self.append("review", {"skipped": True, "reason": skip, "verdict": None, "required": required})
+            return self.to(st.VERIFYING)
+        prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"))
+        result = self.host_call("review", "reviewer", prompt)
+        if result is None:
+            return
+        if result["executionStatus"] != hc.SUCCEEDED:
+            self.retry_or_end("review", result, None, st.REVIEWING)
+            return
+        text = ((self.last_host_result_text(result)) or "")
+        matches = VERDICT_RE.findall(text)
+        verdict = matches[-1] if matches else "UNABLE_TO_REVIEW"
+        self.append("review", {"skipped": False, "reason": None, "verdict": verdict, "required": True})
+        if verdict == "NO_BLOCKING_FINDINGS":
+            return self.to(st.VERIFYING)
+        if verdict == "UNABLE_TO_REVIEW":
+            return self._block(["REVIEW_UNAVAILABLE"], resume=st.REVIEWING)
+        if not bud.retry_allowed(spec.budget, s["retries"]):
+            return self._fail(["RETRY_BUDGET_EXHAUSTED", "REVIEW_BLOCKING_FINDINGS"])
+        self.append("retry", {"step": "implement", "reasons": ["REVIEW_BLOCKING_FINDINGS"]})
+        self.to(st.IMPLEMENTING, ["REVIEW_BLOCKING_FINDINGS"])
+
+    def last_host_result_text(self, result):
+        path = result.get("resultPath")
+        if not path or not os.path.isfile(path):
+            return None
+        with open(path, "rb") as handle:
+            data = jsonutil.loads(handle.read(8 * 1024 * 1024))
+        return (data.get("structuredResult") or {}).get("text")
+
+    def h_verifying(self):
+        spec, s = self.spec, self.state()
+        if not self.commit_ok():
+            return self._block(["COMMIT_CHANGED_OR_UNKNOWN"], resume=st.VERIFYING)
+        result, blocked = self.verify("final")
+        if blocked:
+            return self._block(blocked, resume=st.VERIFYING)
+        if result["status"] == "VERIFIED":
+            if not self.gates_before("complete"):
+                return
+            s = self.state()
+            review = s["review"] or {"verdict": None, "required": True}
+            last_by_role = {}
+            for call in s["hostCalls"]:
+                last_by_role[call["role"]] = {"role": call["role"], "executionStatus": call["executionStatus"], "policyViolations": call["policyViolations"]}
+            decision = roles.decide_completion(result, spec.run_id, review.get("verdict"), review.get("required", True), list(last_by_role.values()))
+            proof_ok = (result["exitCode"] == 0 and result["runId"] == spec.run_id and result["commitSha"] == spec.commit_sha
+                        and result["policyDigest"] == s["created"]["policyDigest"])
+            if decision["state"] == "COMPLETE" and proof_ok:
+                self._proof = {"verifierStatus": result["status"], "runId": result["runId"], "commit": result["commitSha"], "policyDigest": result["policyDigest"]}
+                self.append("completed", self._proof)
+                return self.to(st.COMPLETED)
+            return self._fail(decision["reasons"] or ["COMPLETION_PROOF_INCOMPLETE"])
+        codes = list(result["failureReasons"])
+        retryable = result["status"] in ("FAILED", "INSUFFICIENT_EVIDENCE")
+        if retryable and bud.retry_allowed(spec.budget, s["retries"]):
+            self.append("retry", {"step": "implement", "reasons": codes})
+            return self.to(st.IMPLEMENTING, ["VERIFIER_" + result["status"]])
+        reasons = ["VERIFIER_" + result["status"]] + codes
+        if retryable:
+            reasons.insert(0, "RETRY_BUDGET_EXHAUSTED")
+        self._fail(reasons)
+
+
+def bud_host_steps():
+    return ("plan", "implement", "review")
+
+
+def fnmatch_path(path, pattern):
+    import fnmatch
+    return fnmatch.fnmatchcase(path, pattern)

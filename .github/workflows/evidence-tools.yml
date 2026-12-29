@@ -22,5 +22,7 @@ jobs:
         run: python -W error::ResourceWarning -m unittest discover -s tests/python -p "test_*.py"
       - name: Mutation check
         run: python tests/python/mutation_check.py
-      - name: Demo
-        run: python examples/ah02/run_demo.py
+      - name: Demos
+        run: |
+          python examples/ah02/run_demo.py
+          python examples/ah04/run_demo.py

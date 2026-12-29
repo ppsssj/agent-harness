@@ -40,6 +40,29 @@ MUTANTS = [
     ("verifier failure does not block completion", "roles.py", 'if vr.get("status") != "VERIFIED" or vr.get("exitCode") != 0:', "if False:"),
     ("reviewer approval alone completes", "roles.py", "if require_review:", "if False:"),
     ("reviewer sees implementer claims", "roles.py", "if forbidden:", "if False:"),
+    ("COMPLETED without a fresh proof", "workflow/controller.py", "if new == st.COMPLETED and self._proof is None:", "if False:"),
+    ("commit check always passes", "workflow/controller.py", "return head is not None and head == self.spec.commit_sha", "return True"),
+    ("policy digest not compared at verification", "workflow/controller.py", 'if digest != s["created"]["policyDigest"]:', "if False:"),
+    ("artifact change not detected", "workflow/controller.py", "if not os.path.isfile(full) or sha256_file(full) != expected:", "if False:"),
+    ("changed evidence not detected", "workflow/controller.py", "if previous and fingerprint", "if False and fingerprint"),
+    ("interrupted write step rerun without approval", "workflow/controller.py", 'if not self.gate("rerun_interrupted_step", "implement:" + str(role), {"reason": "PROCESS_DIED_MID_STEP", "maxUses": 1}):', "if False:"),
+    ("real host run without approval", "workflow/controller.py", 'if not self.gate("host_run", adapter.name,', 'if False and not self.gate("host_run", adapter.name,'),
+    ("completion proof not required", "workflow/controller.py", 'if decision["state"] == "COMPLETE" and proof_ok:', "if True:"),
+    ("reviewer spent on an already failing change", "workflow/controller.py", 'if precheck["status"] != "VERIFIED":', "if False:"),
+    ("spec change after creation allowed", "workflow/controller.py", 'if state["created"]["specDigest"] != spec.digest:', "if False:"),
+    ("non-retriable failures retried", "workflow/controller.py", "if not bud.host_failure_retriable(result):", "if False:"),
+    ("same attempt id reused", "workflow/controller.py", '"%s-a%d" % (self.spec.task_id, call_index)', "self.spec.task_id"),
+    ("retry budget unlimited", "workflow/budget.py", "return retries_so_far < budget.max_retries", "return True"),
+    ("call budget ignored", "workflow/budget.py", "if calls >= budget.max_agent_calls:", "if False:"),
+    ("unknown token usage treated as zero", "workflow/budget.py", 'if usage["tokensUnknownCalls"] and budget.on_unknown_usage == "block":', "if False:"),
+    ("wall budget ignored", "workflow/budget.py", "if remaining <= 0:", "if False:"),
+    ("hash chain not verified", "workflow/ledger.py", 'if event.get("prev") != prev or event.get("hash") != event_hash(event):', "if False:"),
+    ("ledger rollback not detected", "workflow/ledger.py", "if not isinstance(seq, int) or seq > len(events):", "if False:"),
+    ("run creation not exclusive", "workflow/ledger.py", "os.makedirs(self.dir, exist_ok=False)", "os.makedirs(self.dir, exist_ok=True)"),
+    ("live lock owner taken over", "workflow/ledger.py", 'return not pid_alive(int(info.get("pid", 0)))', "return True"),
+    ("lock ignored when held", "workflow/ledger.py", "if not self._stale():", "if False:"),
+    ("COMPLETED has an exit", "workflow/states.py", "    COMPLETED: set(),", "    COMPLETED: {IMPLEMENTING},"),
+    ("policy in write scope allowed", "workflow/spec.py", "if any(fnmatch.fnmatchcase(rel, p) for p in scope):", "if False:"),
     ("test count compare removed", "evidence.py", "if claimed != actual:", "if False:"),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),
@@ -59,6 +82,8 @@ MUTANTS = [
 
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
+    if filename.startswith("workflow/"):
+        return ["test_workflow"]
     if filename.startswith("hosts/") or filename == "roles.py":
         return ["test_hosts"]
     if filename == "telemetry.py":

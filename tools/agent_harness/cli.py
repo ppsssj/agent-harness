@@ -345,6 +345,8 @@ def build_parser():
     r = host.add_parser("roles", help="print role contracts and the enforcement matrix")
     r.add_argument("--report", choices=("text", "json"), default="text")
     r.set_defaults(func=_cmd_host_roles)
+    from .workflow import cli_workflow
+    cli_workflow.register(top)
     comp = top.add_parser("completion", help="deterministic completion gate")
     comp.add_argument("--verification", required=True, help="verification result JSON from `evidence verify --report json`")
     comp.add_argument("--expect-run-id", required=True)
