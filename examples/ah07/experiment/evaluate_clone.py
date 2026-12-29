@@ -14,7 +14,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+TASK_DIR = os.path.abspath(os.environ.get("AH_TASK_DIR") or HERE)  # another task keeps its own task.py and acceptance.test.ts in its own directory
+sys.path.insert(0, TASK_DIR)
 import task  # noqa: E402
 
 
@@ -65,18 +66,19 @@ def main(argv=None):
     middle = runner.tree_snapshot(clone)
     report["checksChangedTree"] = middle["treeSha256"] != before["treeSha256"]
     # hidden acceptance test: copied in, run once, removed
-    target = os.path.join(clone, "tests", "zzAcceptanceP3A1b.test.ts")
-    with open(os.path.join(HERE, "acceptance.test.ts"), "rb") as src, open(target, "wb") as dst:
+    acceptance_name = getattr(task, "ACCEPTANCE_FILE", "zzAcceptanceP3A1b.test.ts")
+    target = os.path.join(clone, "tests", acceptance_name)
+    with open(os.path.join(TASK_DIR, "acceptance.test.ts"), "rb") as src, open(target, "wb") as dst:
         dst.write(src.read())
     try:
-        proc = subprocess.run(["node", os.path.join("node_modules", "vitest", "vitest.mjs"), "run", "tests/zzAcceptanceP3A1b.test.ts", "--reporter", "json"],
+        proc = subprocess.run(["node", os.path.join("node_modules", "vitest", "vitest.mjs"), "run", "tests/" + acceptance_name, "--reporter", "json"],
                               cwd=clone, capture_output=True, timeout=300, shell=False)
         text = proc.stdout.decode("utf-8", "replace")
         match = re.search(r"\{.*\}", text, re.S)
         summary = json.loads(match.group(0)) if match else {}
         failed = [t.get("fullName") for f in summary.get("testResults", []) for t in f.get("assertionResults", []) if t.get("status") != "passed"]
         report["acceptance"] = {"exitCode": proc.returncode, "passed": summary.get("numPassedTests"), "failed": summary.get("numFailedTests"),
-                                "total": summary.get("numTotalTests"), "failedTests": failed[:12], "pass": proc.returncode == 0 and summary.get("numTotalTests") == 11}
+                                "total": summary.get("numTotalTests"), "failedTests": failed[:12], "pass": proc.returncode == 0 and summary.get("numTotalTests") == getattr(task, "ACCEPTANCE_TESTS", 11)}
     finally:
         if os.path.exists(target):
             os.remove(target)

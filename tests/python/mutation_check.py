@@ -127,6 +127,7 @@ MUTANTS = [
     ("indentation lost before locating errors", "runner.py", "\"class\": classify_failure(raw_lines), \"locations\": failure_locations(raw_lines)[:40]}", "\"class\": classify_failure(lines), \"locations\": failure_locations(lines)[:40]}"),
     ("checks-only accepts any profile digest", "workflow/cli_workflow.py", "or prof.profile_digest(profile) != args.profile_digest:", "or False:"),
     ("unknown token class priced as zero", "workflow/usage_report.py", "if any(v is None for v in parts.values()):", "if False:"),
+    ("resumed-session usage not flagged", "telemetry.py", "if model_total > run_total:", "if False:"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
@@ -174,7 +175,7 @@ def modules_for(filename):
     if filename.startswith("hosts/"):
         return ["test_hosts"]
     if filename == "telemetry.py":
-        return ["test_telemetry", "test_hosts"]
+        return ["test_telemetry", "test_hosts", "test_session_experiment"]
     return ["test_evidence", "test_cli"]
 
 

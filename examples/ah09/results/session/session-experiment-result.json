@@ -1,0 +1,913 @@
+{
+  "arms": {
+    "S1": {
+      "project": "<synthetic project>",
+      "commit": "5d87403eb37d890a1d84ac7f5f552a15f91e3a4a",
+      "prep": {
+        "label": "prep",
+        "arm": "S1",
+        "edits": [
+          "session kept on disk"
+        ],
+        "executionStatus": "SUCCEEDED",
+        "failureReasons": [],
+        "timedOut": false,
+        "monitorStop": null,
+        "durationMs": 8406,
+        "sessionId": "3a76a0e1-052f-4984-a770-bef598afab98",
+        "changedPaths": [
+          "src/dur.py"
+        ],
+        "policyViolations": [],
+        "promptBytes": 291,
+        "resumed": false,
+        "persisted": true,
+        "usageReportedByResult": {
+          "seq": 1,
+          "step": "implement",
+          "role": "implementer",
+          "host": "claude-code",
+          "model": "claude-sonnet-5-5",
+          "executionStatus": "SUCCEEDED",
+          "spawned": true,
+          "durationMs": 8406,
+          "promptBytes": 291,
+          "inputTokens": 6,
+          "cachedInputTokens": 17092,
+          "cacheWriteTokens": 3424,
+          "outputTokens": 525,
+          "totalInputTokens": 20522,
+          "reasoningTokens": 0,
+          "hostReportedCost": "0.020667200000000004",
+          "turns": 4,
+          "changedPaths": [
+            "src/dur.py"
+          ],
+          "trace": {
+            "available": true,
+            "modelResponses": {
+              "status": "MEASURED",
+              "value": 3
+            },
+            "toolCalls": {
+              "status": "MEASURED",
+              "value": 3
+            },
+            "toolCallsByName": {
+              "Read": 2,
+              "Write": 1
+            },
+            "toolResultChars": {
+              "status": "MEASURED",
+              "value": 701
+            },
+            "toolResultsByName": {
+              "Read": {
+                "results": 2,
+                "chars": 541,
+                "maxChars": 447
+              },
+              "Write": {
+                "results": 1,
+                "chars": 160,
+                "maxChars": 160
+              }
+            },
+            "firstContextTokens": {
+              "status": "MEASURED",
+              "value": 6414
+            },
+            "lastContextTokens": {
+              "status": "MEASURED",
+              "value": 7233
+            },
+            "sumOfContextTokens": {
+              "status": "MEASURED",
+              "value": 20522
+            },
+            "perResponseOutputTokens": [
+              16,
+              16,
+              76
+            ]
+          },
+          "knownTokens": 21047
+        },
+        "knownTokensCounted": 21047,
+        "streamResponses": 3,
+        "streamInputSum": 20522,
+        "hostTotalInput": 20522,
+        "resultUsageCoversMoreThanThisRun": false,
+        "requests": [
+          {
+            "request": 1,
+            "context": 6414,
+            "fresh": 2,
+            "cacheRead": 3807,
+            "cacheWrite": 2605,
+            "growth": null
+          },
+          {
+            "request": 2,
+            "context": 6875,
+            "fresh": 2,
+            "cacheRead": 6412,
+            "cacheWrite": 461,
+            "growth": 461
+          },
+          {
+            "request": 3,
+            "context": 7233,
+            "fresh": 2,
+            "cacheRead": 6873,
+            "cacheWrite": 358,
+            "growth": 358
+          }
+        ],
+        "toolCalls": {
+          "Read": 2,
+          "Write": 1
+        },
+        "usageSamples": [
+          {
+            "seconds": 0.53,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.08,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.61,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.14,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 2.64,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 3.14,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 3.66,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 4.17,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 4.7,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 5.25,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 5.75,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 6.31,
+            "inputSideTokens": 6414,
+            "responses": 1
+          },
+          {
+            "seconds": 6.86,
+            "inputSideTokens": 13289,
+            "responses": 2
+          },
+          {
+            "seconds": 7.36,
+            "inputSideTokens": 13289,
+            "responses": 2
+          },
+          {
+            "seconds": 7.86,
+            "inputSideTokens": 20522,
+            "responses": 3
+          },
+          {
+            "seconds": 8.41,
+            "inputSideTokens": 20522,
+            "responses": 3
+          }
+        ],
+        "resultText": "I wrote `parse_duration` in `src/dur.py`. It parses `h`, `m` and `s` parts with a regex, sums them into seconds, and raises `ValueError` on invalid input. I haven't run the tests."
+      },
+      "afterPrep": {
+        "statuses": {
+          "visible-tests": "PASS",
+          "requirements": "FAIL"
+        },
+        "tests": {
+          "visible-tests": {
+            "total": 3,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 3
+          },
+          "requirements": {
+            "total": 5,
+            "failed": 3,
+            "skipped": 0,
+            "passed": 2
+          }
+        },
+        "feedback": "ERROR: test_days (requirements_check.Requirements.test_days)\nERROR: test_upper_case_units (requirements_check.Requirements.test_upper_case_units)\nFAIL: test_invalid_text_raises_with_the_exact_message (requirements_check.Requirements.test_invalid_text_raises_with_the_exact_message)\nAssertionError: \"invalid duration: ''\" != 'invalid duration: '\nFAILED (failures=1, errors=2)",
+        "bundle": "<evidence>/checks/S1-after-prep/bundle.json"
+      },
+      "retry": {
+        "label": "retry",
+        "arm": "S1",
+        "edits": [],
+        "executionStatus": "SUCCEEDED",
+        "failureReasons": [],
+        "timedOut": false,
+        "monitorStop": null,
+        "durationMs": 8625,
+        "sessionId": "5ecfca56-01c5-40b7-ac55-90ce21408387",
+        "changedPaths": [
+          "src/dur.py"
+        ],
+        "policyViolations": [],
+        "promptBytes": 1502,
+        "resumed": false,
+        "persisted": false,
+        "usageReportedByResult": {
+          "seq": 1,
+          "step": "implement",
+          "role": "implementer",
+          "host": "claude-code",
+          "model": "claude-sonnet-5-5",
+          "executionStatus": "SUCCEEDED",
+          "spawned": true,
+          "durationMs": 8625,
+          "promptBytes": 1502,
+          "inputTokens": 6,
+          "cachedInputTokens": 19867,
+          "cacheWriteTokens": 2220,
+          "outputTokens": 729,
+          "totalInputTokens": 22093,
+          "reasoningTokens": 150,
+          "hostReportedCost": "0.0181687",
+          "turns": 3,
+          "changedPaths": [
+            "src/dur.py"
+          ],
+          "trace": {
+            "available": true,
+            "modelResponses": {
+              "status": "MEASURED",
+              "value": 3
+            },
+            "toolCalls": {
+              "status": "MEASURED",
+              "value": 2
+            },
+            "toolCallsByName": {
+              "Read": 1,
+              "Write": 1
+            },
+            "toolResultChars": {
+              "status": "MEASURED",
+              "value": 611
+            },
+            "toolResultsByName": {
+              "Read": {
+                "results": 1,
+                "chars": 451,
+                "maxChars": 451
+              },
+              "Write": {
+                "results": 1,
+                "chars": 160,
+                "maxChars": 160
+              }
+            },
+            "firstContextTokens": {
+              "status": "MEASURED",
+              "value": 6929
+            },
+            "lastContextTokens": {
+              "status": "MEASURED",
+              "value": 7820
+            },
+            "sumOfContextTokens": {
+              "status": "MEASURED",
+              "value": 22093
+            },
+            "perResponseOutputTokens": [
+              4,
+              8,
+              139
+            ]
+          },
+          "knownTokens": 22822
+        },
+        "knownTokensCounted": 22822,
+        "streamResponses": 3,
+        "streamInputSum": 22093,
+        "hostTotalInput": 22093,
+        "resultUsageCoversMoreThanThisRun": false,
+        "requests": [
+          {
+            "request": 1,
+            "context": 6929,
+            "fresh": 2,
+            "cacheRead": 5598,
+            "cacheWrite": 1329,
+            "growth": null
+          },
+          {
+            "request": 2,
+            "context": 7344,
+            "fresh": 2,
+            "cacheRead": 6927,
+            "cacheWrite": 415,
+            "growth": 415
+          },
+          {
+            "request": 3,
+            "context": 7820,
+            "fresh": 2,
+            "cacheRead": 7342,
+            "cacheWrite": 476,
+            "growth": 476
+          }
+        ],
+        "toolCalls": {
+          "Read": 1,
+          "Write": 1
+        },
+        "usageSamples": [
+          {
+            "seconds": 0.56,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.11,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.64,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.16,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.66,
+            "inputSideTokens": 6929,
+            "responses": 1
+          },
+          {
+            "seconds": 3.16,
+            "inputSideTokens": 6929,
+            "responses": 1
+          },
+          {
+            "seconds": 3.7,
+            "inputSideTokens": 6929,
+            "responses": 1
+          },
+          {
+            "seconds": 4.25,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 4.75,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 5.25,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 5.78,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 6.33,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 6.83,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 7.33,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 7.84,
+            "inputSideTokens": 14273,
+            "responses": 2
+          },
+          {
+            "seconds": 8.34,
+            "inputSideTokens": 22093,
+            "responses": 3
+          }
+        ],
+        "resultText": "I rewrote `parse_duration` in `src/dur.py` to add the `d` unit, accept upper or lower case and ignore surrounding whitespace. Invalid text now raises `ValueError('invalid duration: ' + original text)`, with no `repr` quotes. I haven't run the check or the tests.\n\nUnits must now appear in the order d"
+      },
+      "afterRetry": {
+        "statuses": {
+          "visible-tests": "PASS",
+          "requirements": "PASS"
+        },
+        "tests": {
+          "visible-tests": {
+            "total": 3,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 3
+          },
+          "requirements": {
+            "total": 5,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 5
+          }
+        },
+        "feedback": null,
+        "bundle": "<evidence>/checks/S1-after-retry/bundle.json"
+      },
+      "scopeRespected": true,
+      "outcome": "FIXED"
+    },
+    "S2": {
+      "project": "<synthetic project>",
+      "commit": "49ebbf73b5d1a198d8af69b8b1e2fb720c9dacb9",
+      "prep": {
+        "label": "prep",
+        "arm": "S2",
+        "edits": [
+          "session kept on disk"
+        ],
+        "executionStatus": "SUCCEEDED",
+        "failureReasons": [],
+        "timedOut": false,
+        "monitorStop": null,
+        "durationMs": 6391,
+        "sessionId": "b80de3f7-149b-44b7-b3aa-3135c757647b",
+        "changedPaths": [
+          "src/dur.py"
+        ],
+        "policyViolations": [],
+        "promptBytes": 291,
+        "resumed": false,
+        "persisted": true,
+        "usageReportedByResult": {
+          "seq": 1,
+          "step": "implement",
+          "role": "implementer",
+          "host": "claude-code",
+          "model": "claude-sonnet-5-5",
+          "executionStatus": "SUCCEEDED",
+          "spawned": true,
+          "durationMs": 6391,
+          "promptBytes": 291,
+          "inputTokens": 6,
+          "cachedInputTokens": 17096,
+          "cacheWriteTokens": 3435,
+          "outputTokens": 541,
+          "totalInputTokens": 20537,
+          "reasoningTokens": 0,
+          "hostReportedCost": "0.0208716",
+          "turns": 4,
+          "changedPaths": [
+            "src/dur.py"
+          ],
+          "trace": {
+            "available": true,
+            "modelResponses": {
+              "status": "MEASURED",
+              "value": 3
+            },
+            "toolCalls": {
+              "status": "MEASURED",
+              "value": 3
+            },
+            "toolCallsByName": {
+              "Read": 2,
+              "Write": 1
+            },
+            "toolResultChars": {
+              "status": "MEASURED",
+              "value": 701
+            },
+            "toolResultsByName": {
+              "Read": {
+                "results": 2,
+                "chars": 541,
+                "maxChars": 447
+              },
+              "Write": {
+                "results": 1,
+                "chars": 160,
+                "maxChars": 160
+              }
+            },
+            "firstContextTokens": {
+              "status": "MEASURED",
+              "value": 6416
+            },
+            "lastContextTokens": {
+              "status": "MEASURED",
+              "value": 7244
+            },
+            "sumOfContextTokens": {
+              "status": "MEASURED",
+              "value": 20537
+            },
+            "perResponseOutputTokens": [
+              16,
+              16,
+              83
+            ]
+          },
+          "knownTokens": 21078
+        },
+        "knownTokensCounted": 21078,
+        "streamResponses": 3,
+        "streamInputSum": 20537,
+        "hostTotalInput": 20537,
+        "resultUsageCoversMoreThanThisRun": false,
+        "requests": [
+          {
+            "request": 1,
+            "context": 6416,
+            "fresh": 2,
+            "cacheRead": 3807,
+            "cacheWrite": 2607,
+            "growth": null
+          },
+          {
+            "request": 2,
+            "context": 6877,
+            "fresh": 2,
+            "cacheRead": 6414,
+            "cacheWrite": 461,
+            "growth": 461
+          },
+          {
+            "request": 3,
+            "context": 7244,
+            "fresh": 2,
+            "cacheRead": 6875,
+            "cacheWrite": 367,
+            "growth": 367
+          }
+        ],
+        "toolCalls": {
+          "Read": 2,
+          "Write": 1
+        },
+        "usageSamples": [
+          {
+            "seconds": 0.5,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.0,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.52,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.02,
+            "inputSideTokens": 6416,
+            "responses": 1
+          },
+          {
+            "seconds": 2.52,
+            "inputSideTokens": 6416,
+            "responses": 1
+          },
+          {
+            "seconds": 3.02,
+            "inputSideTokens": 6416,
+            "responses": 1
+          },
+          {
+            "seconds": 3.52,
+            "inputSideTokens": 6416,
+            "responses": 1
+          },
+          {
+            "seconds": 4.02,
+            "inputSideTokens": 6416,
+            "responses": 1
+          },
+          {
+            "seconds": 4.56,
+            "inputSideTokens": 13293,
+            "responses": 2
+          },
+          {
+            "seconds": 5.12,
+            "inputSideTokens": 13293,
+            "responses": 2
+          },
+          {
+            "seconds": 5.69,
+            "inputSideTokens": 20537,
+            "responses": 3
+          },
+          {
+            "seconds": 6.19,
+            "inputSideTokens": 20537,
+            "responses": 3
+          }
+        ],
+        "resultText": "I wrote `parse_duration` in `src/dur.py`. It uses a regex to parse `d`, `h`, `m` and `s` parts and sums them into seconds, and it raises `ValueError` on invalid input. I haven't run the tests."
+      },
+      "afterPrep": {
+        "statuses": {
+          "visible-tests": "PASS",
+          "requirements": "FAIL"
+        },
+        "tests": {
+          "visible-tests": {
+            "total": 3,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 3
+          },
+          "requirements": {
+            "total": 5,
+            "failed": 1,
+            "skipped": 0,
+            "passed": 4
+          }
+        },
+        "feedback": "FAIL: test_invalid_text_raises_with_the_exact_message (requirements_check.Requirements.test_invalid_text_raises_with_the_exact_message)\nAssertionError: \"invalid duration: ''\" != 'invalid duration: '\nFAILED (failures=1)",
+        "bundle": "<evidence>/checks/S2-after-prep/bundle.json"
+      },
+      "retry": {
+        "label": "retry",
+        "arm": "S2",
+        "edits": [
+          "session kept on disk",
+          "--resume"
+        ],
+        "executionStatus": "SUCCEEDED",
+        "failureReasons": [],
+        "timedOut": false,
+        "monitorStop": null,
+        "durationMs": 8765,
+        "sessionId": "b80de3f7-149b-44b7-b3aa-3135c757647b",
+        "changedPaths": [
+          "src/dur.py"
+        ],
+        "policyViolations": [],
+        "promptBytes": 743,
+        "resumed": true,
+        "persisted": true,
+        "usageReportedByResult": {
+          "seq": 1,
+          "step": "implement",
+          "role": "implementer",
+          "host": "claude-code",
+          "model": "claude-sonnet-5-5",
+          "executionStatus": "SUCCEEDED",
+          "spawned": true,
+          "durationMs": 8765,
+          "promptBytes": 743,
+          "inputTokens": 12,
+          "cachedInputTokens": 31942,
+          "cacheWriteTokens": 4467,
+          "outputTokens": 1246,
+          "totalInputTokens": 36421,
+          "reasoningTokens": 192,
+          "hostReportedCost": "0.033546200000000005",
+          "turns": 2,
+          "changedPaths": [
+            "src/dur.py"
+          ],
+          "trace": {
+            "available": true,
+            "modelResponses": {
+              "status": "MEASURED",
+              "value": 2
+            },
+            "toolCalls": {
+              "status": "MEASURED",
+              "value": 1
+            },
+            "toolCallsByName": {
+              "Write": 1
+            },
+            "toolResultChars": {
+              "status": "MEASURED",
+              "value": 160
+            },
+            "toolResultsByName": {
+              "Write": {
+                "results": 1,
+                "chars": 160,
+                "maxChars": 160
+              }
+            },
+            "firstContextTokens": {
+              "status": "MEASURED",
+              "value": 7608
+            },
+            "lastContextTokens": {
+              "status": "MEASURED",
+              "value": 8276
+            },
+            "sumOfContextTokens": {
+              "status": "MEASURED",
+              "value": 15884
+            },
+            "perResponseOutputTokens": [
+              6,
+              98
+            ]
+          },
+          "knownTokens": 37667
+        },
+        "knownTokensCounted": 37667,
+        "streamResponses": 2,
+        "streamInputSum": 15884,
+        "hostTotalInput": 15884,
+        "resultUsageCoversMoreThanThisRun": false,
+        "requests": [
+          {
+            "request": 1,
+            "context": 7608,
+            "fresh": 4,
+            "cacheRead": 7242,
+            "cacheWrite": 362,
+            "growth": null
+          },
+          {
+            "request": 2,
+            "context": 8276,
+            "fresh": 2,
+            "cacheRead": 7604,
+            "cacheWrite": 670,
+            "growth": 668
+          }
+        ],
+        "toolCalls": {
+          "Write": 1
+        },
+        "usageSamples": [
+          {
+            "seconds": 0.56,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.06,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 1.56,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.06,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 2.56,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 3.11,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 3.64,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 4.16,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 4.66,
+            "inputSideTokens": 0,
+            "responses": 0
+          },
+          {
+            "seconds": 5.16,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 5.66,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 6.16,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 6.66,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 7.2,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 7.7,
+            "inputSideTokens": 7608,
+            "responses": 1
+          },
+          {
+            "seconds": 8.22,
+            "inputSideTokens": 15884,
+            "responses": 2
+          },
+          {
+            "seconds": 8.75,
+            "inputSideTokens": 15884,
+            "responses": 2
+          }
+        ],
+        "resultText": "I rewrote `src/dur.py` to add the `d` unit, case-insensitive units, whitespace stripping and enforced d-h-m-s order. Invalid text now raises `ValueError(\"invalid duration: \" + text)` with the original text unchanged. I haven't run the tests or the check."
+      },
+      "afterRetry": {
+        "statuses": {
+          "visible-tests": "PASS",
+          "requirements": "PASS"
+        },
+        "tests": {
+          "visible-tests": {
+            "total": 3,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 3
+          },
+          "requirements": {
+            "total": 5,
+            "failed": 0,
+            "skipped": 0,
+            "passed": 5
+          }
+        },
+        "feedback": null,
+        "bundle": "<evidence>/checks/S2-after-retry/bundle.json"
+      },
+      "scopeRespected": true,
+      "outcome": "FIXED"
+    }
+  },
+  "callsMade": 4,
+  "knownTokensCounted": 102614,
+  "experimentTokenLimit": 100000,
+  "callLimit": 4,
+  "note": "known tokens are counted as the result event reports them; for a resumed call that figure may include the earlier turns (see resultUsageCoversMoreThanThisRun)"
+}

@@ -14,7 +14,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+TASK_DIR = os.path.abspath(os.environ.get("AH_TASK_DIR") or HERE)  # another task keeps its own task.py in its own directory
+sys.path.insert(0, TASK_DIR)
 import task  # noqa: E402
 
 
@@ -26,6 +27,8 @@ def main(argv=None):
     ap.add_argument("--tools-dir", required=True)
     ap.add_argument("--profile-source", required=True, help="the DRAFT Peephole profile of the harness version being used")
     ap.add_argument("--commit", required=True)
+    ap.add_argument("--max-tokens", type=int, default=150000)
+    ap.add_argument("--run-label", help="suffix of the run id and profile id when two harness versions use the same group settings (default: the group letter)")
     args = ap.parse_args(argv)
     sys.path.insert(0, os.path.abspath(args.tools_dir))
     from agent_harness import jsonutil, profile as prof  # noqa: E402
@@ -39,7 +42,7 @@ def main(argv=None):
         raise SystemExit("the clone must be clean and at the pinned commit")
     with open(args.profile_source, "rb") as handle:
         p = copy.deepcopy(json.loads(handle.read().decode("utf-8")))
-    p["profileId"] = "peephole-p3a-1b-" + args.group.lower()
+    p["profileId"] = "peephole-eval-" + (args.run_label or args.group).lower()
     p["status"] = "APPROVED"
     p["description"] = ("Evaluation profile for the AH-07C comparison only (group %s); approved for this evaluation by the requester in chat. "
                         "Requires the four checks that run on a Windows controller; not the repository profile." % args.group)
@@ -65,11 +68,11 @@ def main(argv=None):
     review = ({"mode": "always"} if args.group == "B"
               else {"mode": "risk", "requireGlobs": ["services/preview-worker/*"], "testGlobs": ["tests/*.test.ts"]})
     spec = {
-        "schemaVersion": "ah.workflow.v1", "taskId": "p3a-1b-wiring", "runId": "p3a-1b-%s-run-1" % args.group.lower(), "projectId": "peephole",
+        "schemaVersion": "ah.workflow.v1", "taskId": getattr(task, "TASK_ID", "p3a-1b-wiring"), "runId": "%s-%s-run-1" % (getattr(task, "RUN_PREFIX", "p3a-1b"), (args.run_label or args.group).lower()), "projectId": "peephole",
         "projectRoot": clone, "commit": {"sha": args.commit, "check": "git"}, "host": "claude", "hosts": {"implementer": "claude", "reviewer": "claude"},
         "steps": {"plan": {"enabled": False}, "implement": {"prompt": task.TASK_TEXT, "writeScope": list(task.SCOPE)}, "review": review},
         "checks": {"profile": profile_path, "profileDigest": digest, "outputRoot": evidence_out},
-        "budget": {"maxAgentCalls": 4, "maxRetries": 1, "maxWallSeconds": 600, "maxTokens": 150000, "maxCost": "0.50", "costCurrency": "USD",
+        "budget": {"maxAgentCalls": getattr(task, "MAX_AGENT_CALLS", 4), "maxRetries": 1, "maxWallSeconds": 600, "maxTokens": args.max_tokens, "maxCost": "0.50", "costCurrency": "USD",
                    "costSource": "hostReportedEstimate", "onUnknownUsage": "block"},
         "hostTimeoutSeconds": 300,
     }

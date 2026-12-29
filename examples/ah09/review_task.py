@@ -1,0 +1,12 @@
+"""The review request for Peephole PR #82 (wire the structured worker log module into PreviewJobWorker). Frozen before the review is run."""
+
+REVIEW_TASK = """You are reviewing a pull request to the Peephole static Preview Worker. The change modifies services/preview-worker/worker.ts and adds tests/previewWorkerWiring.test.ts. Its stated purpose: PreviewJobWorker emits the allowlisted structured log events of services/preview-worker/workerLog.ts (job started, cache recheck, sandbox allocation, per-phase timing and outcome, job completed or failed with the persisted error code, workspace cleanup with outcome) through optional worker options (log, monotonicNow) and an optional run option (queueWaitMs). Without a sink nothing may be emitted and behaviour must be exactly what it was. Nothing sets the sink in production composition yet.
+
+Judge the change on these five points and report each one explicitly, with the file and the place of every finding:
+1. Security: can any log event carry a token, an environment value, a user address, repository or plan content, a command, command output, user code or an error message or stack? Could the logger or the clock be an injection point?
+2. Asynchronous error handling: can a throwing or rejecting sink, a throwing clock, or the added bookkeeping change which error is persisted, change the order of control-plane calls, leave a promise unhandled, or skip the cleanup callback? Is a destroy failure still propagated exactly as before?
+3. Preservation of existing worker behaviour: error mapping (timeout, abort, phase mapping), cancellation polling, total timeout, cache recheck policy, concurrency and the order of calls to the control plane, the sandbox, the installer, the builder, the publisher.
+4. Test sufficiency: do the new tests exercise each event, each failure path, the sink failure cases, the duration clock and the queue-wait pass-through, and would they fail if the wiring were removed or reordered?
+5. Sensitive information in logs: list exactly which fields the events can contain.
+
+A finding is BLOCKING only if it is a real defect or a violation of a requirement above that should stop the merge. A weakness that does not stop the merge is NON-BLOCKING. Do not assume the code works; read the changed code and, where you need to, the surrounding files. The controller has computed everything that changed (the diff below includes the new test file in full); if you believe something that changed is missing from the material, say so."""

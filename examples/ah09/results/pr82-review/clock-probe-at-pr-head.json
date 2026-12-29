@@ -1,0 +1,92 @@
+{
+ "baselineNoLog": {
+  "error": null,
+  "failWorkerJob": 0,
+  "complete": 1,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 1,
+  "clockCalls": 0
+ },
+ "healthyClock": {
+  "error": null,
+  "failWorkerJob": 0,
+  "complete": 1,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 1,
+  "clockCalls": 10
+ },
+ "throwFromCall1": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 0,
+  "allocated": 0,
+  "destroyed": 0,
+  "clockCalls": 1
+ },
+ "throwFromCall2": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 0,
+  "destroyed": 0,
+  "clockCalls": 3
+ },
+ "throwFromCall3": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 5
+ },
+ "throwFromCall4": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 6
+ },
+ "throwFromCall5": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 7
+ },
+ "throwFromCall6": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 8
+ },
+ "throwFromCall7": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 0,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 9
+ },
+ "throwFromCall8": {
+  "error": "clock exploded",
+  "failWorkerJob": 0,
+  "complete": 1,
+  "cleanup": 1,
+  "allocated": 1,
+  "destroyed": 0,
+  "clockCalls": 10
+ }
+}
