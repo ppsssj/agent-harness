@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "ah.profile.v1",
+  "profileId": "peephole",
+  "version": "0.1.0-draft",
+  "status": "DRAFT",
+  "description": "DRAFT profile for the Peephole project, written from observed evidence (P2B/P2C) and not yet reviewed by the project owner. Paths and commands marked in notes are observations, not confirmed product facts.",
+  "commands": {
+    "notes": "Informational. agent-harness does not run these in AH-05; they document which command produces which evidence kind. Observed in P2B scripts (p2b-linux-tests.sh, p2b-real.sh).",
+    "verify": [
+      {"id": "format", "argv": ["npm", "run", "-s", "format:check"], "produces": "check", "heavy": false},
+      {"id": "lint", "argv": ["npm", "run", "-s", "lint"], "produces": "check", "heavy": false},
+      {"id": "typecheck", "argv": ["npm", "run", "-s", "typecheck"], "produces": "check", "heavy": false},
+      {"id": "unit-tests", "argv": ["npm", "test"], "produces": "test-results", "heavy": false},
+      {"id": "real-gvisor-sandbox", "argv": ["vitest", "run", "tests/realGvisorSandbox.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 70},
+      {"id": "real-gvisor-adversarial", "argv": ["vitest", "run", "tests/realGvisorMaliciousScript.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 13},
+      {"id": "real-backend-runtime", "argv": ["vitest", "run", "tests/realBackendRuntime.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 19}
+    ]
+  },
+  "evidence": {
+    "requiredKinds": ["test-results", "measurements", "job-results", "residue"],
+    "requiredChecks": ["format", "lint", "typecheck", "unit-tests", "real-gvisor-sandbox", "real-gvisor-adversarial", "real-backend-runtime"],
+    "policy": {
+      "schemaVersion": "ah.policy.v1",
+      "requiredClaims": ["outcome", "tests", "jobs", "residue"],
+      "requiredEvidenceKinds": ["test-results", "measurements", "job-results", "residue"],
+      "requiredChecks": ["format", "lint", "typecheck", "unit-tests", "real-gvisor-sandbox", "real-gvisor-adversarial", "real-backend-runtime"],
+      "passRequiresEvidenceKinds": ["test-results", "job-results", "residue"],
+      "passRequiresMinPassedTests": 1,
+      "minSamples": 3,
+      "minPercentileTailSamples": 1,
+      "percentDecimals": 0,
+      "percentTolerance": "0",
+      "valueTolerance": "0.05",
+      "allowDuplicateContent": false,
+      "requireExpectedIdentity": true
+    }
+  },
+  "performance": {
+    "notes": "Rule reproduced from the P2B analysis script so verdicts can be recomputed from raw data. A change is IMPROVED only if its relative size is at least max(0.10, 2 x control noise), every candidate sample beats every control sample, and the control noise is at most 0.30.",
+    "baselines": [
+      {"id": "p1-accepted", "description": "Three independent instrumented P1B repetitions of the unchanged product (p1b-rep1..3)", "minSamplesPerCell": 3,
+       "cells": ["instr-W1xR6", "instr-W2xR6", "instr-W3xR6", "instr-W4xR6", "instr-W6xR6", "stock-W3xR6"]}
+    ],
+    "metrics": [
+      {"name": "makespan_s", "direction": "lower_is_better", "unit": "s", "source": "condition.makespanMs/1000"},
+      {"name": "jobs_min", "direction": "higher_is_better", "unit": "jobs/min", "source": "6 / (makespanMs/60000)"},
+      {"name": "e2e_med_s", "direction": "lower_is_better", "unit": "s", "source": "median of jobs[].e2eMs / 1000"}
+    ],
+    "improvement": {"minRelativeChange": 0.10, "noiseMultiplier": 2, "maxControlNoise": 0.30, "minSamplesPerSide": 2}
+  },
+  "resourceLimits": {
+    "minMemAvailMb": 1500, "maxSwapUsedMb": 1024, "maxPsiMem": 20, "maxPsiCpu": 95, "maxConditionSeconds": 300, "maxIdleLoad1": 0.8,
+    "sandboxMemMb": 1024, "headroomMb": 2048
+  },
+  "approvals": {
+    "required": [
+      {"action": "heavy_host_test", "reason": "real gVisor sandbox, adversarial, and backend runtime tests and load harness runs change host state and take minutes"},
+      {"action": "host_state_change", "reason": "the harness toggles ip_forward temporarily and evidence shows manual umount of the runsc null-netns mount"},
+      {"action": "privilege_escalation", "reason": "copier tests also run as root"},
+      {"action": "system_config_change", "reason": "host kernel, WSL, or sysctl settings"},
+      {"action": "delete_evidence", "reason": "evidence directories are the audit record"},
+      {"action": "real_ai_workflow", "reason": "any real Claude Code or Codex multi-step workflow run"},
+      {"action": "paid_api_call", "reason": "API-key execution is out of scope"},
+      {"action": "merge_main", "reason": "merging is performed by a human"},
+      {"action": "deploy_release", "reason": "releases are performed by a human"}
+    ]
+  },
+  "roles": {
+    "planner": {"read": ["docs/**", "services/**", "core/**", "tests/**", "scripts/**"], "write": [], "tools": ["read", "search"]},
+    "implementer": {
+      "read": ["docs/**", "services/**", "core/**", "tests/**", "scripts/**"],
+      "write": ["services/**", "core/**", "tests/*.test.ts", "tests/support/**"],
+      "tools": ["read", "search", "edit", "write"]
+    },
+    "reviewer": {"read": ["docs/**", "services/**", "core/**", "tests/**", "scripts/**"], "write": [], "tools": ["read", "search"]},
+    "verifier": {"read": ["evidence/**"], "write": [], "tools": []},
+    "reporter": {"read": ["evidence/**"], "write": [], "tools": ["read"]}
+  },
+  "protected": {
+    "globs": ["tests/baselines/**", "tests/fixtures/baseline/**", "scripts/verify/**", ".agent-harness/**", "evidence/**", "package.json", "package-lock.json"],
+    "notes": "Verification inputs the implementing agent may never write: baselines, verification scripts, this profile and its policy, evidence. The evidence root and the controller state directory must additionally live outside any agent-writable path (not expressible as project-relative globs)."
+  },
+  "importer": {"name": "peephole-condition-events", "script": "profiles/peephole/importer.py"}
+}

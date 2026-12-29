@@ -20,7 +20,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Unit tests (standard library only)
         run: python -W error::ResourceWarning -m unittest discover -s tests/python -p "test_*.py"
-      - name: Mutation check
+      - name: Mutation check (one matrix cell only, it takes several minutes)
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python tests/python/mutation_check.py
       - name: Demos
         run: |

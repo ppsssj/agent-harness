@@ -347,6 +347,8 @@ def build_parser():
     r.set_defaults(func=_cmd_host_roles)
     from .workflow import cli_workflow
     cli_workflow.register(top)
+    from . import profile_cli
+    profile_cli.register(top)
     comp = top.add_parser("completion", help="deterministic completion gate")
     comp.add_argument("--verification", required=True, help="verification result JSON from `evidence verify --report json`")
     comp.add_argument("--expect-run-id", required=True)
