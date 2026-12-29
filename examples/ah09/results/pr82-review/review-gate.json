@@ -1,0 +1,15 @@
+{
+  "changed": [
+    "services/preview-worker/worker.ts",
+    "tests/previewWorkerWiring.test.ts"
+  ],
+  "covered": [
+    "services/preview-worker/worker.ts",
+    "tests/previewWorkerWiring.test.ts"
+  ],
+  "missing": [],
+  "diffTruncated": false,
+  "packBytes": 17804,
+  "redactions": 0,
+  "complete": true
+}

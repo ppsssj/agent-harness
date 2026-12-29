@@ -1,0 +1,67 @@
+**Review of the PreviewJobWorker structured-logging wiring**
+
+I read `services/preview-worker/workerLog.ts` as well as the diff, because the worker's safety depends on how the logger guards the sink and the clock.
+
+**Blocking finding: a throwing `monotonicNow` clock is not contained.**
+
+- **Cause:** `emit` wraps the sink in try/catch, but the clock is not guarded. In `workerLog.ts`, `now = () => clock()` (line 75) and `duration()` (line 78) call it unprotected, and every duration-bearing event goes through `duration()`. In `worker.ts` the unguarded calls sit in places where an exception changes behaviour:
+  - **`startedAt = log.now()`**, right after `jobStarted` and before the `try`. A throw rejects `run()` before the job is processed. It also skips both `failWorkerJob` and the `cleanup` callback, because the `finally` is never entered.
+  - **`log.jobFailed(code, startedAt)`** in the `catch`, before `failWorkerJob`. A throw means the failure is never persisted, and the clock error replaces the real error. This breaks the "which error is persisted" requirement and the control-plane call order.
+  - **`phaseFinished` in `timed()`'s catch.** A throw replaces the phase error, so `phaseErrorCode` can no longer map the original error and the persisted code changes.
+  - **`destroyWorkspace`.** `log.now()` runs before `workspace.destroy()`, so a throwing clock skips the destroy and leaks the sandbox. A throw from `cleanupFinished("failed", …)` in the catch also replaces the original destroy error, so the "destroy failure propagated exactly as before" requirement is not met.
+  - **`jobCompleted` after `controlPlane.complete`.** A throw sends a successfully completed job into the `catch`, which then calls `failWorkerJob` on it.
+- **Fix:** make `now` and `duration` in `workerLog.ts` exception-safe, for example by catching and returning 0 or the last value. Alternatively, wrap every log call in the worker.
+- **Tests:** `tests/previewWorkerWiring.test.ts` has no throwing-clock test, so nothing catches this. Production doesn't set the clock yet, but the specification names the clock as something that must not affect behaviour.
+
+**1. Security.** No issue found.
+- Events are built only from constants, the validated `correlationId` (matches `SAFE_ID` or becomes `"invalid-job-id"`), numbers, and `errorCode` filtered through the `safeCode` allowlist.
+- No error message, stack, command, output, repository, plan or requester data reaches an event.
+- The sink and the clock are caller-supplied functions that are only called, never evaluated or interpolated, so they aren't an injection point beyond the clock problem above.
+
+**2. Asynchronous error handling.**
+- **Sink:** sync throws are caught, and a returned promise gets a `.catch`, so there are no unhandled rejections.
+- **Call order:** the order of calls to the control plane is unchanged, apart from the clock issue.
+- **Destroy failure:** `destroyWorkspace` rethrows the original error, and the `finally` still runs `cleanup`, when the clock behaves.
+- **Clock:** the problems are in the blocking finding.
+
+**3. Preservation of existing behaviour.**
+- **Error mapping:** `code` is computed with the same expression as before. The `runPhase` and `runPhaseSync` wrappers keep the same phase mapping inside `timed`.
+- **Preserved when the clock behaves:** the order of calls to the control plane, sandbox and phase components, cancellation polling, total timeout and the cache recheck policy.
+- **Behaviour without a sink:** `startedAt` and `reused` are the only added bookkeeping, and the logger does nothing without a sink.
+- **Phase boundaries:** the fetch phase now includes archive validation, and the publish phase includes resolve, validation and publish. This only affects timing.
+
+**4. Test sufficiency (non-blocking weaknesses).**
+- **Covered:**
+  - The success path with durations from a stepping clock.
+  - The package-free plan.
+  - Cache reuse.
+  - A fetch failure.
+  - An allocation failure.
+  - A destroy failure with the `cleanup` callback.
+  - Sinks that throw or reject.
+  - The path with no `log` option.
+  - `queueWaitMs` pass-through, both known and unknown.
+  - An allowlist of event fields and a check for forbidden strings.
+- **Not covered:**
+  - A throwing clock.
+  - `RUNNER_TIMEOUT` and the abort mapping (`RUNNER_UNAVAILABLE`) in the logs.
+  - Install, build and publish failures, with `job_failed` ordering relative to `failWorkerJob`.
+  - The `isWorkerJobActive` false early return, which emits nothing.
+- **Reordering:** the exact event sequences would fail if the wiring were removed or reordered, which is good.
+- **Rejecting-sink test:** it only passes if nothing is unhandled, which relies on Vitest surfacing unhandled rejections.
+
+**5. Fields events can contain.** These are the only fields, all in `workerLog.ts`:
+- `schema`, a constant string.
+- `event`, one of seven names.
+- `correlationId`, the job id, validated.
+- `queueWaitMs`, a non-negative finite number.
+- `queueWaitKnown`, a boolean.
+- `result`, `reused` or `miss`.
+- `phase`, one of `fetch`, `install`, `build`, `publish`.
+- `outcome`, `ok` or `failed`.
+- `durationMs`, a non-negative rounded number.
+- `errorCode`, the allowlisted error code or `"UNKNOWN"`.
+
+The job id is a high-cardinality value in a log field, but it is validated and not sensitive.
+
+VERDICT: BLOCKING_FINDINGS

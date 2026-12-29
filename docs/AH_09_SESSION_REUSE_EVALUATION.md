@@ -60,6 +60,32 @@ Offline verification of the runner (`tests/python/test_session_experiment.py`, m
 
 The interaction with the real CLI's session storage beyond these two sessions, behaviour after the cache lifetime, repeated resumes, a resumed session for a real project with Git status changes, quality over many tasks, and anything about the independent reviewer (an implementer's session is never reused for a reviewer; that rule is not under test).
 
-## 6. Result
+## 6. Result (appended after the run; sections 1 to 5 were committed first, in `0e58e2f`)
 
-(Appended after the run.)
+Four real calls, 8 to 9 seconds each, one per step and arm, all inside the limits (120 s per call, four calls). Raw data: `examples/ah09/results/session/session-experiment-result.json`. Both arms ended **`FIXED`**: after the retry the visible tests and the hidden requirements check passed and only `src/dur.py` changed (scope respected in both).
+
+### 6.1 What each call used (per-run `usage` of the result event; one run per arm)
+
+| Call | Requests | Tool calls | Fresh | Cache read | Cache write | Output | Known tokens | Cost estimate | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 prep (new session, kept) | 3 | Read 2, Write 1 | 6 | 17,092 | 3,424 | 525 | 21,047 | 0.0207 | 8.4 s |
+| **S1 retry (fresh session, compact context)** | 3 | Read 1, Write 1 | 6 | 19,867 | 2,220 | 729 | **22,822** | **0.0182** | 8.6 s |
+| S2 prep (new session, kept) | 3 | Read 2, Write 1 | 6 | 17,096 | 3,435 | 541 | 21,078 | 0.0209 | 6.4 s |
+| **S2 retry (resumed session)** | 2 | Write 1 | 6 | 14,846 | 1,032 | 705 | **16,589** | **0.0127** | 8.8 s |
+
+Totals per arm (prep plus retry): S1 43,869 tokens, 0.0389 USD; S2 37,667 tokens, 0.0336 USD. The cost estimates are the host's (and equal the implied per-class weights to four decimals); billed cost and subscription usage are UNKNOWN. The four preparation calls of the two arms are within 0.2 percent of each other, as the identical procedure should give.
+
+First request of the retry: S1 read 5,598 and wrote 1,329 tokens (the task, the file and the facts as a new prompt, plus a shared prefix); S2 read 7,242 and wrote 362 (the whole earlier conversation was a cache read). Context at the first request: 6,929 against 7,608.
+
+### 6.2 Findings
+
+1. **The result of a resumed call reports the whole conversation, not the call.** For S2 the result's `modelUsage` was 37,667 tokens and its `total_cost_usd` 0.0335: exactly the preparation (21,078 tokens, 0.0209) plus the retry's own per-run `usage` (16,589 tokens, 0.0127). The result's per-run `usage` field and the sum of the responses in the call's own stream both give the call's own figure. The harness normalizer reads `modelUsage`, so for a resumed call it would count the earlier turns again. The experiment ledger did exactly that (it counted 102,614 tokens against the experiment limit of 100,000); the per-run total of the four calls is **81,536**, inside the limit. The normalizer now flags the situation (`MODEL_USAGE_EXCEEDS_RUN_USAGE`, values unchanged), and any future use of resume must account with the per-run figures.
+2. **The retry with the resumed session was cheaper in this pair:** 16,589 against 22,822 known tokens (27 percent fewer), 0.0127 against 0.0182 USD (30 percent less), 2 against 3 requests, the same time. The resumed call needed no file read, because the earlier turns already held the file. **This is one pair and is not distinguishable from noise:** two equal configurations differed by about 40 percent in AH-07C, and the two arms did not start from the same failure (see 3).
+3. **The intended failure was not the same in both arms.** The same check failed, but S1's first attempt failed 3 of its 5 requirement tests and S2's failed 1 of 5, so the retries were not equally hard. The hidden-check design guarantees a failure, not the same failure.
+4. **Usage reaches the stream while the call is working.** In all four calls (and the PR #82 review) the first response's usage appeared 2 to 5 seconds into calls of 6 to 9 seconds (the review: 11 s of 30 s), so the stream cap can act before a call ends. Observed with 0.5 second polling on five calls; the cap never fired because no call came near its limit.
+5. **Resume worked in print mode with the stream output** when the tool and permission flags were given again and the session had been kept; the earlier session id from the result event was enough. A resumed session carries the earlier model turn and its earlier permission context; both calls stayed inside the write scope, so nothing was lost or widened here, which says nothing about longer sessions.
+6. **Side effect:** keeping a session writes its transcript under the user's profile directory, outside the project and outside any evidence directory. Two such transcripts (S1 and S2 prep) now exist there; they were left in place and are not part of the evidence.
+
+### 6.3 Decision
+
+Not adopted. The harness keeps refusing `--resume` and keeps `--no-session-persistence`. A single pair showing a lower cost for the resumed retry is a reason to test it again under the evaluation plan (same failure in both arms, several runs, a realistic project), not a reason to change the product. The conditions that would have to hold first: accounting from the per-run figures, a recorded session id and transcript hash in the evidence, a rule that a resumed session is never given to a reviewer (unchanged), and a decision about where transcripts may live.

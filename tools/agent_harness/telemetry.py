@@ -256,6 +256,13 @@ def _claude(events, truncated):
                 tokens["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")
             info["models"].append(model)
             info["model_tokens"].append((model, per_model))
+        run_usage = with_models[-1].get("usage")  # the result's own per-run figures; modelUsage covers the whole conversation when a session was resumed
+        keys = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+        if isinstance(run_usage, dict) and all(is_int(run_usage.get(k)) for k in keys) and all(tokens[f]["status"] != "UNKNOWN" for f in ("inputTokens", "cachedInputTokens", "cacheWriteTokens")):
+            run_total = sum(run_usage[k] for k in keys)
+            model_total = tokens["inputTokens"]["value"] + tokens["cachedInputTokens"]["value"] + tokens["cacheWriteTokens"]["value"]
+            if model_total > run_total:  # a resumed session (earlier turns included) or sub-agent usage: this call may be counted too high; the values are not changed
+                warnings.append("MODEL_USAGE_EXCEEDS_RUN_USAGE")
     else:
         info["scope"], info["accumulation"] = "main_loop_only", "SUMMED_PER_TURN_USAGE"
         warnings.append("MODEL_USAGE_ABSENT_SUBAGENT_TOKENS_EXCLUDED")

@@ -129,5 +129,26 @@ class SessionExperimentTests(unittest.TestCase):
         self.assertEqual(out["arms"]["S1"]["afterRetry"]["statuses"]["requirements"], "PASS")
 
 
+class ResumedUsageTests(unittest.TestCase):
+    """A resumed session's modelUsage covers the whole conversation; the normalizer says so instead of silently counting it as this call's own."""
+
+    BASE = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 1, "session_id": "s", "result": "x", "total_cost_usd": 0.01,
+            "usage": {"input_tokens": 2, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 50, "output_tokens": 5}}
+
+    def normalize(self, model_usage):
+        from agent_harness import telemetry
+        event = dict(self.BASE, modelUsage={"m": model_usage})
+        return telemetry.normalize(json.dumps(event).encode("utf-8"), "claude-json", run_id="r", agent_role="implementer", execution_mode="subscription-cli")
+
+    def test_a_call_whose_model_usage_matches_its_own_usage_has_no_warning(self):
+        record = self.normalize({"inputTokens": 2, "outputTokens": 5, "cacheReadInputTokens": 100, "cacheCreationInputTokens": 50})
+        self.assertNotIn("MODEL_USAGE_EXCEEDS_RUN_USAGE", record["warnings"])
+
+    def test_a_larger_model_usage_is_flagged_and_the_values_are_not_silently_changed(self):
+        record = self.normalize({"inputTokens": 4, "outputTokens": 9, "cacheReadInputTokens": 300, "cacheCreationInputTokens": 80})
+        self.assertIn("MODEL_USAGE_EXCEEDS_RUN_USAGE", record["warnings"])
+        self.assertEqual(record["totalInputTokens"]["value"], 384)  # reported as the host's modelUsage says; the warning is the signal
+
+
 if __name__ == "__main__":
     unittest.main()
