@@ -261,8 +261,16 @@ def _claude(events, truncated):
         if isinstance(run_usage, dict) and all(is_int(run_usage.get(k)) for k in keys) and all(tokens[f]["status"] != "UNKNOWN" for f in ("inputTokens", "cachedInputTokens", "cacheWriteTokens")):
             run_total = sum(run_usage[k] for k in keys)
             model_total = tokens["inputTokens"]["value"] + tokens["cachedInputTokens"]["value"] + tokens["cacheWriteTokens"]["value"]
+            sources = {"modelUsageInputTokens": model_total, "runUsageInputTokens": run_total, "agree": model_total == run_total}
+            if is_int(run_usage.get("output_tokens")) and tokens["outputTokens"]["status"] != "UNKNOWN":
+                sources["modelUsageOutputTokens"], sources["runUsageOutputTokens"] = tokens["outputTokens"]["value"], run_usage["output_tokens"]
+                sources["agree"] = sources["agree"] and sources["modelUsageOutputTokens"] == sources["runUsageOutputTokens"]
+            if not sources["agree"]:
+                info["usage_sources"] = sources  # both figures are kept, neither is corrected into the other; recorded only on a disagreement so every agreeing result keeps its exact earlier shape
             if model_total > run_total:  # a resumed session (earlier turns included) or sub-agent usage: this call may be counted too high; the values are not changed
                 warnings.append("MODEL_USAGE_EXCEEDS_RUN_USAGE")
+            elif model_total < run_total:
+                warnings.append("MODEL_USAGE_BELOW_RUN_USAGE")
     else:
         info["scope"], info["accumulation"] = "main_loop_only", "SUMMED_PER_TURN_USAGE"
         warnings.append("MODEL_USAGE_ABSENT_SUBAGENT_TOKENS_EXCLUDED")
@@ -283,6 +291,8 @@ def _claude(events, truncated):
     info["extra"] = {"sourceOutcome": "error" if last.get("is_error") is True else "success" if last.get("is_error") is False else "unknown",
                      "turnCount": known(int(last["num_turns"])) if is_int(last.get("num_turns")) else unknown("NOT_REPORTED_BY_SOURCE"),
                      "resultEvents": len(results)}
+    if info.get("usage_sources"):
+        info["extra"]["usageSources"] = info["usage_sources"]
     if len(results) > 1:
         warnings.append("MULTIPLE_RESULT_EVENTS_LAST_TOTAL_USED")
     return _finish_tokens(tokens), info, warnings

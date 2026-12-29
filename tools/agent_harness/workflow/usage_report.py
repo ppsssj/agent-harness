@@ -21,7 +21,7 @@ def class_costs(row, weights):
 
 def usage_report(events, weights=None):
     calls, steps, totals = [], {}, {"calls": 0, "unknownUsageCalls": 0, "inputTokens": 0, "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0,
-                                    "totalInputTokens": 0, "knownTokens": 0, "hostReportedCost": Decimal(0), "unknownCostCalls": 0, "durationMs": 0}
+                                    "totalInputTokens": 0, "knownTokens": 0, "hostReportedCost": Decimal(0), "unknownCostCalls": 0, "durationMs": 0, "usageSourceDisagreementCalls": 0, "partialObservedInputSideTokens": 0}
     for event in events:
         if event["type"] != "host_call":
             continue
@@ -35,7 +35,10 @@ def usage_report(events, weights=None):
                "inputTokens": _val(tel, "inputTokens"), "cachedInputTokens": _val(tel, "cachedInputTokens"), "cacheWriteTokens": _val(tel, "cacheWriteTokens"),
                "outputTokens": _val(tel, "outputTokens"), "totalInputTokens": _val(tel, "totalInputTokens"),
                "reasoningTokens": _val(tel, "reasoningTokens"), "hostReportedCost": (tel.get("hostReportedEstimate") or {}).get("value"),
-               "turns": ((tel.get("source") or {}).get("turnCount") or {}).get("value"), "changedPaths": d.get("changedPaths"), "trace": d.get("trace")}
+               "turns": ((tel.get("source") or {}).get("turnCount") or {}).get("value"), "usageSources": (tel.get("source") or {}).get("usageSources"), "partialUsage": d.get("partialUsage"), "sessionId": (d.get("sessionId") or {}).get("value") if isinstance(d.get("sessionId"), dict) else None, "changedPaths": d.get("changedPaths"), "trace": d.get("trace")}
+        src = row["usageSources"]
+        row["usageSourcesAgree"] = src["agree"] if isinstance(src, dict) else None  # None: only one source existed, nothing to compare
+        row["perRunKnownTokens"] = src["runUsageInputTokens"] + src.get("runUsageOutputTokens", 0) if isinstance(src, dict) and "runUsageOutputTokens" in src else None
         known = row["totalInputTokens"] is not None and row["outputTokens"] is not None
         row["knownTokens"] = row["totalInputTokens"] + row["outputTokens"] if known else None
         if weights is not None:
@@ -54,6 +57,10 @@ def usage_report(events, weights=None):
         else:
             totals["unknownUsageCalls"] += 1
             step["unknownUsageCalls"] += 1
+        if row["usageSourcesAgree"] is False:
+            totals["usageSourceDisagreementCalls"] += 1
+        if not known and isinstance(row["partialUsage"], dict):
+            totals["partialObservedInputSideTokens"] += row["partialUsage"].get("observedInputSideTokens") or 0  # a lower bound, never added to knownTokens
         if row["hostReportedCost"] is not None:
             totals["hostReportedCost"] += Decimal(row["hostReportedCost"])
         else:

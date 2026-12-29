@@ -8,7 +8,7 @@ import threading
 from .. import telemetry
 from ..jsonutil import InputError
 from . import contract as c
-from . import process, redact
+from . import process, redact, stream_usage
 
 SNAPSHOT_FILE_LIMIT = 50_000
 HASH_FILE_LIMIT = 2 * 1024 * 1024        # files up to this size are compared by content hash, not only size and mtime
@@ -178,6 +178,14 @@ class HostAdapter:
                     result["policyViolations"].append("WRITE_OUTSIDE_SCOPE" if policy.write_scope else "READ_ONLY_VIOLATION")
                     result["warnings"].append("VIOLATING_PATHS:" + ",".join(bad[:10]))
 
+        if (outcome.timed_out or outcome.cancelled or outcome.monitor_stop) and run_dir and os.path.isfile(stdout_path):
+            try:
+                with open(stdout_path, "rb") as handle:
+                    observed, responses = stream_usage.input_side_tokens(handle.read())
+                if responses:  # the final usage of an interrupted call stays UNKNOWN; what the stream showed is kept as a separate lower bound
+                    result["partialUsage"] = {"observedInputSideTokens": observed, "responsesObserved": responses, "basis": "STREAM_LOWER_BOUND_OUTPUT_UNKNOWN"}
+            except OSError:
+                pass
         if outcome.spawn_error:
             finish(c.ERROR, "SPAWN_FAILED:" + outcome.spawn_error)
         elif outcome.timed_out:
