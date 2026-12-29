@@ -54,7 +54,7 @@ MUTANTS = [
     ("same attempt id reused", "workflow/controller.py", '"%s-a%d" % (self.spec.task_id, call_index)', "self.spec.task_id"),
     ("retry budget unlimited", "workflow/budget.py", "return retries_so_far < budget.max_retries", "return True"),
     ("call budget ignored", "workflow/budget.py", "if calls >= budget.max_agent_calls:", "if False:"),
-    ("unknown token usage treated as zero", "workflow/budget.py", 'if usage["tokensUnknownCalls"] and budget.on_unknown_usage == "block":', "if False:"),
+    ("unknown token usage treated as zero", "workflow/budget.py", 'if usage["tokensUnknownCalls"] and budget.on_unknown_usage == "block":'+chr(10)+" "*12+'reasons.append("TOKEN_BUDGET_UNVERIFIABLE")', "if False:"+chr(10)+" "*12+'reasons.append("TOKEN_BUDGET_UNVERIFIABLE")'),
     ("wall budget ignored", "workflow/budget.py", "if remaining <= 0:", "if False:"),
     ("hash chain not verified", "workflow/ledger.py", 'if event.get("prev") != prev or event.get("hash") != event_hash(event):', "if False:"),
     ("ledger rollback not detected", "workflow/ledger.py", "if not isinstance(seq, int) or seq > len(events):", "if False:"),
@@ -86,6 +86,18 @@ MUTANTS = [
     ("token parts not counted", "workflow/budget.py", 'parts_known[key] += field["value"]', "pass"),
     ("unsafe fixer file names accepted", "runner.py", "or not SAFE_FILE.match(rel)", "or False"),
     ("fixer without the file token accepted", "runner.py", "or argv.count(FILES_TOKEN) != 1", "or False"),
+    ("context pack includes sensitive names", "contextpack.py", "if SENSITIVE.search(rel):", "if False:"),
+    ("context pack skips redaction", "contextpack.py", "text = redact.redact_text(text)[0]", "text = text"),
+    ("context pack ignores its size limit", "contextpack.py", 'if used + len(block.encode("utf-8")) > max_bytes:', "if False:"),
+    ("review pack drops new files", "contextpack.py", "new = [p for p in changed if p not in tracked]", "new = []"),
+    ("trace counts one message once per block", "trace.py", "if mid is not None and mid in seen:", "if False:"),
+    ("step token cap ignored", "workflow/budget.py", 'elif entry["tokensKnown"] >= caps[step]:', "elif False:"),
+    ("prompt size cap ignored", "workflow/budget.py", "if budget.max_prompt_bytes is not None and prompt_bytes is not None and prompt_bytes > budget.max_prompt_bytes:", "if False:"),
+    ("uncached input ignores cache writes", "workflow/budget.py", 'parts["inputTokens"] + parts["cacheWriteTokens"]', 'parts["inputTokens"]'),
+    ("fine caps ignore unknown usage", "workflow/budget.py", 'reasons.append(name + "_UNVERIFIABLE")', "pass"),
+    ("risk review always skipped", "workflow/controller.py", 'elif spec.review_mode == "risk" and not self.review_triggers(changed, s):', 'elif spec.review_mode == "risk":'),
+    ("unknown change size treated as small", "workflow/controller.py", "if lines is None or lines >= spec.review_min_changed_lines:", "if lines is not None and lines >= spec.review_min_changed_lines:"),
+    ("retry does not force the review", "workflow/controller.py", 'if s["retries"] > 0:', "if False:"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
@@ -118,8 +130,10 @@ def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
         return ["test_runner", "test_fixers"]
+    if filename in ("contextpack.py", "trace.py", "workflow/usage_report.py"):
+        return ["test_context"]
     if filename in ("workflow/controller.py", "workflow/spec.py", "workflow/budget.py"):
-        return ["test_workflow", "test_runner", "test_fixers"]
+        return ["test_workflow", "test_runner", "test_fixers", "test_context"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename.startswith("workflow/"):

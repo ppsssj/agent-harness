@@ -52,6 +52,13 @@ class Spec:
     checks_profile: Optional[str] = None             # trusted profile that supplies the verification commands and policy
     checks_digest: Optional[str] = None
     checks_output: Optional[str] = None              # where the runner writes evidence: outside the project
+    context_files: Tuple[str, ...] = ()              # context pack: files the controller shows the implementer up front
+    context_max_bytes: int = 48000
+    context_max_file_bytes: int = 16000
+    claude_stream: bool = False                      # ask Claude Code for stream-json so the trace summary has per-turn data
+    review_require_globs: Tuple[str, ...] = ()       # review mode "risk": any match makes the review mandatory
+    review_min_changed_lines: Optional[int] = None
+    review_test_globs: Tuple[str, ...] = ()
 
 
 def _obj(value, where, allowed, required=()):
@@ -85,7 +92,7 @@ def _plain(obj, key=None):
 def load_spec(raw):
     raw = _plain(raw)
     top = _obj(raw, "spec", ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps", "verify",
-                             "budget", "hostTimeoutSeconds", "gates", "logRoot", "hosts", "checks"),
+                             "budget", "hostTimeoutSeconds", "gates", "logRoot", "hosts", "checks", "context", "claudeStream"),
                ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps"))
     if top["schemaVersion"] != SPEC_VERSION:
         raise InputError("schemaVersion must be '%s'" % SPEC_VERSION)
@@ -118,13 +125,39 @@ def load_spec(raw):
     extra_tools = impl.get("extraTools", [])
     if not isinstance(extra_tools, list) or any(t not in ("shell",) for t in extra_tools):
         raise InputError("steps.implement.extraTools may only contain 'shell'")
-    review = _obj(steps.get("review", {}), "steps.review", ("mode", "skipGlobs"))
+    review = _obj(steps.get("review", {}), "steps.review", ("mode", "skipGlobs", "requireGlobs", "minChangedLines", "testGlobs"))
     mode = review.get("mode", "conditional")
-    if mode not in ("conditional", "always", "never"):
-        raise InputError("steps.review.mode must be conditional, always, or never")
+    if mode not in ("conditional", "always", "never", "risk"):
+        raise InputError("steps.review.mode must be conditional, always, never, or risk")
+    require = review.get("requireGlobs", [])
+    tests = review.get("testGlobs", [])
+    min_lines = review.get("minChangedLines")
+    for label, value in (("requireGlobs", require), ("testGlobs", tests)):
+        if not isinstance(value, list) or not all(isinstance(p, str) and p for p in value):
+            raise InputError("steps.review.%s must be a list of globs" % label)
+    if min_lines is not None and (type(min_lines) is not int or min_lines < 1):
+        raise InputError("steps.review.minChangedLines must be an integer >= 1")
+    if mode == "risk" and not (require or tests or min_lines):
+        raise InputError("steps.review.mode risk needs at least one trigger (requireGlobs, testGlobs or minChangedLines); otherwise use always")
+    if mode != "risk" and (require or tests or min_lines):
+        raise InputError("requireGlobs, testGlobs and minChangedLines only apply to steps.review.mode risk")
     skip = review.get("skipGlobs", [])
     if not isinstance(skip, list) or not all(isinstance(p, str) for p in skip):
         raise InputError("steps.review.skipGlobs must be a list of globs")
+    ctx = _obj(top.get("context", {}), "context", ("files", "maxBytes", "maxFileBytes"))
+    ctx_files = ctx.get("files", [])
+    if not isinstance(ctx_files, list) or not all(isinstance(p, str) for p in ctx_files) or len(ctx_files) > 40:
+        raise InputError("context.files must be a list of at most 40 relative paths")
+    for pattern in ctx_files:
+        parts = pattern.replace(chr(92), "/").split("/")
+        if pattern.startswith(("/", chr(92))) or ":" in pattern or ".." in parts or not pattern:
+            raise InputError("context.files entry %r must be a relative path inside the project" % pattern)
+    ctx_max, ctx_file_max = ctx.get("maxBytes", 48000), ctx.get("maxFileBytes", 16000)
+    if any(type(v) is not int or not 1000 <= v <= 400000 for v in (ctx_max, ctx_file_max)):
+        raise InputError("context.maxBytes and context.maxFileBytes must be integers between 1000 and 400000")
+    stream = top.get("claudeStream", False)
+    if type(stream) is not bool:
+        raise InputError("claudeStream must be a boolean")
     checks = top.get("checks")
     verify = _obj(top.get("verify", {}), "verify", ("bundle", "evidenceRoot", "policy", "requiredPolicyDigest"), () if checks else ("bundle",))
     bundle = _text(verify["bundle"], "verify.bundle", 1000) if "bundle" in verify else None
@@ -181,4 +214,5 @@ def load_spec(raw):
     return Spec(top["taskId"], top["runId"], top["projectId"], os.path.abspath(root), commit["sha"], check, top["host"], plan_enabled,
                 plan_prompt, _text(impl["prompt"], "steps.implement.prompt"), tuple(scope), tuple(extra_tools), mode, tuple(skip), bundle,
                 verify.get("evidenceRoot"), policy, pinned, parse_budget(top.get("budget")), float(timeout), tuple(gates), log_root, digest,
-                tuple(sorted(hosts.items())), checks_profile, checks_digest, checks_output)
+                tuple(sorted(hosts.items())), checks_profile, checks_digest, checks_output, tuple(ctx_files), ctx_max, ctx_file_max, stream,
+                tuple(require), min_lines, tuple(tests))

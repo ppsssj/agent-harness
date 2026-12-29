@@ -14,7 +14,7 @@ import time
 
 import sys
 
-from .. import evidence, jsonutil, profile as prof, roles, runner
+from .. import contextpack, evidence, jsonutil, profile as prof, roles, runner, trace
 from ..hosts import base as hb
 from ..hosts import contract as hc
 from ..jsonutil import InputError
@@ -396,7 +396,8 @@ class _Run:
                 return None
             if not self.gate("host_run", adapter.name, {"maxCalls": self.spec.budget.max_agent_calls, "maxUses": self.spec.budget.max_agent_calls}):
                 return None
-        reasons, timeout = bud.check_before_call(self.spec.budget, s["calls"], s["wallMs"] + s["wallUnknownMs"], s["hostCalls"], self.spec.host_timeout)
+        reasons, timeout = bud.check_before_call(self.spec.budget, s["calls"], s["wallMs"] + s["wallUnknownMs"], s["hostCalls"], self.spec.host_timeout,
+                                                 step=step, prompt_bytes=len(prompt.encode("utf-8")))
         if reasons:
             usage = bud.usage_from_calls(s["hostCalls"], self.spec.budget)
             self.append("budget_blocked", {"reasons": reasons, "calls": s["calls"], "tokensKnown": usage["tokensKnown"], "tokenParts": usage["tokenParts"]})
@@ -429,7 +430,11 @@ class _Run:
         duration = int((time.monotonic() - started) * 1000)
         slim = {k: result.get(k) for k in ("executionStatus", "exitCode", "failureReasons", "policyViolations", "changedPaths", "telemetry",
                                            "telemetryStatus", "resultPath", "timedOut", "cancelled", "unsupported")}
-        slim.update(role=role, step=step, callIndex=call_index, durationMs=duration)
+        slim.update(role=role, step=step, callIndex=call_index, durationMs=duration, promptBytes=len(prompt.encode("utf-8")), host=adapter.name)
+        stdout_path = result.get("stdoutPath")
+        if adapter.name == "claude-code" and stdout_path and os.path.isfile(stdout_path) and os.path.getsize(stdout_path) <= trace.MAX_BYTES:
+            with open(stdout_path, "rb") as handle:
+                slim["trace"] = trace.summarize_claude_stream(handle.read())
         self.append("host_call", slim)
         self.append("step_finished", {"step": step, "role": role, "status": result["executionStatus"], "durationMs": duration, "durationKnown": True})
         if self.cancel_event.is_set() or os.path.exists(flag):
@@ -500,6 +505,15 @@ class _Run:
         if plan:
             prompt += "\n\nPLAN (from the planner, for guidance only):\n" + plan["text"]
         reasons = self.last_retry_reasons()
+        pack_files = list(self.spec.context_files)
+        if pack_files and reasons:  # on a retry the files the previous attempt changed are part of what the model needs to see
+            last = next((e["data"] for e in reversed(self.events) if e["type"] == "host_call" and e["data"].get("role") == "implementer"), None)
+            pack_files += [p for p in (last or {}).get("changedPaths") or [] if p not in pack_files and hb.path_allowed(p, self.spec.write_scope)]
+        if pack_files:
+            text, manifest = contextpack.build_pack(self.spec.project_root, pack_files, self.spec.context_max_bytes, self.spec.context_max_file_bytes)
+            self.append("context_pack", {"step": "implement", "bytes": manifest["bytes"], "sha256": manifest["sha256"], "omitted": manifest["omitted"],
+                                         "files": [{k: e[k] for k in ("path", "included", "bytes", "sha256", "truncated", "skipped")} for e in manifest["files"]]})
+            prompt += "\n\n" + text
         if reasons:  # feedback is made of verifier/review codes and tool facts, never of the previous model's own claims
             prompt += "\n\nThe previous attempt was rejected. Codes: " + ", ".join(str(r) for r in reasons)[:500]
             prompt += self.retry_feedback_text()
@@ -690,6 +704,8 @@ class _Run:
             skip, required = "NO_CHANGES", False
         elif spec.review_mode == "conditional" and all(any(fnmatch_path(p, g) for g in spec.review_skip_globs) for p in changed):
             skip, required = "ONLY_SKIPPABLE_PATHS", False
+        elif spec.review_mode == "risk" and not self.review_triggers(changed, s):
+            skip, required = "NO_RISK_TRIGGER", False
         else:
             required = True
         precheck = None
@@ -702,7 +718,7 @@ class _Run:
         if skip is not None:
             self.append("review", {"skipped": True, "reason": skip, "verdict": None, "required": required})
             return self.to(st.VERIFYING)
-        diff = git_diff_text(spec.project_root, changed) if spec.commit_check == "git" else None
+        diff, _ = contextpack.review_pack(spec.project_root, changed, spec.context_max_bytes, spec.context_max_file_bytes) if spec.commit_check == "git" else (None, None)
         prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"),
                                              diff_text=diff)
         result = self.host_call("review", "reviewer", prompt)
@@ -723,6 +739,29 @@ class _Run:
             return self._fail(["RETRY_BUDGET_EXHAUSTED", "REVIEW_BLOCKING_FINDINGS"])
         self.append("retry", {"step": "implement", "reasons": ["REVIEW_BLOCKING_FINDINGS"]})
         self.to(st.IMPLEMENTING, ["REVIEW_BLOCKING_FINDINGS"])
+
+    def review_triggers(self, changed, s):
+        """Reasons a risk-mode review is mandatory (empty list: it may be skipped). Every trigger is decided by code from facts, not by a model."""
+        spec, found = self.spec, []
+        for glob in spec.review_require_globs:
+            if any(fnmatch_path(p, glob) for p in changed):
+                found.append("SENSITIVE_PATH:" + glob)
+        if any(fnmatch_path(p, g) for p in changed for g in spec.review_test_globs):
+            found.append("TEST_FILES_CHANGED")
+        if spec.review_min_changed_lines is not None:
+            lines = contextpack.changed_line_count(spec.project_root, changed) if spec.commit_check == "git" else None
+            if lines is None or lines >= spec.review_min_changed_lines:  # unknown size is treated as large, never as small
+                found.append("LARGE_OR_UNMEASURABLE_CHANGE")
+        if s["retries"] > 0:
+            found.append("CHANGED_AFTER_A_RETRY")
+        if any(e["type"] == "fixers_finished" and e["data"].get("changed") for e in self.events):
+            found.append("FIXER_CHANGED_CODE")
+        checks = next((e["data"] for e in reversed(self.events) if e["type"] == "checks_finished"), None)
+        if checks and any(c["status"] == "NOT_RUN" for c in checks["commands"]):
+            found.append("REQUIRED_CHECK_NOT_RUN")
+        if found:
+            self.append("review_triggers", {"triggers": found})
+        return found
 
     def last_host_result_text(self, result):
         path = result.get("resultPath")

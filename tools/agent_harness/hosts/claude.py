@@ -52,7 +52,8 @@ class ClaudeCodeAdapter(HostAdapter):
     def build_argv(self, request, workdir):
         policy = request.policy
         # `--tools` is variadic: keep it (and its possibly empty value) away from the end of argv.
-        tail = ["-p", "--output-format", "json", "--tools", claude_tools(policy.allow_tools), "--no-session-persistence",
+        output = ["stream-json", "--verbose"] if getattr(self, "stream", False) else ["json"]  # same result event; stream adds per-turn data for trace.py
+        tail = ["-p", "--output-format", *output, "--tools", claude_tools(policy.allow_tools), "--no-session-persistence",
                 "--setting-sources", "user", "--strict-mcp-config", "--disable-slash-commands", "--permission-prompts", "none"]
         if policy.allow_tools:
             tail += ["--allowedTools", claude_tools(policy.allow_tools)]
