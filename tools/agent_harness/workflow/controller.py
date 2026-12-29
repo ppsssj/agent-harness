@@ -12,7 +12,9 @@ import subprocess
 import threading
 import time
 
-from .. import evidence, jsonutil, roles
+import sys
+
+from .. import evidence, jsonutil, profile as prof, roles, runner
 from ..hosts import contract as hc
 from ..jsonutil import InputError
 from . import budget as bud
@@ -33,6 +35,21 @@ def default_git_head(root):
         return None
     out = done.stdout.strip()
     return out if done.returncode == 0 and re.match(r"^[0-9a-f]{40,64}$", out) else None
+
+
+def git_diff_text(root, paths, limit=24000):
+    """Unified diff of the working tree against HEAD for the given paths, computed here (no shell); None if unavailable."""
+    if not paths:
+        return None
+    try:
+        done = subprocess.run(["git", "-C", root, "diff", "--no-color", "HEAD", "--"] + list(paths), capture_output=True, text=True, timeout=60,
+                              shell=False, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0 or not done.stdout.strip():
+        return None
+    text = done.stdout
+    return text if len(text) <= limit else text[:limit] + chr(10) + "[diff truncated by the controller]"
 
 
 def sha256_file(path):
@@ -71,7 +88,7 @@ class Controller:
                 return self._refusal(spec.run_id, "POLICY_DIGEST_MISMATCH")
             ledger.create(spec.task_id, {
                 "projectId": spec.project_id, "commit": {"sha": spec.commit_sha, "check": spec.commit_check}, "host": spec.host,
-                "policyDigest": pinned, "specDigest": spec.digest, "budget": spec.budget.to_dict(), "controllerVersion": CONTROLLER_VERSION})
+                "policyDigest": pinned, "specDigest": spec.digest, "profileDigest": spec.checks_digest, "budget": spec.budget.to_dict(), "controllerVersion": CONTROLLER_VERSION})
             return self._drive(ledger, spec, lock, cancel_event)
         finally:
             lock.release()
@@ -184,7 +201,24 @@ class Controller:
             return self._refusal(spec.run_id, "LEDGER_CORRUPT", detail=str(exc))
         return ctx.outcome()
 
+    def _load_profile(self, spec):
+        """The trusted profile that supplies commands and policy. Refused unless approved and equal to the owner's digest."""
+        try:
+            with open(spec.checks_profile, "rb") as handle:
+                profile = prof.validate_profile(jsonutil.loads(handle.read(4 * 1024 * 1024)))
+        except OSError as exc:
+            raise InputError("cannot read the project profile: %s" % exc.__class__.__name__)
+        if prof.profile_digest(profile) != spec.checks_digest:
+            raise InputError("the project profile does not match the digest the owner supplied (PROFILE_DIGEST_MISMATCH)")
+        if profile.get("status") != "APPROVED":
+            raise InputError("the project profile is not APPROVED (PROFILE_NOT_APPROVED)")
+        if not runner.validate_commands(profile.get("commands")):
+            raise InputError("the project profile declares no verification commands")
+        return profile
+
     def _load_policy(self, spec):
+        if spec.checks_profile:
+            return prof.effective_policy(self._load_profile(spec))
         path = spec.policy_path
         obj = None
         if path:
@@ -430,6 +464,9 @@ class _Run:
         if result is None:
             return
         if result["executionStatus"] == hc.SUCCEEDED:
+            text = self.last_host_result_text(result)
+            if text:  # context for the implementer only; it is never evidence and never decides a state
+                self.append("plan_recorded", {"text": text[:4000]})
             return self.to(st.IMPLEMENTING)
         self.retry_or_end("plan", result, None, st.PLANNING)
 
@@ -437,6 +474,9 @@ class _Run:
         if not self.gates_before("implement"):
             return
         prompt = self.spec.implement_prompt
+        plan = self.state()["plan"]
+        if plan:
+            prompt += "\n\nPLAN (from the planner, for guidance only):\n" + plan["text"]
         reasons = self.last_retry_reasons()
         if reasons:  # feedback is made of verifier/review codes, never of the previous model's own claims
             prompt += "\n\nThe previous attempt was rejected. Codes: " + ", ".join(str(r) for r in reasons)[:500]
@@ -467,12 +507,19 @@ class _Run:
             full = os.path.join(spec.project_root, *rel.split("/"))
             if not os.path.isfile(full) or sha256_file(full) != expected:
                 return None, ["ARTIFACT_CHANGED_SINCE_IMPLEMENTATION"]
-        bundle_path = spec.bundle if os.path.isabs(spec.bundle) else os.path.join(spec.project_root, spec.bundle)
+        if spec.checks_profile:
+            if not s["checks"] or not s["checks"].get("bundle"):
+                return None, ["CHECKS_NOT_RUN"]
+            bundle_path = s["checks"]["bundle"]
+        else:
+            bundle_path = spec.bundle if os.path.isabs(spec.bundle) else os.path.join(spec.project_root, spec.bundle)
         root = spec.evidence_root or os.path.dirname(os.path.abspath(bundle_path))
         root = root if os.path.isabs(root) else os.path.join(spec.project_root, root)
         try:
             with open(bundle_path, "rb") as handle:
                 raw = handle.read(4 * 1024 * 1024)
+            if spec.checks_profile and hashlib.sha256(raw).hexdigest() != s["checks"]["bundleSha256"]:
+                return None, ["EVIDENCE_CHANGED_SINCE_CHECKS_RAN"]
             bundle = jsonutil.loads(raw)
             evidence.validate_bundle(bundle)
             result = evidence.verify(bundle, root, policy, expect_run_id=spec.run_id, expect_commit=spec.commit_sha)
@@ -482,7 +529,7 @@ class _Run:
             result = evidence.input_invalid_result(str(exc)[:300])
             fingerprint = None
         previous = s["verifications"][-1] if s["verifications"] else None
-        if previous and fingerprint and previous.get("fingerprint") and previous["fingerprint"] != fingerprint and s["lastImplementFinishSeq"] < previous["seq"]:
+        if previous and fingerprint and previous.get("fingerprint") and previous["fingerprint"] != fingerprint and s["lastImplementFinishSeq"] < previous["seq"] and s["lastChecksSeq"] < previous["seq"]:
             self.append("verification", {"phase": phase, "status": "NOT_RUN", "exitCode": None, "fingerprint": fingerprint, "failureReasons": ["EVIDENCE_CHANGED_SINCE_LAST_CHECK"]})
             return None, ["EVIDENCE_CHANGED_SINCE_LAST_CHECK"]
         self.append("verification", {"phase": phase, "status": result["status"], "exitCode": result["exitCode"], "runId": result.get("runId"),
@@ -490,8 +537,71 @@ class _Run:
                                      "failureReasons": result["failureReasons"]})
         return result, []
 
+    def run_checks(self):
+        """Run the profile's verification commands (ordinary programs, no model). True when evidence is ready; False when the run paused or ended."""
+        spec = self.spec
+        try:
+            profile = self.c._load_profile(spec)
+        except InputError as exc:
+            self._block(["PROFILE_UNUSABLE_OR_CHANGED"], resume=st.REVIEWING)
+            return False
+        commands = runner.validate_commands(profile.get("commands"))
+        approved = []
+        for cmd in commands:
+            if cmd["heavy"] and (not cmd.get("platforms") or any(sys.platform.startswith(p) for p in cmd["platforms"])):
+                if not self.gate("heavy_host_test", cmd["id"], {"maxUses": 1}):
+                    return False
+                approved.append(cmd["id"])
+        s = self.state()
+        remaining = spec.budget.max_wall_seconds - (s["wallMs"] + s["wallUnknownMs"]) / 1000.0
+        if remaining <= 0:
+            self._block(["WALL_BUDGET_EXHAUSTED"], resume=st.REVIEWING)
+            return False
+        attempt = sum(1 for e in self.events if e["type"] == "checks_started") + 1
+        out_dir = os.path.join(spec.checks_output, spec.run_id, "attempt-%d" % attempt)
+        allowance = min(sum(c["timeoutSeconds"] for c in commands), remaining)
+        self.append("checks_started", {"attempt": attempt, "outDir": out_dir})
+        self.append("step_started", {"step": "checks", "role": "runner", "timeoutSeconds": allowance})
+        done = threading.Event()
+        flag = os.path.join(self.c.state_root, spec.run_id + ".cancel")
+
+        def watch():
+            while not done.wait(0.3):
+                if os.path.exists(flag):
+                    self.cancel_event.set()
+
+        threading.Thread(target=watch, daemon=True).start()
+        started = time.monotonic()
+        error = None
+        try:
+            result = runner.run_checks(commands, spec.project_root, spec.run_id, spec.task_id, spec.project_id, spec.commit_sha, out_dir,
+                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining)
+        except runner.Cancelled:
+            result, error = None, "CANCELLED"
+        except runner.RunnerError as exc:
+            result, error = None, exc.code
+        finally:
+            done.set()
+        duration = int((time.monotonic() - started) * 1000)
+        self.append("step_finished", {"step": "checks", "role": "runner", "status": "OK" if result else error, "durationMs": duration, "durationKnown": True})
+        if error == "CANCELLED":
+            self.append("cancel_requested", {"by": "flag"})
+            self._fail(["CANCELLED_BY_USER"])
+            return False
+        if error:
+            self.append("checks_finished", {"attempt": attempt, "error": error, "bundle": None, "bundleSha256": None, "commands": [], "allPass": False})
+            self._block([error], resume=st.REVIEWING)
+            return False
+        self.append("checks_finished", {"attempt": attempt, "bundle": result["bundle"], "bundleSha256": result["bundleSha256"], "allPass": result["allPass"],
+                                        "commands": [{"id": c["id"], "status": c["status"], "exitCode": c["exitCode"], "reasons": c["reasons"]} for c in result["commands"]]})
+        return True
+
     def h_reviewing(self):
         spec, s = self.spec, self.state()
+        if spec.checks_profile and s["lastChecksSeq"] < s["lastImplementFinishSeq"]:
+            if not self.run_checks():
+                return
+            s = self.state()
         changed = sorted((s["artifacts"] or {}).get("hashes", {}))
         skip = None
         if spec.review_mode == "never":
@@ -512,7 +622,9 @@ class _Run:
         if skip is not None:
             self.append("review", {"skipped": True, "reason": skip, "verdict": None, "required": required})
             return self.to(st.VERIFYING)
-        prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"))
+        diff = git_diff_text(spec.project_root, changed) if spec.commit_check == "git" else None
+        prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"),
+                                             diff_text=diff)
         result = self.host_call("review", "reviewer", prompt)
         if result is None:
             return

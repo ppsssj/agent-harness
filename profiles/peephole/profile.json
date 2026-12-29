@@ -5,15 +5,16 @@
   "status": "DRAFT",
   "description": "DRAFT profile for the Peephole project, written from observed evidence (P2B/P2C) and not yet reviewed by the project owner. Paths and commands marked in notes are observations, not confirmed product facts.",
   "commands": {
-    "notes": "Informational. agent-harness does not run these in AH-05; they document which command produces which evidence kind. Observed in P2B scripts (p2b-linux-tests.sh, p2b-real.sh).",
+    "notes": "Executed by the independent verification runner (tools/agent_harness/runner.py), never by an agent. Observed in P2B scripts (p2b-linux-tests.sh, p2b-real.sh); argv and platforms are provisional until the project owner approves this profile. The real gVisor tests need Linux (WSL) and host state changes: they are heavy, need a recorded approval, and are reported NOT_RUN on other platforms.",
+    "allowedExecutables": ["npm", "node"],
     "verify": [
-      {"id": "format", "argv": ["npm", "run", "-s", "format:check"], "produces": "check", "heavy": false},
-      {"id": "lint", "argv": ["npm", "run", "-s", "lint"], "produces": "check", "heavy": false},
-      {"id": "typecheck", "argv": ["npm", "run", "-s", "typecheck"], "produces": "check", "heavy": false},
-      {"id": "unit-tests", "argv": ["npm", "test"], "produces": "test-results", "heavy": false},
-      {"id": "real-gvisor-sandbox", "argv": ["vitest", "run", "tests/realGvisorSandbox.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 70},
-      {"id": "real-gvisor-adversarial", "argv": ["vitest", "run", "tests/realGvisorMaliciousScript.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 13},
-      {"id": "real-backend-runtime", "argv": ["vitest", "run", "tests/realBackendRuntime.test.ts"], "produces": "test-results", "heavy": true, "timeoutSeconds": 19}
+      {"id": "format", "argv": ["npm", "run", "-s", "format:check"], "produces": "check", "parser": "exit-code", "timeoutSeconds": 300},
+      {"id": "lint", "argv": ["npm", "run", "-s", "lint"], "produces": "check", "parser": "exit-code", "timeoutSeconds": 600},
+      {"id": "typecheck", "argv": ["npm", "run", "-s", "typecheck"], "produces": "check", "parser": "exit-code", "timeoutSeconds": 600},
+      {"id": "unit-tests", "argv": ["npm", "test"], "produces": "test-results", "parser": "vitest", "timeoutSeconds": 1800},
+      {"id": "real-gvisor-sandbox", "argv": ["node", "node_modules/vitest/vitest.mjs", "run", "tests/realGvisorSandbox.test.ts"], "produces": "test-results", "parser": "vitest", "heavy": true, "platforms": ["linux"], "timeoutSeconds": 70},
+      {"id": "real-gvisor-adversarial", "argv": ["node", "node_modules/vitest/vitest.mjs", "run", "tests/realGvisorMaliciousScript.test.ts"], "produces": "test-results", "parser": "vitest", "heavy": true, "platforms": ["linux"], "timeoutSeconds": 30},
+      {"id": "real-backend-runtime", "argv": ["node", "node_modules/vitest/vitest.mjs", "run", "tests/realBackendRuntime.test.ts"], "produces": "test-results", "parser": "vitest", "heavy": true, "platforms": ["linux"], "timeoutSeconds": 40}
     ]
   },
   "evidence": {

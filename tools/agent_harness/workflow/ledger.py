@@ -283,7 +283,7 @@ def derive(events):
     s = {"state": states.PENDING, "resumeState": None, "taskId": None, "created": None, "calls": 0, "retries": 0,
          "unfinished": None, "approvals": {}, "pendingApproval": None, "artifacts": None, "verifications": [],
          "lastImplementFinishSeq": 0, "wallMs": 0, "wallUnknownMs": 0, "hostCalls": [], "review": None, "completed": None,
-         "cancelRequested": False, "lastSeq": 0, "blockedReasons": None, "reasons": [], "startedByRole": {}, "workState": states.PENDING}
+         "cancelRequested": False, "lastSeq": 0, "blockedReasons": None, "reasons": [], "startedByRole": {}, "workState": states.PENDING, "checks": None, "lastChecksSeq": 0, "plan": None}
     for ev in events:
         t, d = ev["type"], ev["data"]
         s["lastSeq"] = ev["seq"]
@@ -332,6 +332,10 @@ def derive(events):
             s["verifications"].append(dict(d, seq=ev["seq"]))
         elif t == "review":
             s["review"] = d
+        elif t == "checks_finished":
+            s["checks"], s["lastChecksSeq"] = d, ev["seq"]
+        elif t == "plan_recorded":
+            s["plan"] = d
         elif t == "cancel_requested":
             s["cancelRequested"] = True
         elif t == "completed":

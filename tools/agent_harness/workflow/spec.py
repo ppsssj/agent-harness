@@ -39,7 +39,7 @@ class Spec:
     extra_tools: Tuple[str, ...]
     review_mode: str
     review_skip_globs: Tuple[str, ...]
-    bundle: str
+    bundle: Optional[str]
     evidence_root: Optional[str]
     policy_path: Optional[str]
     required_policy_digest: Optional[str]
@@ -48,6 +48,10 @@ class Spec:
     gates: Tuple[Tuple[str, str, str], ...]
     log_root: Optional[str]
     digest: str = field(default="")
+    hosts: Tuple[Tuple[str, str], ...] = ()          # role -> host overrides
+    checks_profile: Optional[str] = None             # trusted profile that supplies the verification commands and policy
+    checks_digest: Optional[str] = None
+    checks_output: Optional[str] = None              # where the runner writes evidence: outside the project
 
 
 def _obj(value, where, allowed, required=()):
@@ -81,8 +85,8 @@ def _plain(obj, key=None):
 def load_spec(raw):
     raw = _plain(raw)
     top = _obj(raw, "spec", ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps", "verify",
-                             "budget", "hostTimeoutSeconds", "gates", "logRoot"),
-               ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps", "verify"))
+                             "budget", "hostTimeoutSeconds", "gates", "logRoot", "hosts", "checks"),
+               ("schemaVersion", "taskId", "runId", "projectId", "projectRoot", "commit", "host", "steps"))
     if top["schemaVersion"] != SPEC_VERSION:
         raise InputError("schemaVersion must be '%s'" % SPEC_VERSION)
     for key in ("taskId", "runId", "projectId"):
@@ -121,8 +125,33 @@ def load_spec(raw):
     skip = review.get("skipGlobs", [])
     if not isinstance(skip, list) or not all(isinstance(p, str) for p in skip):
         raise InputError("steps.review.skipGlobs must be a list of globs")
-    verify = _obj(top["verify"], "verify", ("bundle", "evidenceRoot", "policy", "requiredPolicyDigest"), ("bundle",))
-    bundle = _text(verify["bundle"], "verify.bundle", 1000)
+    checks = top.get("checks")
+    verify = _obj(top.get("verify", {}), "verify", ("bundle", "evidenceRoot", "policy", "requiredPolicyDigest"), () if checks else ("bundle",))
+    bundle = _text(verify["bundle"], "verify.bundle", 1000) if "bundle" in verify else None
+    if checks is None and bundle is None:
+        raise InputError("verify.bundle is required when no checks section is given")
+    hosts = top.get("hosts", {})
+    if not isinstance(hosts, dict) or any(r not in ("planner", "implementer", "reviewer", "reporter") or h not in HOSTS for r, h in hosts.items()):
+        raise InputError("hosts must map planner/implementer/reviewer/reporter to claude, codex, or fake")
+    checks_profile = checks_digest = checks_output = None
+    if checks is not None:
+        c = _obj(checks, "checks", ("profile", "profileDigest", "outputRoot"), ("profile", "profileDigest", "outputRoot"))
+        for key in ("profile", "outputRoot"):
+            if not isinstance(c[key], str) or not os.path.isabs(c[key]):
+                raise InputError("checks.%s must be an absolute path" % key)
+        if not isinstance(c["profileDigest"], str) or not DIGEST_RE.match(c["profileDigest"]):
+            raise InputError("checks.profileDigest must be a SHA-256 hex digest supplied by the project owner")
+        root_abs = os.path.abspath(root)
+
+        def within(path, parent):
+            try:
+                return os.path.commonpath([os.path.abspath(path), parent]) == parent
+            except ValueError:
+                return False
+        for key in ("profile", "outputRoot"):
+            if within(c[key], root_abs) or within(root_abs, os.path.abspath(c[key])):
+                raise InputError("checks.%s must lie outside the project: the implementing agent must not be able to write it" % key)
+        checks_profile, checks_digest, checks_output = c["profile"], c["profileDigest"], c["outputRoot"]
     policy = verify.get("policy")
     if policy is not None:
         _text(policy, "verify.policy", 1000)
@@ -151,4 +180,5 @@ def load_spec(raw):
     digest = hashlib.sha256(canonical(top)).hexdigest()
     return Spec(top["taskId"], top["runId"], top["projectId"], os.path.abspath(root), commit["sha"], check, top["host"], plan_enabled,
                 plan_prompt, _text(impl["prompt"], "steps.implement.prompt"), tuple(scope), tuple(extra_tools), mode, tuple(skip), bundle,
-                verify.get("evidenceRoot"), policy, pinned, parse_budget(top.get("budget")), float(timeout), tuple(gates), log_root, digest)
+                verify.get("evidenceRoot"), policy, pinned, parse_budget(top.get("budget")), float(timeout), tuple(gates), log_root, digest,
+                tuple(sorted(hosts.items())), checks_profile, checks_digest, checks_output)

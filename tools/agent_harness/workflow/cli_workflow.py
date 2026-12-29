@@ -28,17 +28,20 @@ def _dump(obj):
 
 
 def _controller(args, spec_obj):
-    host = spec_obj.get("host") if isinstance(spec_obj, dict) else None
-    if host == "fake":
-        script = _read_json(args.fake_script, "fake script") if args.fake_script else {}
-        factory = fakehost.make_factory(script)
-        allowed = True  # a fake that pretends to be real still needs approvals; no real process exists
-    else:
-        from ..hosts.claude import ClaudeCodeAdapter
-        from ..hosts.codex import CodexAdapter
-        cls = ClaudeCodeAdapter if host == "claude" else CodexAdapter
-        factory = lambda role, index, spec: cls()  # noqa: E731
-        allowed = bool(args.allow_real_hosts) and os.environ.get("AH_ALLOW_REAL_HOST_EXECUTION") == "1"
+    """Build the controller. Each role may use its own host: fake (scripted), claude, or codex."""
+    from ..hosts.claude import ClaudeCodeAdapter
+    from ..hosts.codex import CodexAdapter
+    hosts = {spec_obj.get("host")} | set((spec_obj.get("hosts") or {}).values()) if isinstance(spec_obj, dict) else set()
+    script = _read_json(args.fake_script, "fake script") if args.fake_script else {}
+    fake_factory = fakehost.make_factory(script)
+    real = {"claude": ClaudeCodeAdapter, "codex": CodexAdapter}
+
+    def factory(role, index, spec):
+        host = dict(spec.hosts).get(role, spec.host)
+        return fake_factory(role, index, spec) if host == "fake" else real[host]()
+
+    # a fake that pretends to be real still needs approvals; real CLIs additionally need both operator keys
+    allowed = hosts <= {"fake"} or (bool(args.allow_real_hosts) and os.environ.get("AH_ALLOW_REAL_HOST_EXECUTION") == "1")
     return ctl.Controller(args.state_root, factory, real_hosts_allowed=allowed)
 
 
@@ -72,7 +75,10 @@ def cmd_plan(args):
             "budget": spec.budget.to_dict(), "hostTimeoutSeconds": spec.host_timeout, "writeScope": list(spec.write_scope),
             "policyDigest": digest, "policyPinnedByOperator": spec.required_policy_digest is not None,
             "commit": {"expected": spec.commit_sha, "check": spec.commit_check, "gitHeadNow": head, "matches": None if head is None else head == spec.commit_sha},
-            "approvalsNeeded": ([{"action": "host_run", "target": spec.host}] if spec.host != "fake" else []) + [{"action": a, "target": t, "before": b} for a, t, b in spec.gates],
+            "hosts": {"default": spec.host, "perRole": dict(spec.hosts)},
+            "checks": None if not spec.checks_profile else {"profileDigest": spec.checks_digest, "evidenceRoot": spec.checks_output},
+            "approvalsNeeded": [{"action": "host_run", "target": {"claude": "claude-code", "codex": "codex-cli"}[h]} for h in sorted(({spec.host} | {x for _, x in spec.hosts}) - {"fake"})]
+            + [{"action": a, "target": t, "before": b} for a, t, b in spec.gates],
             "notes": ["Nothing was executed.", "COMPLETED requires a fresh VERIFIED verifier result for this run id and commit, produced by the controller."]}
     sys.stdout.write(_dump(plan) + "\n")
     return 0

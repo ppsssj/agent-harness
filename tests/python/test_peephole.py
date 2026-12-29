@@ -112,6 +112,14 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("PROFILE_DIGEST_MISMATCH", prof.check_workflow_spec(profile, self.spec(profile), expected_profile_digest="b" * 64))
         self.assertEqual(prof.check_workflow_spec(profile, self.spec(profile), expected_profile_digest=prof.profile_digest(profile)), [])
 
+    def test_check_spec_with_a_checks_section(self):
+        profile = self.approved()
+        ok = {"checks": {"profile": "/x", "profileDigest": prof.profile_digest(profile), "outputRoot": "/y"},
+              "steps": {"implement": {"prompt": "x", "writeScope": ["services/**"]}}}
+        self.assertEqual(prof.check_workflow_spec(profile, ok), [])
+        bad = dict(ok, checks=dict(ok["checks"], profileDigest="a" * 64))
+        self.assertEqual(prof.check_workflow_spec(profile, bad), ["SPEC_DOES_NOT_PIN_THE_PROFILE_DIGEST"])
+
     def test_policy_export_is_the_same_policy(self):
         import subprocess
         tmp = tempfile.mkdtemp(prefix="ahprof-")

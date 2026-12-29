@@ -9,7 +9,7 @@ import fnmatch
 import hashlib
 import re
 
-from . import evidence
+from . import evidence, runner
 from decimal import Decimal
 
 from .jsonutil import InputError, dec_str, is_number, to_decimal
@@ -85,6 +85,12 @@ def validate_profile(profile):
         for guarded in protected["globs"]:
             if patterns_may_overlap(pattern, guarded):
                 raise InputError("implementer write glob '%s' may overlap protected glob '%s'" % (pattern, guarded))
+    commands = runner.validate_commands(top.get("commands"))
+    if commands:
+        ids = {c["id"] for c in commands}
+        missing = [name for name in effective["requiredChecks"] if name not in ids]
+        if missing:
+            raise InputError("required checks have no command in commands.verify: %s" % missing)
     limits = top.get("resourceLimits")
     if limits is not None:
         _obj(limits, "resourceLimits", (), tuple(limits))
@@ -143,7 +149,11 @@ def check_workflow_spec(profile, spec_obj, expected_profile_digest=None):
         problems.append("PROFILE_NOT_APPROVED")
     _, digest = effective_policy(profile)
     verify = (spec_obj.get("verify") or {}) if isinstance(spec_obj, dict) else {}
-    if verify.get("requiredPolicyDigest") != digest:
+    checks = spec_obj.get("checks") if isinstance(spec_obj, dict) else None
+    if checks is not None:  # the controller takes commands and policy from the profile itself, pinned by this digest
+        if not isinstance(checks, dict) or checks.get("profileDigest") != profile_digest(profile):
+            problems.append("SPEC_DOES_NOT_PIN_THE_PROFILE_DIGEST")
+    elif verify.get("requiredPolicyDigest") != digest:
         problems.append("SPEC_DOES_NOT_PIN_THE_PROFILE_POLICY_DIGEST")
     implement = (((spec_obj.get("steps") or {}).get("implement")) or {}) if isinstance(spec_obj, dict) else {}
     allowed = profile["roles"]["implementer"]["write"]
