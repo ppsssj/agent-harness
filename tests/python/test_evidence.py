@@ -11,6 +11,9 @@ from agent_harness import evidence, jsonutil
 from agent_harness.jsonutil import InputError
 
 
+NO_TEST_EVIDENCE_POLICY = {"schemaVersion": "ah.policy.v1", "passRequiresEvidenceKinds": []}
+
+
 def read_bytes(path):
     with open(path, "rb") as handle:
         return handle.read()
@@ -73,7 +76,7 @@ class PositiveTests(Base):
         case.add("candidate", "measurements", "c.json", b.measurements_content([4, 4, 4], direction="higher_is_better"))
         case.bundle["claims"] = [{"type": "outcome", "status": "PASS"},
                                  {"type": "change", "baselineEvidenceId": "baseline", "candidateEvidenceId": "candidate", "claimedChangePercent": 33.33}]
-        result = self.verify(case)
+        result = self.verify(case, NO_TEST_EVIDENCE_POLICY)
         self.assertStatus(result, "VERIFIED")
         self.assertEqual(result["recomputed"]["changes"][0]["changePercent"], "33.33")
 
@@ -82,7 +85,7 @@ class PositiveTests(Base):
         case.add("m", "measurements", "m.json", b.dumps(b.measurements_content([0, 0, 0])).replace(b"0,\n    0,\n    0", b"0.1,\n    0.2,\n    0.3"), raw=True)
         case.bundle["claims"] = [{"type": "outcome", "status": "PASS"},
                                  {"type": "measurement_summary", "evidenceId": "m", "min": 0.1, "max": 0.3, "median": 0.2}]
-        self.assertStatus(self.verify(case), "VERIFIED")
+        self.assertStatus(self.verify(case, NO_TEST_EVIDENCE_POLICY), "VERIFIED")
 
     def test_fail_outcome_claim_is_conservative(self):
         case = self.good(passed=9, failed=1, outcome="FAIL")
@@ -206,6 +209,28 @@ class NegativeEvidenceTests(Base):
         result = self.verify(case, b.POLICY_STRICT, expect_run_id=b.RUN, expect_commit=b.COMMIT)
         self.assertStatus(result, "INSUFFICIENT_EVIDENCE", "REQUIRED_CLAIM_MISSING")
 
+    def test_pass_claim_without_any_evidence_is_insufficient(self):
+        # AH-02 review finding F1: a bare PASS claim must not be VERIFIED under the default policy
+        case = b.Case(self.root)
+        case.bundle["claims"] = [{"type": "outcome", "status": "PASS"}]
+        result = self.verify(case)
+        self.assertStatus(result, "INSUFFICIENT_EVIDENCE", "REQUIRED_EVIDENCE_KIND_MISSING")
+        self.assertEqual(result["exitCode"], 3)
+        self.assertStatus(self.verify(case, NO_TEST_EVIDENCE_POLICY), "VERIFIED")  # explicit opt-out only
+
+    def test_pass_claim_with_only_measurement_evidence_is_insufficient(self):
+        case = b.Case(self.root)
+        case.add("m", "measurements", "m.json", b.measurements_content([1, 2, 3]))
+        case.bundle["claims"] = [{"type": "outcome", "status": "PASS"}]
+        self.assertStatus(self.verify(case), "INSUFFICIENT_EVIDENCE", "REQUIRED_EVIDENCE_KIND_MISSING")
+
+    def test_pass_claim_with_unusable_test_evidence_is_not_verified(self):
+        case = self.good()
+        case.bundle["claims"] = [{"type": "outcome", "status": "PASS"}]
+        with open(os.path.join(self.root, "evidence", "tests.json"), "ab") as handle:
+            handle.write(b" ")
+        self.assertStatus(self.verify(case), "FAILED", "HASH_MISMATCH")
+
     def test_no_claims_is_never_verified(self):
         case = self.good()
         case.bundle["claims"] = []
@@ -297,7 +322,7 @@ class MalformedInputTests(Base):
                     jsonutil.loads(text)
 
     def test_policy_errors(self):
-        for policy in [{"schemaVersion": "ah.policy.v1", "bogus": 1}, {"schemaVersion": "x"}, {"schemaVersion": "ah.policy.v1", "minSamples": 0},
+        for policy in [{"schemaVersion": "ah.policy.v1", "passRequiresEvidenceKinds": ["nope"]}, {"schemaVersion": "ah.policy.v1", "bogus": 1}, {"schemaVersion": "x"}, {"schemaVersion": "ah.policy.v1", "minSamples": 0},
                        {"schemaVersion": "ah.policy.v1", "percentTolerance": "-1"}, {"schemaVersion": "ah.policy.v1", "requiredClaims": ["x"]}]:
             with self.subTest(policy):
                 with self.assertRaises(InputError):

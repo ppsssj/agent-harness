@@ -53,6 +53,7 @@ Change formula: `lower_is_better`: `(baseline - candidate) / baseline * 100`; `h
 | --- | --- | --- |
 | `requiredClaims` | `["outcome"]` | claim types that must be present, else `INSUFFICIENT_EVIDENCE` |
 | `requiredEvidenceKinds` | `[]` | evidence kinds that must be present |
+| `passRequiresEvidenceKinds` | `["test-results"]` | a `PASS` outcome claim needs usable current evidence of each kind, else `INSUFFICIENT_EVIDENCE` (added by the AH-03 follow-up for review finding F1; set `[]` to opt out explicitly) |
 | `minSamples` | `3` | minimum samples per measurement evidence |
 | `percentDecimals` | `2` | recomputed percent is rounded `ROUND_HALF_UP` to this many places |
 | `percentTolerance` | `"0.01"` | allowed absolute difference (percentage points) after rounding |

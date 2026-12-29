@@ -105,6 +105,19 @@ class CliExitCodeTests(unittest.TestCase):
         self.assertIn("agent-harness tools", out)
 
 
+class InternalErrorTests(unittest.TestCase):
+    def test_unexpected_exception_is_not_a_verdict_exit(self):
+        from agent_harness import cli
+        original = evidence.verify
+        evidence.verify = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            code = cli.main(["evidence", "verify", os.path.join(EXAMPLES, "verified", "bundle.json"), "--report", "json"])
+        finally:
+            evidence.verify = original
+        self.assertEqual(code, 70)
+        self.assertNotIn(code, (0, 1, 2, 3, 4))
+
+
 class ExampleGoldenTests(unittest.TestCase):
     """Committed examples must match the generator, and results must match committed goldens.
 

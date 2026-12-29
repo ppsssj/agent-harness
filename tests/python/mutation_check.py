@@ -19,6 +19,8 @@ MUTANTS = [
     ("stat claim never compared", "evidence.py", 'if abs(to_decimal(claim[key]) - stats[key]) > policy["valueTolerance"]:', "if False:"),
     ("baseline zero guard removed", "evidence.py", 'if b_stats["median"] <= 0:', "if False:"),
     ("duplicate content allowed", "evidence.py", 'if digest in seen_hashes and not policy["allowDuplicateContent"]:', "if False:"),
+    ("PASS without evidence allowed", "evidence.py", 'if kind not in usable:', "if False:"),
+    ("internal errors reuse a verdict exit", "cli.py", "return INTERNAL_ERROR_EXIT", "return 0"),
     ("test count compare removed", "evidence.py", "if claimed != actual:", "if False:"),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),
