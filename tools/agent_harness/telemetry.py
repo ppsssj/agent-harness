@@ -232,7 +232,7 @@ def _claude(events, truncated):
         usage = with_models[-1]["modelUsage"]
         info["scope"], info["accumulation"] = "whole_tree", "LAST_RESULT_RUNNING_TOTAL"
         tokens = {f: known(0) for f in names}
-        tokens["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")
+        tokens["reasoningTokens"] = known(0)  # modelUsage.<model>.thinkingTokens, observed in a real run (Claude Code 2.1.330)
         for model, entry in usage.items():
             if not isinstance(entry, dict):
                 raise InputError("modelUsage['%s'] must be an object" % model)
@@ -246,7 +246,14 @@ def _claude(events, truncated):
                 else:
                     per_model[field] = unknown("NOT_REPORTED_BY_SOURCE")
                     tokens[field] = unknown("NOT_REPORTED_BY_SOURCE")
-            per_model["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")
+            if "thinkingTokens" in entry:
+                thinking = _nonneg_int(entry["thinkingTokens"], "modelUsage[%s].thinkingTokens" % model)
+                per_model["reasoningTokens"] = known(thinking)
+                if tokens["reasoningTokens"]["status"] != "UNKNOWN":
+                    tokens["reasoningTokens"] = known(tokens["reasoningTokens"]["value"] + thinking)
+            else:
+                per_model["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")
+                tokens["reasoningTokens"] = unknown("NOT_REPORTED_SEPARATELY")
             info["models"].append(model)
             info["model_tokens"].append((model, per_model))
     else:
@@ -295,7 +302,8 @@ def _codex(events, truncated, usage_mode):
             warnings.append("STARTED_TURN_WITHOUT_COMPLETION")
         return _blank_tokens("SOURCE_INCOMPLETE"), info, warnings
     info["complete"] = True
-    keys = {"inputTokens": "input_tokens", "cachedInputTokens": "cached_input_tokens", "outputTokens": "output_tokens", "reasoningTokens": "reasoning_output_tokens"}
+    keys = {"inputTokens": "input_tokens", "cachedInputTokens": "cached_input_tokens", "outputTokens": "output_tokens", "reasoningTokens": "reasoning_output_tokens",
+            "cacheWriteTokens": "cache_write_input_tokens"}  # the last key was seen in a real run, not in the documented example
     usages = []
     for e in completed:
         usage = e.get("usage")
@@ -324,7 +332,9 @@ def _codex(events, truncated, usage_mode):
         else:
             raw[field] = unknown("NOT_REPORTED_BY_SOURCE")
     tokens = {"outputTokens": raw["outputTokens"], "reasoningTokens": raw["reasoningTokens"], "cachedInputTokens": raw["cachedInputTokens"],
-              "cacheWriteTokens": unknown("NOT_REPORTED_BY_SOURCE")}
+              "cacheWriteTokens": raw["cacheWriteTokens"]}
+    if raw["cacheWriteTokens"]["status"] == "MEASURED" and raw["cacheWriteTokens"]["value"] > 0:
+        warnings.append("CODEX_CACHE_WRITE_RELATION_TO_INPUT_UNKNOWN")
     # Codex input_tokens is inferred to include cached tokens; store uncached input.
     if raw["inputTokens"]["status"] == "UNKNOWN":
         tokens["inputTokens"] = raw["inputTokens"]

@@ -1,6 +1,6 @@
 # AH-03 Real-Output Compatibility Pilot Plan
 
-**Status: NOT EXECUTED. No Claude Code or Codex model call has been made in AH-03.** This plan requires explicit user approval of the exact commands below before anything runs. Approval of AH-03 as a whole is not approval of this pilot.
+**Status: EXECUTED once per host on 2026-12-29 after the user's instruction to run exactly this scope; results are in [AH_03_PILOT_RESULTS.md](AH_03_PILOT_RESULTS.md).** Text below is the plan as written before the run. Any further real call needs a new approval.
 
 ## Purpose
 

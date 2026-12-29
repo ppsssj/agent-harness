@@ -1,6 +1,6 @@
 # AH-03 Verification
 
-**Status:** results observed on 2026-12-29 on branch `feat/ah-03-host-adapters`. **No real Claude Code or Codex model call was made; the pilot in [AH_03_PILOT_PLAN.md](AH_03_PILOT_PLAN.md) has not run.** Design and behaviour: [AH_03_IMPLEMENTATION.md](AH_03_IMPLEMENTATION.md). Host facts: [AH_03_HOST_CAPABILITIES.md](AH_03_HOST_CAPABILITIES.md).
+**Status:** results observed on 2026-12-29 on branch `feat/ah-03-host-adapters`. **The only real model calls are the two approved PONG pilot runs; see [AH_03_PILOT_RESULTS.md](AH_03_PILOT_RESULTS.md).** Everything in the tables below was run offline. Design and behaviour: [AH_03_IMPLEMENTATION.md](AH_03_IMPLEMENTATION.md). Host facts: [AH_03_HOST_CAPABILITIES.md](AH_03_HOST_CAPABILITIES.md).
 
 ## Phase 1: state of PR #7 and #8, and the AH-02 review
 
@@ -55,7 +55,11 @@ Test doubles: `FakeAdapter` (no process) and `mock_host.py`, a small Python scri
 | Completion gate | PASS: a failing, insufficient, missing, other-run, wrong-schema, or forged verifier result keeps the task `NOT_COMPLETE` even with a `NO_BLOCKING_FINDINGS` review and successful host runs; review missing/blocking/invalid also blocks; `COMPLETE` only with a genuine `VERIFIED` result |
 | Reviewer independence | PASS: `build_reviewer_prompt` rejects implementer claims |
 
-## Real-output verification: what was and was not possible
+## Real-output verification
+
+Superseded in part by the pilot: the flags listed in the plan were accepted by both hosts, the real output normalizes, and the adapters classify it as success (one run each). Two real-output differences were found and handled (`cache_write_input_tokens` for Codex, `thinkingTokens` for Claude Code). The rows marked not verified below remain not verified except where the pilot results say otherwise.
+
+### Original assessment before the pilot
 
 | Question | Status |
 | --- | --- |

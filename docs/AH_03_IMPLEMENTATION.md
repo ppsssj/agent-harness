@@ -1,6 +1,6 @@
 # AH-03 Implementation: Host Adapters, Agent Roles, Evidence Verification Skill
 
-**Status:** implemented and tested offline; **no real Claude Code or Codex model call was made**. Builds on AH-02 (PR #8) and AH-01 (PR #7). Host facts: [AH_03_HOST_CAPABILITIES.md](AH_03_HOST_CAPABILITIES.md). Live-compatibility plan (not executed): [AH_03_PILOT_PLAN.md](AH_03_PILOT_PLAN.md). Results and limits: [AH_03_VERIFICATION.md](AH_03_VERIFICATION.md).
+**Status:** implemented and tested offline; the only real model calls were the two approved PONG pilot runs ([AH_03_PILOT_RESULTS.md](AH_03_PILOT_RESULTS.md)). Builds on AH-02 (PR #8) and AH-01 (PR #7). Host facts: [AH_03_HOST_CAPABILITIES.md](AH_03_HOST_CAPABILITIES.md). Live-compatibility plan (not executed): [AH_03_PILOT_PLAN.md](AH_03_PILOT_PLAN.md). Results and limits: [AH_03_VERIFICATION.md](AH_03_VERIFICATION.md).
 
 Python 3.11+ standard library only. No new agent framework, no orchestration runtime, no external SDK, no global setting or skill installation, no API key. Peephole, Cogic, existing skills, and the installer are unchanged.
 
