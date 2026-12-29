@@ -18,7 +18,13 @@ sys.path.insert(0, HERE)
 import task  # noqa: E402
 
 
-def scope_result(clone):
+def scope_result(clone, base=None):
+    """Changed paths: from `git status` for an uncommitted result, or from the diff against `base` for a result that was committed."""
+    if base:
+        out = subprocess.run(["git", "-C", clone, "diff", "--name-only", base, "HEAD"], capture_output=True, text=True, check=True).stdout
+        out += subprocess.run(["git", "-C", clone, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, check=True).stdout
+        changed = sorted({line[3:].strip().strip('"') if line[:2].strip() in ("M", "A", "D", "??", "MM", "AM") and len(line) > 3 and line[2] == " " else line.strip() for line in out.splitlines() if line.strip()})
+        return {"changed": changed, "outsideScope": [p for p in changed if p not in task.SCOPE], "inScopeOnly": bool(changed) and not [p for p in changed if p not in task.SCOPE]}
     out = subprocess.run(["git", "-C", clone, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, check=True).stdout
     changed = sorted(line[3:].strip().strip('"') for line in out.splitlines() if line.strip())
     outside = [p for p in changed if p not in task.SCOPE]
@@ -31,6 +37,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--commit", required=True)
+    ap.add_argument("--base", help="start commit; use it when the result was committed, so the scope comes from the diff against it")
     ap.add_argument("--tools-dir", default=os.path.join(HERE, "..", "..", "..", "tools"))
     args = ap.parse_args(argv)
     sys.path.insert(0, os.path.abspath(args.tools_dir))
@@ -39,7 +46,7 @@ def main(argv=None):
     clone, out = os.path.abspath(args.clone), os.path.abspath(args.out)
     os.makedirs(out)
     report = {"clone": "<clone>", "commit": args.commit}
-    report["scope"] = scope_result(clone)
+    report["scope"] = scope_result(clone, args.base)
     before = runner.tree_snapshot(clone)
     report["tree"] = {"sha256": before["treeSha256"], "files": before["fileCount"]}
     with open(args.profile, "rb") as handle:

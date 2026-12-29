@@ -88,9 +88,13 @@ class HostAdapter:
         """Return dict(status, reasons, structured, session_id, model)."""
         raise NotImplementedError
 
+    def monitor_for(self, request):
+        """Optional callable(stdout bytes) -> stop reason, polled while the child runs. Adapters override it; the default watches nothing."""
+        return None
+
     def execute(self, argv, request, env, stdout_path, stderr_path, cancel_event):
         return process.run_process(argv, request.project_root, env, request.prompt.encode("utf-8"), request.timeout_s,
-                                   stdout_path, stderr_path, request.policy.max_output_bytes, cancel_event)
+                                   stdout_path, stderr_path, request.policy.max_output_bytes, cancel_event, monitor=self.monitor_for(request))
 
     # ---- pipeline ----------------------------------------------------------
     def run(self, request, cancel_event=None):
@@ -180,6 +184,9 @@ class HostAdapter:
             finish(c.TIMED_OUT, "TIMEOUT")
         elif outcome.cancelled:
             finish(c.CANCELLED, "CANCELLED")
+        elif outcome.monitor_stop:  # a budget monitor stopped the call: no final usage exists, so it stays UNKNOWN rather than a guess
+            finish(c.FAILED, outcome.monitor_stop.split(":")[0])
+            result["warnings"].append("MONITOR_STOP:" + outcome.monitor_stop)
         else:
             verdict = self.classify(outcome, request)
             result["structuredResult"] = verdict.get("structured")

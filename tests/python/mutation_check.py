@@ -82,13 +82,13 @@ MUTANTS = [
     ("evidence may be written inside the project", "runner.py", "if inside(out, root) or inside(root, out):", "if False:"),
     ("fixer writes outside the scope allowed", "workflow/controller.py", "        if outside:  # detected after the fact, like any other write; the run stops", "        if False:"),
     ("fixers never run", "workflow/controller.py", "if fixers and not self.run_fixers(fixers):", "if False:"),
-    ("retry gets no check feedback", "workflow/controller.py", "prompt += self.retry_feedback_text()", "pass"),
+    ("retry gets no check feedback", "workflow/controller.py", "prompt += self.retry_feedback_text(failures)", "pass"),
     ("token parts not counted", "workflow/budget.py", 'parts_known[key] += field["value"]', "pass"),
     ("unsafe fixer file names accepted", "runner.py", "or not SAFE_FILE.match(rel)", "or False"),
     ("fixer without the file token accepted", "runner.py", "or argv.count(FILES_TOKEN) != 1", "or False"),
     ("context pack includes sensitive names", "contextpack.py", "if SENSITIVE.search(rel):", "if False:"),
     ("context pack skips redaction", "contextpack.py", "text, hidden = redact.redact_text(text)", "hidden = 0"),
-    ("context pack ignores its size limit", "contextpack.py", 'if used + len(block.encode("utf-8")) > max_bytes:', "if False:"),
+    ("context pack ignores its size limit", "contextpack.py", 'if used + len(block.encode("utf-8")) > max_bytes:'+chr(10)+" "*12+'entry["skipped"] = "PACK_SIZE_LIMIT"', "if False:"+chr(10)+" "*12+'entry["skipped"] = "PACK_SIZE_LIMIT"'),
     ("review pack drops new files", "contextpack.py", "new = [p for p in changed if p not in tracked]", "new = []"),
     ("trace counts one message once per block", "trace.py", "if mid is not None and mid in seen:", "if False:"),
     ("step token cap ignored", "workflow/budget.py", 'elif entry["tokensKnown"] >= caps[step]:', "elif False:"),
@@ -106,6 +106,27 @@ MUTANTS = [
     ("tree change after checks ignored", "workflow/controller.py", 'if now is None or now["treeSha256"] != s["checks"]["treeSha256"]:', "if False:"),
     ("snapshot not written into the bundle", "runner.py", "if snapshot is not None:  # ties the evidence", "if False:  # ties the evidence"),
     ("earlier attempt files dropped after a retry", "workflow/controller.py", "for rel in list(prior) + [p for p in", "for rel in [] + [p for p in"),
+    ("excerpt claimed complete despite unmapped spots", "contextpack.py", "complete = bool(files) and not unmapped and all(f[\"included\"] for f in files)", "complete = True"),
+    ("retry excerpts used without a printed location", "workflow/controller.py", "                if unlocated:", "                if False:"),
+    ("incomplete review input accepted", "workflow/controller.py", "            if incomplete:", "            if False:"),
+    ("diff truncation not reported", "contextpack.py", "diff_truncated = bool(diff) and diff.rstrip().endswith(DIFF_TRUNCATION_MARK)", "diff_truncated = False"),
+    ("sensitive file silently left out of the review", "contextpack.py", "missing = [{\"path\": p, \"reason\": \"UNSAFE_OR_SENSITIVE_PATH\"} for p in requested if p not in changed]", "missing = []"),
+    ("fail fast never skips", "runner.py", "if fail_fast and any(r[\"status\"] == \"FAIL\" for r in results):", "if False:"),
+    ("stream cap fires only above the cap", "hosts/stream_usage.py", "if total >= cap else None", "if total > cap else None"),
+    ("repeated stream events counted again", "hosts/stream_usage.py", "or mid in seen:", "or False:"),
+    ("process monitor never polled", "hosts/process.py", "if monitor is not None and time.monotonic() >= next_poll:", "if False:"),
+    ("monitor stop not reported as a failure", "hosts/base.py", "elif outcome.monitor_stop:", "elif False:"),
+    ("a capped call may be retried", "workflow/budget.py", "NON_RETRIABLE = (\"STREAM_INPUT_TOKEN_CAP\", ", "NON_RETRIABLE = ("),
+    ("stream cap below the minimum", "workflow/budget.py", "return max(1000, budget.max_tokens - usage[\"tokensKnown\"])", "return budget.max_tokens - usage[\"tokensKnown\"]"),
+    ("retry estimate presented as enforceable", "workflow/budget.py", "\"enforceable\": False", "\"enforceable\": True"),
+    ("high assurance without an always review", "workflow/routing.py", "if review_mode != \"always\":", "if False:"),
+    ("sensitive change not high assurance", "workflow/routing.py", "    if sensitive:", "    if False:"),
+    ("changed files not ordered last", "contextpack.py", "return [f for f in files if not is_volatile(f)] + [f for f in files if is_volatile(f)]", "return list(files)"),
+    ("invalid line range accepted", "contextpack.py", "return (m.group(\"path\"), a, b) if 1 <= a <= b else (spec, 0, 0)", "return (m.group(\"path\"), a, b)"),
+    ("type errors with five digits not recognised", "runner.py", r'if re.search(r"\bTS\d{4,5}\b", text):', "if False:"),
+    ("indentation lost before locating errors", "runner.py", "\"class\": classify_failure(raw_lines), \"locations\": failure_locations(raw_lines)[:40]}", "\"class\": classify_failure(lines), \"locations\": failure_locations(lines)[:40]}"),
+    ("checks-only accepts any profile digest", "workflow/cli_workflow.py", "or prof.profile_digest(profile) != args.profile_digest:", "or False:"),
+    ("unknown token class priced as zero", "workflow/usage_report.py", "if any(v is None for v in parts.values()):", "if False:"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
@@ -137,11 +158,13 @@ MUTANTS = [
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
-        return ["test_runner", "test_fixers"]
-    if filename in ("contextpack.py", "trace.py", "workflow/usage_report.py"):
-        return ["test_context"]
+        return ["test_runner", "test_fixers", "test_adaptive"]
+    if filename in ("contextpack.py", "trace.py", "workflow/usage_report.py", "workflow/routing.py", "workflow/cli_workflow.py", "hosts/stream_usage.py"):
+        return ["test_context", "test_adaptive"]
+    if filename in ("hosts/process.py", "hosts/base.py"):
+        return ["test_hosts", "test_adaptive"]
     if filename in ("workflow/controller.py", "workflow/spec.py", "workflow/budget.py"):
-        return ["test_workflow", "test_runner", "test_fixers", "test_context"]
+        return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename.startswith("workflow/"):

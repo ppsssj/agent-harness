@@ -34,13 +34,14 @@ class Budget:
     max_uncached_input_tokens: Optional[int] = None  # fresh input + cache writes: what the cache did not already hold
     max_prompt_bytes: Optional[int] = None
     step_max_tokens: tuple = ()                      # ((step, cap), ...) for plan / implement / review
+    enforce_stream_input: bool = False               # stop a Claude call once its completed responses reach the remaining token budget (input side only)
 
     def to_dict(self):
         return {"maxAgentCalls": self.max_agent_calls, "maxRetries": self.max_retries, "maxWallSeconds": self.max_wall_seconds,
                 "maxTokens": self.max_tokens, "maxCost": None if self.max_cost is None else str(self.max_cost),
                 "costCurrency": self.cost_currency, "costSource": self.cost_source, "onUnknownUsage": self.on_unknown_usage,
                 "maxOutputTokens": self.max_output_tokens, "maxUncachedInputTokens": self.max_uncached_input_tokens,
-                "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens)}
+                "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens), "enforceStreamInput": self.enforce_stream_input}
 
 
 def parse_budget(obj):
@@ -49,7 +50,7 @@ def parse_budget(obj):
     if not isinstance(obj, dict):
         raise InputError("budget must be an object")
     allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage",
-               "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens"}
+               "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens", "enforceStreamInput"}
     extra = set(obj) - allowed
     if extra:
         raise InputError("unknown budget fields: %s" % sorted(extra))
@@ -80,12 +81,14 @@ def parse_budget(obj):
         raise InputError("budget.costSource must be one of %s" % ", ".join(COST_SOURCES))
     if obj.get("onUnknownUsage", "block") not in ("block", "allow"):
         raise InputError("budget.onUnknownUsage must be block or allow")
+    if type(obj.get("enforceStreamInput", False)) is not bool:
+        raise InputError("budget.enforceStreamInput must be a boolean")
     steps = obj.get("stepMaxTokens", {})
     if not isinstance(steps, dict) or any(k not in ("plan", "implement", "review") or type(v) is not int or v < 1 for k, v in steps.items()):
         raise InputError("budget.stepMaxTokens must map plan, implement or review to an integer >= 1")
     return Budget(calls, retries, float(wall), tokens, cost, str(obj.get("costCurrency", "USD")), obj.get("costSource", "listPriceEstimate"),
                   obj.get("onUnknownUsage", "block"), integer("maxOutputTokens", None, 1), integer("maxUncachedInputTokens", None, 1),
-                  integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())))
+                  integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())), bool(obj.get("enforceStreamInput", False)))
 
 
 def usage_from_calls(host_calls, budget):
@@ -120,6 +123,40 @@ def usage_from_calls(host_calls, budget):
             cost_unknown_calls += 1
     return {"tokensKnown": tokens_known, "tokenParts": parts_known, "byStep": by_step, "tokensUnknownCalls": tokens_unknown_calls,
             "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
+
+
+def retry_preview(budget, host_calls, step):
+    """What a retry is likely to cost, for the report before it starts. NOT an enforceable limit: an estimate from the last call of the same step.
+
+    A retry that uses a compact context costs far less than the call it repeats, so this figure must never be used to refuse a retry;
+    the real limits are the between-calls budget checks and the optional stream cap.
+    """
+    usage = usage_from_calls(host_calls, budget)
+    last = None
+    for call in host_calls:
+        if call.get("step") == step and call.get("telemetry"):
+            tel = call["telemetry"]
+            parts = [tel.get("totalInputTokens"), tel.get("outputTokens")]
+            if all(p and p.get("status") in ("MEASURED", "DERIVED") for p in parts):
+                last = sum(p["value"] for p in parts)
+    remaining = None if budget.max_tokens is None else budget.max_tokens - usage["tokensKnown"]
+    return {"tokensKnownSoFar": usage["tokensKnown"], "remainingTokens": remaining, "lastSameStepCallTokens": last, "enforceable": False,
+            "mayExceedRemainingIfSameSize": bool(last is not None and remaining is not None and last > remaining),
+            "unknownUsageCalls": usage["tokensUnknownCalls"], "basis": "the last call of the same step; an upper-bound guess, not a limit"}
+
+
+def call_input_cap(budget, host_calls):
+    """Input-side token cap for the next call, from the remaining total budget; None when not requested or when no total budget is set.
+
+    This is a stream-monitored stop, not an exact limit: it fires after the response that crosses it has completed, it ignores output
+    tokens (not reliable mid-stream), and it needs the Claude stream output. The caller still gets the between-calls checks as before.
+    """
+    if not budget.enforce_stream_input or budget.max_tokens is None:
+        return None
+    usage = usage_from_calls(host_calls, budget)
+    if usage["tokensUnknownCalls"]:
+        return None  # the remaining budget is unknown; the normal UNKNOWN rule applies before a call is even started
+    return max(1000, budget.max_tokens - usage["tokensKnown"])
 
 
 def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, step=None, prompt_bytes=None):
@@ -166,7 +203,7 @@ def retry_allowed(budget, retries_so_far):
 
 
 # Failure causes that must not be retried automatically: another call cannot fix them or could make them worse.
-NON_RETRIABLE = ("AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "APPROVAL_REQUIRED", "API_KEY_EXECUTION_FORBIDDEN", "AUTH_NOT_SUBSCRIPTION",
+NON_RETRIABLE = ("STREAM_INPUT_TOKEN_CAP", "AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "APPROVAL_REQUIRED", "API_KEY_EXECUTION_FORBIDDEN", "AUTH_NOT_SUBSCRIPTION",
                  "NOT_LOGGED_IN", "USER_HOOKS_PRESENT", "WRITE_OUTSIDE_SCOPE", "READ_ONLY_VIOLATION", "DUPLICATE_EXECUTION",
                  "FORBIDDEN_FLAG_IN_ARGV", "UNSAFE_CHARACTERS_FOR_BATCH_SHIM", "TREE_TOO_LARGE_TO_SNAPSHOT")
 RETRIABLE_STATUSES = ("FAILED", "INVALID_OUTPUT", "TIMED_OUT")

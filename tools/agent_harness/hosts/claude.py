@@ -49,6 +49,13 @@ class ClaudeCodeAdapter(HostAdapter):
         found = process.resolve_executable("claude")
         return [found] if found else None
 
+    def monitor_for(self, request):
+        cap = request.policy.max_input_tokens_per_call
+        if cap is None or not getattr(self, "stream", False):
+            return None  # the json output has no per-response usage until the call ends
+        from . import stream_usage
+        return stream_usage.make_input_cap_monitor(cap)
+
     def build_argv(self, request, workdir):
         policy = request.policy
         # `--tools` is variadic: keep it (and its possibly empty value) away from the end of argv.

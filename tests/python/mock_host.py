@@ -36,6 +36,10 @@ def main():
             handle.write(content)
     sys.stdout.write(scenario.get("stdout", ""))
     sys.stdout.flush()
+    for line in scenario.get("emit_lines", []):  # a stream that arrives gradually, like a real host working
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+        time.sleep(scenario.get("emit_interval", 0.0))
     if scenario.get("stdout_repeat"):
         for _ in range(scenario["stdout_repeat"]):
             sys.stdout.write("x" * 1000 + "\n")

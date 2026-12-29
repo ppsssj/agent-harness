@@ -53,6 +53,7 @@ class ExecutionPolicy:
     check_writes: bool = True
     approval_id: Optional[str] = None
     max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES
+    max_input_tokens_per_call: Optional[int] = None  # stream-monitored cap on input-side tokens; only the Claude adapter in stream mode honours it
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,9 @@ def validate_request(request):
             errors.append("edit/write tools require a non-empty write_scope")
         if not isinstance(policy.max_output_bytes, int) or not 1024 <= policy.max_output_bytes <= 256 * 1024 * 1024:
             errors.append("max_output_bytes must be between 1 KiB and 256 MiB")
+        cap = policy.max_input_tokens_per_call
+        if cap is not None and (type(cap) is not int or cap < 1000):
+            errors.append("max_input_tokens_per_call must be an integer >= 1000")
         if policy.approval_id is not None and (not isinstance(policy.approval_id, str) or not ID_RE.match(policy.approval_id)):
             errors.append("approval_id must match %s" % ID_RE.pattern)
     if errors:

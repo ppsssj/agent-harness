@@ -132,7 +132,7 @@ class RetryFeedbackTests(FixerBase):
         first, second = implementer
         self.assertNotIn("FAILED CHECKS", first)
         self.assertIn("FAILED CHECKS", second)
-        self.assertIn("- format: FAIL (exit 1)", second)
+        self.assertIn("- format: FAIL (exit 1, class UNKNOWN)", second)
         self.assertIn("error: trailing whitespace in src/mod.py", second)
         self.assertNotIn("unit-tests", second.split("FAILED CHECKS")[1])  # a passing check is not repeated
         self.assertIn("src/mod.py", second.split("Files changed by the previous attempt")[1])
