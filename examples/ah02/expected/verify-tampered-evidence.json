@@ -1,0 +1,132 @@
+{
+  "checks": [
+    {
+      "code": "OK",
+      "id": "identity.expected_run_id",
+      "message": "bundle runId equals expected runId",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "identity.expected_commit",
+      "message": "bundle commitSha equals expected commit",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "run.time_order",
+      "message": "finishedAt is not earlier than startedAt",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "run.status",
+      "message": "run completed",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "run.exit_code",
+      "message": "exit code recorded: 0",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "evidence.tests.integrity",
+      "message": "SHA-256 matches",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "evidence.tests.identity",
+      "message": "runId and commitSha match",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "evidence.baseline.integrity",
+      "message": "SHA-256 matches",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "evidence.baseline.identity",
+      "message": "runId and commitSha match",
+      "status": "PASS"
+    },
+    {
+      "actual": "015dc7ac3a76c8fcaee18ca87c8859c24a853094bd148ab93d4737f36307fe36",
+      "code": "HASH_MISMATCH",
+      "expected": "dd2277698f1688329c4928b0ffee757684a13963201f6b7125c8444192b3da61",
+      "id": "evidence.candidate.integrity",
+      "message": "SHA-256 differs from the bundle",
+      "status": "FAIL"
+    },
+    {
+      "code": "OK",
+      "id": "claim.0.outcome",
+      "message": "PASS claim is consistent with exit code and test evidence",
+      "status": "PASS"
+    },
+    {
+      "code": "OK",
+      "id": "claim.1.tests",
+      "message": "test counts match evidence",
+      "status": "PASS"
+    },
+    {
+      "code": "EVIDENCE_UNUSABLE",
+      "id": "claim.2.measurement_summary",
+      "message": "evidence 'candidate' failed integrity or content checks",
+      "status": "FAIL"
+    },
+    {
+      "code": "EVIDENCE_UNUSABLE",
+      "id": "claim.3.change",
+      "message": "evidence 'candidate' failed integrity or content checks",
+      "status": "FAIL"
+    },
+    {
+      "code": "OK",
+      "id": "policy.claim.outcome",
+      "message": "required claim type present",
+      "status": "PASS"
+    }
+  ],
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "exitCode": 1,
+  "failureReasons": [
+    "EVIDENCE_UNUSABLE",
+    "HASH_MISMATCH"
+  ],
+  "policy": {
+    "allowDuplicateContent": false,
+    "maxEvidenceBytes": 16777216,
+    "minSamples": 3,
+    "passRequiresEvidenceKinds": [
+      "test-results"
+    ],
+    "passRequiresMinPassedTests": 1,
+    "percentDecimals": 2,
+    "percentTolerance": "0.01",
+    "requireExpectedIdentity": false,
+    "requiredClaims": [
+      "outcome"
+    ],
+    "requiredEvidenceKinds": [],
+    "schemaVersion": "ah.policy.v1",
+    "valueTolerance": "0"
+  },
+  "policyDigest": "229aeaed96273cfeca3e4cba6a504c4fc15840bd03660930f4518ab62a0b046f",
+  "projectId": "demo-project",
+  "recomputed": {
+    "changes": [],
+    "measurements": {}
+  },
+  "runId": "run-0002",
+  "schemaVersion": "ah.verification-result.v1",
+  "status": "FAILED",
+  "taskId": "task-demo",
+  "verifierVersion": "0.1.0",
+  "warnings": []
+}

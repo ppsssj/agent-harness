@@ -1,0 +1,19 @@
+{
+  "currency": "USD",
+  "effectiveFrom": "2026-01-01",
+  "id": "synthetic-test-prices",
+  "models": {
+    "claude-synthetic-model": {
+      "cacheRead": "0.2",
+      "cacheWrite": "2.5",
+      "input": "2",
+      "output": "10",
+      "reasoningBilledAs": "included_in_output"
+    }
+  },
+  "schemaVersion": "ah.price-table.v1",
+  "source": "SYNTHETIC: invented numbers for tests only, not a real price list",
+  "synthetic": true,
+  "unit": "per_million_tokens",
+  "version": "2026-12-29"
+}

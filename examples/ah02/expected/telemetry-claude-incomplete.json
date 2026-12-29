@@ -1,0 +1,99 @@
+{
+  "accumulation": "NONE",
+  "agentRole": {
+    "status": "MEASURED",
+    "value": "demo"
+  },
+  "billedCost": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cacheWriteTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cachedInputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "completeness": "INCOMPLETE",
+  "durationMs": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "executionMode": "subscription-cli",
+  "host": "claude-code",
+  "hostReportedEstimate": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "inputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "listPriceEstimate": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "model": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "models": [],
+  "outputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "provider": "anthropic",
+  "reasoningTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "recordId": "67d42af471fc162044a4d8969d73b804d143c9ef4e9f99d9b45c86260373288e",
+  "requestCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "retryCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "runId": {
+    "status": "MEASURED",
+    "value": "run-0002"
+  },
+  "schemaVersion": "ah.telemetry.v1",
+  "source": {
+    "events": 1,
+    "format": "claude-json",
+    "sha256": "af898403c1bc11f2ec898680b2b16a8fc2ec266020b7d023fb67386a189ea0d6",
+    "truncated": false
+  },
+  "subscriptionUsage": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "totalInputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "usageScope": "unknown",
+  "warnings": [
+    "NO_RESULT_EVENT",
+    "OBSERVED_AT_NOT_SUPPLIED_PRICE_DATE_NOT_CHECKED"
+  ]
+}

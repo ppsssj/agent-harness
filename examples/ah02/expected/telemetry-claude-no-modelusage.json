@@ -1,0 +1,100 @@
+{
+  "accumulation": "SUMMED_PER_TURN_USAGE",
+  "agentRole": {
+    "status": "MEASURED",
+    "value": "demo"
+  },
+  "billedCost": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cacheWriteTokens": {
+    "status": "MEASURED",
+    "value": 3000
+  },
+  "cachedInputTokens": {
+    "status": "MEASURED",
+    "value": 20000
+  },
+  "completeness": "COMPLETE",
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 4200
+  },
+  "executionMode": "subscription-cli",
+  "host": "claude-code",
+  "hostReportedEstimate": {
+    "basis": "HOST_CLIENT_ESTIMATE",
+    "currency": "USD",
+    "status": "MEASURED",
+    "value": "0.0123"
+  },
+  "inputTokens": {
+    "status": "MEASURED",
+    "value": 1200
+  },
+  "listPriceEstimate": {
+    "reason": "MODEL_UNKNOWN",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "model": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "models": [],
+  "outputTokens": {
+    "status": "MEASURED",
+    "value": 800
+  },
+  "provider": "anthropic",
+  "reasoningTokens": {
+    "reason": "NOT_REPORTED_SEPARATELY",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "recordId": "83c9a9976d801497ed9269e7a5f859bd4624357cd4601a6df79bf10cdf75ea3f",
+  "requestCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "retryCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "runId": {
+    "status": "MEASURED",
+    "value": "run-0002"
+  },
+  "schemaVersion": "ah.telemetry.v1",
+  "source": {
+    "events": 1,
+    "format": "claude-json",
+    "resultEvents": 1,
+    "sha256": "2b82d979a2bc7f8a4a2f385d5522567c79df005ad715cc84d7951ce1b0561800",
+    "sourceOutcome": "success",
+    "truncated": false,
+    "turnCount": {
+      "status": "MEASURED",
+      "value": 3
+    }
+  },
+  "subscriptionUsage": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "totalInputTokens": {
+    "status": "DERIVED",
+    "value": 24200
+  },
+  "usageScope": "main_loop_only",
+  "warnings": [
+    "MODEL_USAGE_ABSENT_SUBAGENT_TOKENS_EXCLUDED",
+    "OBSERVED_AT_NOT_SUPPLIED_PRICE_DATE_NOT_CHECKED"
+  ]
+}
