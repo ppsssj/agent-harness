@@ -169,6 +169,15 @@ class NegativeEvidenceTests(Base):
         case.add("copy2", "measurements", "evidence/copy2.json", b.measurements_content(b.CAND_SAMPLES))
         self.assertStatus(self.verify(case), "FAILED", "DUPLICATE_EVIDENCE_CONTENT")
 
+    def test_empty_logs_are_not_duplicates_but_identical_content_still_is(self):
+        case = self.good()
+        case.add("quiet-a", "log", "evidence/quiet-a.log", b"", raw=True)
+        case.add("quiet-b", "log", "evidence/quiet-b.log", b"", raw=True)
+        self.assertStatus(self.verify(case), "VERIFIED")
+        case.add("same-a", "log", "evidence/same-a.log", b"identical output", raw=True)
+        case.add("same-b", "log", "evidence/same-b.log", b"identical output", raw=True)
+        self.assertStatus(self.verify(case), "FAILED", "DUPLICATE_EVIDENCE_CONTENT")
+
     def test_raw_data_disagrees_with_report(self):
         case = self.good()
         case.bundle["claims"][2]["median"] = 70

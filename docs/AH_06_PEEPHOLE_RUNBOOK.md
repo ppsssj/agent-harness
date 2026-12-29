@@ -37,6 +37,8 @@ Checked without touching any project: from Windows, `wsl.exe` can run commands i
 | Controller on Windows, Linux checks through `wsl.exe` | **not implemented**: the runner has no WSL launcher. It would need a profile entry allowing `wsl.exe` with a fixed, owner-reviewed argument list, and Linux Node installed in WSL (a system change that was not made) |
 | Everything inside WSL | needs Linux Node, Claude Code and Codex installed and logged in inside WSL (system changes, extra subscription logins); not done |
 
+Update after the first real run ([AH_07_P3A_FIRST_RUN.md](AH_07_P3A_FIRST_RUN.md)): on a clean dedicated clone, `format`, `lint`, `typecheck` and the full unit suite all pass on Windows (the earlier 16 failures are specific to that machine's PATH), so the Windows-only first stage is workable for changes that need no real gVisor test.
+
 Recommendation: first stage = Windows controller and Windows clone, with only the light checks and an explicit "Linux checks pending" status; second stage = add a reviewed `wsl.exe` command type (a small runner change with tests) and install Linux Node in WSL, after the owner approves both.
 
 ## 3a. Dedicated clone (do not use the working checkout)

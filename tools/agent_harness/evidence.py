@@ -459,7 +459,7 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
             res.add(cid + ".integrity", "FAIL", "HASH_MISMATCH", "SHA-256 differs from the bundle", entry["sha256"], digest)
             continue
         res.passed(cid + ".integrity", "SHA-256 matches")
-        if digest in seen_hashes and not policy["allowDuplicateContent"]:
+        if data and digest in seen_hashes and not policy["allowDuplicateContent"]:  # empty logs (e.g. two silent commands) are not copies
             res.add(cid + ".duplicate", "FAIL", "DUPLICATE_EVIDENCE_CONTENT", "identical content registered as '%s' and '%s'" % (seen_hashes[digest], eid))
             continue
         seen_hashes.setdefault(digest, eid)
