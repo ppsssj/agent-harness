@@ -10,7 +10,7 @@ Branch `feat/ah-11-cogic-adoption` (from `main` `1982ea0`, which contains AH-10 
 - `docs/AH_11_SURVEY_REQUIREMENTS.md` (Q1 to Q5, Evidence/Problem/Decision/Rationale/Acceptance/Validation) written, uncommitted until the next commit below.
 - Mocha parser: `parse_mocha` in `tools/agent_harness/runner.py` (generic summary parser, "mocha" added to PARSERS), test `test_mocha_summaries_...` in `tests/python/test_runner.py` with two real Mocha output fixtures, 2 new mutants in `tests/python/mutation_check.py`. Related tests pass (72 tests: runner, peephole, usage accounting, atomic write).
 - `profiles/cogic/profile.json` (DRAFT, valid): `unit-tests` uses the mocha parser; the policy no longer carries Peephole evidence kinds.
-- Q3 unit 1 prepared under `examples/ah11/q3u1/`: `acceptance.test.ts` (15 tests, hidden), `run_acceptance.py`. Validated on a reference implementation (15/15) against 14 deliberate defects: 13 killed, 1 equivalent (spreads merged ignoring names). The reference implementation lives only in the scratch clone `C:\dev\harness-runs\cogic-ah11-ref` (branch `scratch/ah11-q3-u1-ref`, file `src/shared/jsxPropsProjection.ts`, untracked); **copy it into the repo (e.g. `examples/ah11/q3u1/reference/`) before that directory is cleaned.**
+- Q3 unit 1 prepared under `examples/ah11/q3u1/`: `acceptance.test.ts` (15 tests, hidden), `run_acceptance.py`. Validated on a reference implementation (15/15) against 14 deliberate defects: 13 killed, 1 equivalent (spreads merged ignoring names). The reference implementation is kept in `examples/ah11/q3u1/reference/jsxPropsProjection.ts` (committed; the implementing agent must never see it) and also in the scratch clone `C:\dev\harness-runs\cogic-ah11-ref`.
 
 ## Not done
 
@@ -28,7 +28,7 @@ Target: new file `src/shared/jsxPropsProjection.ts` and its test only (no analyz
 
 1. `git checkout feat/ah-11-cogic-adoption`; `git status` (expect the files listed above uncommitted if the commit below failed).
 2. `cd tests/python && python -m unittest test_runner test_peephole` to confirm the parser state.
-3. Copy the reference implementation into the repo; write `task.py` and the Q3 spec; freeze hashes; commit.
+3. Write `task.py` and the Q3 spec; freeze hashes; commit.
 4. Full tests, installer tests, mutation check (background), then push, Draft PR (do not merge), CI.
 5. Report to the owner and ask for approval of the Q3 U1 calls before any model run.
 
