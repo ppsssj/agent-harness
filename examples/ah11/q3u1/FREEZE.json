@@ -1,0 +1,12 @@
+{
+  "algorithm": "sha256 (CRLF normalised to LF)",
+  "files": {
+    "examples/ah11/q3u1/task.py": "0d93faeb29869e7a7240b16a8d5a21fc269cdddda62092e00679a2dc295f4b81",
+    "examples/ah11/q3u1/acceptance.test.ts": "b7f54bf174b7a8b418fe47f64bb9dd07bfa086f628bd892cc5c56abb8e4ebf95",
+    "examples/ah11/q3u1/run_acceptance.py": "e322ea800436900630cee18167529f6fb00202a7bc8fe5f6748b8ab851251940",
+    "examples/ah11/q3u1/reference/jsxPropsProjection.ts": "77a09da971dd8fc2758459a27cac3ec53cc7eba527cd4a21ee3c9629681ede5b",
+    "docs/AH_11_Q3_PROPS_SPEC.md": "a143ae7a3e31ef96126deefda7e20eaa82d3d72890a61c969c6f0610325e3e53",
+    "tools/agent_harness/runner.py": "60c5677d1801dd66fa3a584cca8e3d98dc6a21a2f51fb93d3d4f1a377d895170",
+    "profiles/cogic/profile.json": "f5bcf15fa1d774ed1dc98ebadd64ce78ba35de63f8122170dd41fbe54b9e3149"
+  }
+}
