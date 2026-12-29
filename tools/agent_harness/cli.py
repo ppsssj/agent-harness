@@ -9,6 +9,7 @@ from . import __version__, evidence, jsonutil, telemetry
 from .jsonutil import InputError
 
 MAX_BUNDLE_BYTES = 4 * 1024 * 1024
+INTERNAL_ERROR_EXIT = 70
 
 
 def _read_file(path, limit, label):
@@ -202,7 +203,11 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except Exception as exc:  # never let an unexpected crash look like a FAILED verdict (exit 1)
+        sys.stderr.write("internal error (%s); no verdict was produced\n" % exc.__class__.__name__)
+        return INTERNAL_ERROR_EXIT
 
 
 if __name__ == "__main__":

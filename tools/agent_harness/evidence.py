@@ -27,6 +27,7 @@ DEFAULT_POLICY = {
     "schemaVersion": POLICY_VERSION,
     "requiredClaims": ["outcome"],
     "requiredEvidenceKinds": [],
+    "passRequiresEvidenceKinds": ["test-results"],
     "minSamples": 3,
     "percentDecimals": 2,
     "percentTolerance": "0.01",
@@ -188,9 +189,10 @@ def load_policy(obj):
             val = policy[key]
             if not isinstance(val, list) or any(v not in CLAIM_TYPES for v in val):
                 errors.add("policy." + key, "must be a list of claim types")
-        val = policy["requiredEvidenceKinds"]
-        if not isinstance(val, list) or any(v not in KINDS for v in val):
-            errors.add("policy.requiredEvidenceKinds", "must be a list of evidence kinds")
+        for key in ("requiredEvidenceKinds", "passRequiresEvidenceKinds"):
+            val = policy[key]
+            if not isinstance(val, list) or any(v not in KINDS for v in val):
+                errors.add("policy." + key, "must be a list of evidence kinds")
         if not is_int(policy["minSamples"]) or policy["minSamples"] < 1:
             errors.add("policy.minSamples", "must be an integer >= 1")
         if not is_int(policy["percentDecimals"]) or not 0 <= policy["percentDecimals"] <= 10:
@@ -457,6 +459,12 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
                     content = state["content"]
                     if state["entry"]["kind"] == "test-results" and state["status"] == "OK" and state["entry"].get("role", "current") == "current" and content["failed"] > 0:
                         problem = ("FAIL", "OUTCOME_CONTRADICTED", "PASS claimed but evidence '%s' records %d failed test(s)" % (eid, content["failed"]))
+                        break
+            if problem is None:
+                usable = {s["entry"]["kind"] for s in loaded.values() if s["status"] == "OK" and s["entry"].get("role", "current") == "current"}
+                for kind in policy["passRequiresEvidenceKinds"]:
+                    if kind not in usable:
+                        problem = ("INSUFFICIENT", "REQUIRED_EVIDENCE_KIND_MISSING", "PASS claimed without usable current evidence of kind '%s'" % kind)
                         break
             if problem:
                 res.add(cid, *problem)

@@ -108,6 +108,9 @@
     "allowDuplicateContent": false,
     "maxEvidenceBytes": 16777216,
     "minSamples": 3,
+    "passRequiresEvidenceKinds": [
+      "test-results"
+    ],
     "percentDecimals": 2,
     "percentTolerance": "0.01",
     "requireExpectedIdentity": false,
