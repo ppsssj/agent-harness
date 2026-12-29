@@ -1,0 +1,237 @@
+{
+  "arm": "R2",
+  "executionStatus": "SUCCEEDED",
+  "failureReasons": [],
+  "policyViolations": [],
+  "changedPaths": [
+    "services/preview-worker/workerLog.ts"
+  ],
+  "totals": {
+    "calls": 1,
+    "unknownUsageCalls": 0,
+    "inputTokens": 8,
+    "cachedInputTokens": 28931,
+    "cacheWriteTokens": 5351,
+    "outputTokens": 627,
+    "totalInputTokens": 34290,
+    "knownTokens": 34917,
+    "hostReportedCost": "0.030583100000000002",
+    "unknownCostCalls": 0,
+    "durationMs": 8046,
+    "usageSourceDisagreementCalls": 0,
+    "partialObservedInputSideTokens": 0
+  },
+  "call": {
+    "seq": 1,
+    "step": "implement",
+    "role": "implementer",
+    "host": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "executionStatus": "SUCCEEDED",
+    "spawned": true,
+    "durationMs": 8046,
+    "promptBytes": 3433,
+    "inputTokens": 8,
+    "cachedInputTokens": 28931,
+    "cacheWriteTokens": 5351,
+    "outputTokens": 627,
+    "totalInputTokens": 34290,
+    "reasoningTokens": 99,
+    "hostReportedCost": "0.030583100000000002",
+    "turns": 4,
+    "usageSources": null,
+    "partialUsage": null,
+    "sessionId": "3a407559-99b3-4640-8f0c-fa8f808b9e8e",
+    "changedPaths": [
+      "services/preview-worker/workerLog.ts"
+    ],
+    "trace": {
+      "available": true,
+      "modelResponses": {
+        "status": "MEASURED",
+        "value": 4
+      },
+      "toolCalls": {
+        "status": "MEASURED",
+        "value": 3
+      },
+      "toolCallsByName": {
+        "Edit": 1,
+        "Grep": 1,
+        "Read": 1
+      },
+      "toolResultChars": {
+        "status": "MEASURED",
+        "value": 1578
+      },
+      "toolResultsByName": {
+        "Edit": {
+          "results": 1,
+          "chars": 113,
+          "maxChars": 113
+        },
+        "Grep": {
+          "results": 1,
+          "chars": 558,
+          "maxChars": 558
+        },
+        "Read": {
+          "results": 1,
+          "chars": 907,
+          "maxChars": 907
+        }
+      },
+      "firstContextTokens": {
+        "status": "MEASURED",
+        "value": 7967
+      },
+      "lastContextTokens": {
+        "status": "MEASURED",
+        "value": 9160
+      },
+      "sumOfContextTokens": {
+        "status": "MEASURED",
+        "value": 34290
+      },
+      "perResponseOutputTokens": [
+        16,
+        16,
+        5,
+        85
+      ]
+    },
+    "usageSourcesAgree": null,
+    "perRunKnownTokens": null,
+    "knownTokens": 34917
+  },
+  "usageSamples": [
+    {
+      "seconds": 0.53,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 0
+    },
+    {
+      "seconds": 1.05,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 1.56,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 2.08,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 2.58,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 3.08,
+      "inputSideTokens": 7967,
+      "responses": 1,
+      "streamBytes": 5830
+    },
+    {
+      "seconds": 3.59,
+      "inputSideTokens": 7967,
+      "responses": 1,
+      "streamBytes": 5830
+    },
+    {
+      "seconds": 4.09,
+      "inputSideTokens": 16295,
+      "responses": 2,
+      "streamBytes": 9435
+    },
+    {
+      "seconds": 4.59,
+      "inputSideTokens": 16295,
+      "responses": 2,
+      "streamBytes": 9435
+    },
+    {
+      "seconds": 5.12,
+      "inputSideTokens": 16295,
+      "responses": 2,
+      "streamBytes": 9629
+    },
+    {
+      "seconds": 5.62,
+      "inputSideTokens": 25130,
+      "responses": 3,
+      "streamBytes": 11724
+    },
+    {
+      "seconds": 6.16,
+      "inputSideTokens": 25130,
+      "responses": 3,
+      "streamBytes": 13129
+    },
+    {
+      "seconds": 6.7,
+      "inputSideTokens": 25130,
+      "responses": 3,
+      "streamBytes": 21041
+    },
+    {
+      "seconds": 7.22,
+      "inputSideTokens": 25130,
+      "responses": 3,
+      "streamBytes": 21041
+    },
+    {
+      "seconds": 7.72,
+      "inputSideTokens": 34290,
+      "responses": 4,
+      "streamBytes": 24686
+    }
+  ],
+  "info": {
+    "arm": "R2",
+    "contextMode": "excerpts",
+    "fallback": null,
+    "packBytes": 1722,
+    "packSha256": "af125ee08bc50547220e99896023b96a7338e10cc42080228cd079a979b81c36",
+    "promptBytes": 3433,
+    "promptSha256": "4b90c55c6f8cbee8e67a63bffb930e574c4c71da0d7450dc88dbacb8faba2b97",
+    "feedbackSha256": "92ce9172586d58aace67682b46f26da07397ff0c29167f89257c770738bbb0b9",
+    "gate": {
+      "allPass": false,
+      "failedChecks": [
+        "unit-tests"
+      ],
+      "treeBefore": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+      "treeAfter": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+      "locations": [
+        [
+          "tests/previewWorkerLog.test.ts",
+          92
+        ]
+      ]
+    },
+    "files": [
+      {
+        "path": "tests/previewWorkerLog.test.ts",
+        "ranges": [
+          [
+            72,
+            112
+          ]
+        ],
+        "included": true,
+        "bytes": null
+      }
+    ]
+  },
+  "replyText": "I changed `duration()` in `services/preview-worker/workerLog.ts` to return 0 unless the rounded duration is finite and greater than 0. A backwards clock now gives 0 instead of -50. I couldn't run the checks, so this is untested."
+}

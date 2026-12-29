@@ -247,6 +247,9 @@ class ContextAdaptiveTests(unittest.TestCase):
         other = contextpack.excerpt_pack(self.root, locations, {"src/big.py"}, window=5, also_readable=["src/big.py"])
         self.assertFalse(other[1]["complete"])  # a file that was neither changed nor in the first pack stays unmapped (so the retry falls back to the full pack)
         self.assertEqual(other[1]["unmapped"][0]["reason"], "NOT_A_CHANGED_FILE")
+        two = contextpack.excerpt_pack(self.root, [("src/big.py", 50, "a"), ("src/stable.py", 1, "b")], {"src/big.py"}, window=3, also_readable=["src/stable.py"])
+        self.assertTrue(two[1]["complete"])  # a failure that spans a changed file and an unchanged context file maps both
+        self.assertEqual(sorted(f["path"] for f in two[1]["files"]), ["src/big.py", "src/stable.py"])
         secret = contextpack.excerpt_pack(self.root, [(".env", 1, "x")], set(), also_readable=[".env"])
         self.assertFalse(secret[1]["complete"])  # a sensitive path is refused even when listed
 

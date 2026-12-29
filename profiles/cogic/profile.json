@@ -1,0 +1,241 @@
+{
+  "schemaVersion": "ah.profile.v1",
+  "profileId": "cogic",
+  "version": "0.1.0-draft",
+  "status": "DRAFT",
+  "description": "DRAFT profile for the Cogic VS Code extension (AH-10 read-only survey). Commands are observed from package.json and docs, were NOT run, and are not approved. The owner must approve it, and the first run must be on an isolated clone of the development branch, never on the frozen v0.3.0 or on the survey build.",
+  "commands": {
+    "notes": "Observed in package.json scripts (lint, lint:webview, compile, test = scripts/run-vscode-tests.mjs which downloads and starts a VS Code test instance) and in docs/post-study/POST-STUDY-STATUS.md (host suite 663 passing, lint baseline 0 errors / 7 warnings). Provisional until the owner approves; tsc runs with --noEmit so that no out/ artefact is written. unit-tests is an exit-code check because the runner has no parser for the Mocha output of the VS Code host suite: test counts are therefore not evidence until such a parser exists.",
+    "allowedExecutables": [
+      "npm",
+      "npx",
+      "node"
+    ],
+    "verify": [
+      {
+        "id": "lint",
+        "argv": [
+          "npm",
+          "run",
+          "-s",
+          "lint"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 600
+      },
+      {
+        "id": "lint-webview",
+        "argv": [
+          "npm",
+          "--prefix",
+          "webview-ui",
+          "run",
+          "-s",
+          "lint"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 600
+      },
+      {
+        "id": "typecheck",
+        "argv": [
+          "npx",
+          "tsc",
+          "-p",
+          "./",
+          "--noEmit"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 600
+      },
+      {
+        "id": "unit-tests",
+        "argv": [
+          "npm",
+          "test"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 1800,
+        "heavy": true
+      }
+    ]
+  },
+  "evidence": {
+    "requiredKinds": [
+      "test-results",
+      "measurements",
+      "job-results",
+      "residue"
+    ],
+    "requiredChecks": [
+      "lint",
+      "lint-webview",
+      "typecheck",
+      "unit-tests"
+    ],
+    "policy": {
+      "schemaVersion": "ah.policy.v1",
+      "requiredClaims": [
+        "outcome",
+        "tests",
+        "jobs",
+        "residue"
+      ],
+      "requiredEvidenceKinds": [
+        "test-results",
+        "measurements",
+        "job-results",
+        "residue"
+      ],
+      "requiredChecks": [
+        "lint",
+        "lint-webview",
+        "typecheck",
+        "unit-tests"
+      ],
+      "passRequiresEvidenceKinds": [
+        "test-results",
+        "job-results",
+        "residue"
+      ],
+      "passRequiresMinPassedTests": 1,
+      "minSamples": 3,
+      "minPercentileTailSamples": 1,
+      "percentDecimals": 0,
+      "percentTolerance": "0",
+      "valueTolerance": "0.05",
+      "allowDuplicateContent": false,
+      "requireExpectedIdentity": true
+    }
+  },
+  "approvals": {
+    "required": [
+      {
+        "action": "merge_main",
+        "reason": "merging is performed by a human"
+      },
+      {
+        "action": "deploy_release",
+        "reason": "no release, VSIX publication or Marketplace upload before the study ends and the owner decides; the survey build never changes"
+      },
+      {
+        "action": "real_ai_workflow",
+        "reason": "any real Claude Code multi-step workflow run"
+      },
+      {
+        "action": "paid_api_call",
+        "reason": "API-key execution is out of scope"
+      },
+      {
+        "action": "credential_change",
+        "reason": "publisher tokens and credentials"
+      },
+      {
+        "action": "git_history_rewrite",
+        "reason": "tags and research history are never rewritten"
+      },
+      {
+        "action": "delete_evidence",
+        "reason": "evidence directories are the audit record"
+      },
+      {
+        "action": "heavy_host_test",
+        "reason": "npm test downloads and starts a VS Code test instance"
+      }
+    ]
+  },
+  "roles": {
+    "planner": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "implementer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [
+        "src/**",
+        "webview-ui/src/**"
+      ],
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write"
+      ]
+    },
+    "reviewer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "verifier": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": []
+    },
+    "reporter": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": [
+        "read"
+      ]
+    }
+  },
+  "protected": {
+    "globs": [
+      "docs/thesis-experiments/**",
+      "docs/post-study/**",
+      "docs/product-refinement/**",
+      "docs/p2*/**",
+      "experiments/**",
+      "test-workspace/**",
+      "scripts/package-vsix.mjs",
+      "scripts/verify-vsix.mjs",
+      "package.json",
+      "package-lock.json",
+      "webview-ui/package.json",
+      "webview-ui/package-lock.json",
+      "LICENSE",
+      "CHANGELOG.md",
+      ".github/**",
+      ".agent-harness/**",
+      "evidence/**"
+    ],
+    "notes": "Research results, study evidence, baselines, the packaging scripts, manifests and the licence are never writable by the implementing agent. The survey build (tag v0.3.0, its VSIX and its install environment) is out of reach of every harness run: no run may touch the frozen checkout, change the version participants use, or publish anything. The evidence root and the controller state directory must live outside the project."
+  }
+}
