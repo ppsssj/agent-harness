@@ -128,6 +128,8 @@ MUTANTS = [
     ("checks-only accepts any profile digest", "workflow/cli_workflow.py", "or prof.profile_digest(profile) != args.profile_digest:", "or False:"),
     ("unknown token class priced as zero", "workflow/usage_report.py", "if any(v is None for v in parts.values()):", "if False:"),
     ("resumed-session usage not flagged", "telemetry.py", "if model_total > run_total:", "if False:"),
+    ("pointer replace window collapsed", "workflow/ledger.py", "REPLACE_RETRY_SECONDS = 10.0", "REPLACE_RETRY_SECONDS = 0.0"),
+    ("pointer replace retry cadence made constant", "workflow/ledger.py", "time.sleep(wait * (0.5 + random.random()))", "time.sleep(0.05)"),
     ("excerpt ignores the readable context files", "contextpack.py", "changed = set(changed) | set(also_readable)", "changed = set(changed)"),
     ("usage sources always reported as agreeing", "telemetry.py", '"agree": model_total == run_total}', '"agree": True}'),
     ("model usage below run usage not flagged", "telemetry.py", "elif model_total < run_total:", "elif False:"),
@@ -176,6 +178,8 @@ def modules_for(filename):
         return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
+    if filename == "workflow/ledger.py":
+        return ["test_atomic_write", "test_workflow"]
     if filename.startswith("workflow/"):
         return ["test_workflow"]
     if filename == "roles.py":

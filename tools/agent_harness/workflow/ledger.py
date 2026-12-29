@@ -6,6 +6,7 @@ not tamper-*proof*: nothing here is signed, so anyone who can rewrite the whole 
 import hashlib
 import json
 import os
+import random
 import socket
 import time
 import uuid
@@ -48,6 +49,9 @@ def _fsync_dir(path):
         os.close(fd)
 
 
+REPLACE_RETRY_SECONDS = 10.0  # was 3 s (60 x 50 ms); CI showed a holder that kept head.json for longer
+
+
 def atomic_write(path, data):
     """Write a whole file atomically: temp file in the same directory, fsync, os.replace."""
     tmp = "%s.tmp-%s" % (path, uuid.uuid4().hex[:8])
@@ -55,15 +59,17 @@ def atomic_write(path, data):
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
-    for attempt in range(60):  # on Windows a reader holding the target open makes os.replace fail briefly
+    deadline, wait = time.monotonic() + REPLACE_RETRY_SECONDS, 0.01
+    while True:  # on Windows a reader (a poller, a scanner) holding the target open makes os.replace fail until it lets go
         try:
             os.replace(tmp, path)
             break
         except PermissionError:
-            if attempt == 59:
+            if time.monotonic() >= deadline:
                 os.remove(tmp)
                 raise
-            time.sleep(0.05)
+            time.sleep(wait * (0.5 + random.random()))  # jittered and growing: a fixed cadence can phase-lock with a poller of the same period
+            wait = min(wait * 2, 0.5)
     _fsync_dir(os.path.dirname(path) or ".")
 
 
