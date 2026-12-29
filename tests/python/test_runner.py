@@ -592,6 +592,51 @@ class PilotRehearsalTests(Base):
     def controller(self, info, script):
         return ctl.Controller(info["state"], fakehost.make_factory(script), real_hosts_allowed=True)
 
+    SCRIPT = {"roles": {"planner": [{"result": "plan", "usage": USAGE, "cost": "0.01"}], "implementer": [{"result": "fixed", "writes": {"src/stats.py": FIXED}, "usage": USAGE, "cost": "0.01"}],
+                        "reviewer": [{"result": "VERDICT: NO_BLOCKING_FINDINGS", "usage": USAGE, "cost": "0.01"}]}}
+
+    def with_side_effect_check(self, info, spec_obj, argv):
+        """Add one more verification command to the fixture's trusted profile and re-pin its digest in the spec."""
+        with open(info["profile"], "rb") as handle:
+            profile = json.loads(handle.read().decode("utf-8"))
+        profile["commands"]["verify"].append({"id": "side-effect", "argv": argv, "produces": "check", "timeoutSeconds": 30})
+        with open(info["profile"], "w", encoding="utf-8") as handle:
+            json.dump(profile, handle)
+        digest = prof.profile_digest(prof.validate_profile(jsonutil.loads(read_bytes(info["profile"]))))
+        return dict(spec_obj, checks=dict(spec_obj["checks"], profileDigest=digest))
+
+    def test_evidence_is_bound_to_the_exact_tree_not_only_the_start_commit(self):
+        info, spec_obj = self.prepare()
+        out = self.controller(info, self.SCRIPT).run(spec_obj)
+        self.assertEqual(out["state"], "COMPLETED")
+        done = [e["data"] for e in ctl.Ledger(info["state"], spec_obj["runId"]).read() if e["type"] == "checks_finished"][0]
+        now = runner.tree_snapshot(os.path.join(self.root, "pilot", "project"))
+        self.assertEqual(done["treeSha256"], now["treeSha256"])  # the final tree is exactly the tree the checks ran against
+        bundle = jsonutil.loads(read_bytes(done["bundle"]))
+        entry = [e for e in bundle["evidence"] if e["id"] == "snapshot"][0]
+        snap = jsonutil.loads(read_bytes(os.path.join(os.path.dirname(done["bundle"]), entry["path"])))
+        self.assertEqual((snap["treeSha256"], snap["baseCommit"], snap["runId"]), (now["treeSha256"], info["commit"], spec_obj["runId"]))
+        self.assertEqual(snap["changedFiles"]["src/stats.py"], now["files"]["src/stats.py"])
+
+    def test_a_check_that_changes_the_code_it_judges_stops_the_run(self):
+        info, spec_obj = self.prepare()
+        spec_obj = self.with_side_effect_check(info, spec_obj, ["python", "-c", "open('src/side.txt', 'w').write('x')"])
+        out = self.controller(info, self.SCRIPT).run(spec_obj)
+        self.assertEqual((out["state"], out["reasons"]), ("BLOCKED", ["TREE_CHANGED_DURING_CHECKS"]))
+        done = [e["data"] for e in ctl.Ledger(info["state"], spec_obj["runId"]).read() if e["type"] == "checks_finished"][0]
+        self.assertEqual(done["changedPaths"], ["src/side.txt"])
+
+    def test_a_change_after_the_checks_is_refused_at_verification(self):
+        info, spec_obj = self.prepare()
+        spec_obj = dict(spec_obj, gates=[{"action": "merge_main", "target": "demo", "before": "complete"}])
+        controller = self.controller(info, self.SCRIPT)
+        first = controller.run(spec_obj)
+        self.assertEqual(first["state"], "APPROVAL_REQUIRED")  # paused after the final verification, before completion
+        write(os.path.join(self.root, "pilot", "project", "src", "late.py"), "x = 1\n")  # a late edit that no check has seen
+        controller.approve(spec_obj["runId"], first["pendingApproval"]["digest"], "tester", "")
+        out = controller.resume(spec_obj)
+        self.assertEqual((out["state"], out["reasons"]), ("BLOCKED", ["TREE_CHANGED_SINCE_CHECKS"]))
+
     def test_unknown_usage_allow_keeps_caps_for_known_values_only(self):
         info = __import__("prepare_pilot").prepare(os.path.join(self.root, "pilot-allow"), hosts="fake", on_unknown="allow")
         with open(info["spec"], "rb") as handle:

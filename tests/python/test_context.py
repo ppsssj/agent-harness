@@ -119,6 +119,25 @@ class PackTests(unittest.TestCase):
         self.assertEqual(small["omitted"], ["src/big.py", "src/a.py"])
         self.assertTrue(all(e["skipped"] == "PACK_SIZE_LIMIT" for e in small["files"]))
 
+    def test_redaction_is_announced_to_the_reader_and_counted(self):
+        text, manifest = contextpack.build_pack(self.root, ["src/token.py", "src/a.py"])
+        self.assertEqual(manifest["redactions"], 1)
+        self.assertEqual([e["redactions"] for e in manifest["files"]], [1, 0])
+        self.assertIn("shown as [REDACTED]", text)
+        self.assertIn("Never treat [REDACTED] as source code", text)
+        plain, clean = contextpack.build_pack(self.root, ["src/a.py"])
+        self.assertEqual(clean["redactions"], 0)
+        self.assertNotIn("[REDACTED]", plain)
+        self.assertNotIn("NOTE:", plain)
+
+    def test_the_reviewer_is_told_when_the_material_was_redacted(self):
+        from agent_harness import roles
+        noisy = roles.build_reviewer_prompt("task", ["x"], "VERIFIED", diff_text="diff body", redactions=2)
+        self.assertIn("REDACTION NOTICE", noisy)
+        self.assertIn("2 secret-like value(s)", noisy)
+        self.assertIn("do not guess what it hides", noisy)
+        self.assertNotIn("REDACTION NOTICE", roles.build_reviewer_prompt("task", ["x"], "VERIFIED", diff_text="diff body"))
+
     def git(self, *args):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-C", self.root, *args], capture_output=True, text=True, check=True)
 
@@ -137,6 +156,18 @@ class PackTests(unittest.TestCase):
         plain = controller.git_diff_text(self.root, ["src/a.py", "src/new.py"])
         self.assertNotIn("brand new", plain)  # the old reviewer input never contained it
         self.assertEqual(contextpack.changed_line_count(self.root, ["src/a.py", "src/new.py"]), 2 + 2)  # 1 added + 1 deleted, plus 2 lines of new file
+
+
+    def test_the_review_pack_redacts_the_diff_and_counts_it(self):
+        self.git("init", "-q")
+        self.git("add", "src/a.py")
+        self.git("commit", "-q", "-m", "x")
+        fake_key = "sk-ant-" + "api03-" + "B" * 32
+        write(os.path.join(self.root, "src", "a.py"), 'KEY = "%s"\n' % fake_key)
+        body, info = contextpack.review_pack(self.root, ["src/a.py"])
+        self.assertNotIn("B" * 16, body)
+        self.assertIn("[REDACTED]", body)
+        self.assertEqual(info["redactions"], 1)
 
 
 class BudgetTests(unittest.TestCase):

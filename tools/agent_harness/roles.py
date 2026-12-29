@@ -52,7 +52,7 @@ def policy_for(role_name, roles=None, write_scope=(), extra_tools=(), approval_i
                              approval_id=approval_id)
 
 
-def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text=None, **forbidden):
+def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text=None, redactions=0, **forbidden):
     """The reviewer never sees the implementer's narrative; passing it is an error, not a warning."""
     if forbidden:
         raise InputError("reviewer input must not include: %s" % ", ".join(sorted(forbidden)))
@@ -61,6 +61,10 @@ def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text
     paths = "\n".join("- " + p for p in artifact_paths) or "- (none supplied)"
     if diff_text:  # computed by the controller from Git, so the review does not depend on the host being able to read files
         paths += "\n\nCHANGE UNDER REVIEW (unified diff computed by the controller, not written by the implementer):\n" + diff_text
+    if redactions:  # the reviewer must know that what it reads is not the exact source
+        paths += ("\n\nREDACTION NOTICE: the controller replaced %d secret-like value(s) in the material above with the literal [REDACTED]. "
+                  "The real files contain different text there. Do not report [REDACTED] as a defect, do not guess what it hides, and if a judgement "
+                  "depends on a redacted value say so instead of judging it." % redactions)
     return ("You are an independent reviewer. Do not modify any file. Judge the change only from the task specification, "
             "the listed artifacts, and the verifier result. Do not assume the change works. "
             "Do not run commands to read files: the change is included below when available.\n\n"

@@ -552,6 +552,10 @@ class _Run:
             if not s["checks"] or not s["checks"].get("bundle"):
                 return None, ["CHECKS_NOT_RUN"]
             bundle_path = s["checks"]["bundle"]
+            if s["checks"].get("treeSha256"):  # the evidence belongs to one exact tree; any later change to it is refused
+                now = runner.tree_snapshot(spec.project_root)
+                if now is None or now["treeSha256"] != s["checks"]["treeSha256"]:
+                    return None, ["TREE_CHANGED_SINCE_CHECKS"]
         else:
             bundle_path = spec.bundle if os.path.isabs(spec.bundle) else os.path.join(spec.project_root, spec.bundle)
         root = spec.evidence_root or os.path.dirname(os.path.abspath(bundle_path))
@@ -671,9 +675,14 @@ class _Run:
         threading.Thread(target=watch, daemon=True).start()
         started = time.monotonic()
         error = None
+        before = runner.tree_snapshot(spec.project_root) if spec.commit_check == "git" else None
+        snapshot = None
+        if before is not None:
+            artifacts = ((self.state()["artifacts"] or {}).get("hashes") or {})
+            snapshot = {"treeSha256": before["treeSha256"], "fileCount": before["fileCount"], "changedFiles": dict(sorted(artifacts.items()))}
         try:
             result = runner.run_checks(commands, spec.project_root, spec.run_id, spec.task_id, spec.project_id, spec.commit_sha, out_dir,
-                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining)
+                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining, snapshot=snapshot)
         except runner.Cancelled:
             result, error = None, "CANCELLED"
         except runner.RunnerError as exc:
@@ -690,7 +699,15 @@ class _Run:
             self.append("checks_finished", {"attempt": attempt, "error": error, "bundle": None, "bundleSha256": None, "commands": [], "allPass": False})
             self._block([error], resume=st.REVIEWING)
             return False
+        after = runner.tree_snapshot(spec.project_root) if before is not None else None
+        if before is not None and (after is None or after["treeSha256"] != before["treeSha256"]):  # the commands changed the code they were judging
+            moved = runner.changed_between(before, after)[:20] if after is not None else []
+            self.append("checks_finished", {"attempt": attempt, "error": "TREE_CHANGED_DURING_CHECKS", "changedPaths": moved, "bundle": None, "bundleSha256": None,
+                                            "commands": [], "allPass": False})
+            self._block(["TREE_CHANGED_DURING_CHECKS"], resume=st.REVIEWING)
+            return False
         self.append("checks_finished", {"attempt": attempt, "bundle": result["bundle"], "bundleSha256": result["bundleSha256"], "allPass": result["allPass"],
+                                        "treeSha256": before["treeSha256"] if before is not None else None,
                                         "commands": [{"id": c["id"], "status": c["status"], "exitCode": c["exitCode"], "reasons": c["reasons"]} for c in result["commands"]]})
         return True
 
@@ -722,9 +739,9 @@ class _Run:
         if skip is not None:
             self.append("review", {"skipped": True, "reason": skip, "verdict": None, "required": required})
             return self.to(st.VERIFYING)
-        diff, _ = contextpack.review_pack(spec.project_root, changed, spec.context_max_bytes, spec.context_max_file_bytes) if spec.commit_check == "git" else (None, None)
+        diff, pack_info = contextpack.review_pack(spec.project_root, changed, spec.context_max_bytes, spec.context_max_file_bytes) if spec.commit_check == "git" else (None, None)
         prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"),
-                                             diff_text=diff)
+                                             diff_text=diff, redactions=(pack_info or {}).get("redactions", 0))
         result = self.host_call("review", "reviewer", prompt)
         if result is None:
             return

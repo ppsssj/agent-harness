@@ -87,7 +87,7 @@ MUTANTS = [
     ("unsafe fixer file names accepted", "runner.py", "or not SAFE_FILE.match(rel)", "or False"),
     ("fixer without the file token accepted", "runner.py", "or argv.count(FILES_TOKEN) != 1", "or False"),
     ("context pack includes sensitive names", "contextpack.py", "if SENSITIVE.search(rel):", "if False:"),
-    ("context pack skips redaction", "contextpack.py", "text = redact.redact_text(text)[0]", "text = text"),
+    ("context pack skips redaction", "contextpack.py", "text, hidden = redact.redact_text(text)", "hidden = 0"),
     ("context pack ignores its size limit", "contextpack.py", 'if used + len(block.encode("utf-8")) > max_bytes:', "if False:"),
     ("review pack drops new files", "contextpack.py", "new = [p for p in changed if p not in tracked]", "new = []"),
     ("trace counts one message once per block", "trace.py", "if mid is not None and mid in seen:", "if False:"),
@@ -99,6 +99,12 @@ MUTANTS = [
     ("unknown change size treated as small", "workflow/controller.py", "if lines is None or lines >= spec.review_min_changed_lines:", "if lines is not None and lines >= spec.review_min_changed_lines:"),
     ("retry does not force the review", "workflow/controller.py", 'if s["retries"] > 0:', "if False:"),
     ("context pack recorded again after an approval pause", "workflow/controller.py", "if not repeated:", "if True:"),
+    ("redaction count lost", "contextpack.py", 'entry["redactions"] = hidden', 'entry["redactions"] = 0'),
+    ("reviewer not told about redaction", "roles.py", "if redactions:  # the reviewer must know", "if False:  # the reviewer must know"),
+    ("diff not redacted", "contextpack.py", "diff, hidden = redact.redact_text(diff)", "hidden = 0"),
+    ("tree change during checks ignored", "workflow/controller.py", '(after is None or after["treeSha256"] != before["treeSha256"])', "False"),
+    ("tree change after checks ignored", "workflow/controller.py", 'if now is None or now["treeSha256"] != s["checks"]["treeSha256"]:', "if False:"),
+    ("snapshot not written into the bundle", "runner.py", "if snapshot is not None:  # ties the evidence", "if False:  # ties the evidence"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
@@ -139,7 +145,9 @@ def modules_for(filename):
         return ["test_peephole"]
     if filename.startswith("workflow/"):
         return ["test_workflow"]
-    if filename.startswith("hosts/") or filename == "roles.py":
+    if filename == "roles.py":
+        return ["test_hosts", "test_context"]
+    if filename.startswith("hosts/"):
         return ["test_hosts"]
     if filename == "telemetry.py":
         return ["test_telemetry", "test_hosts"]
@@ -148,7 +156,10 @@ def modules_for(filename):
 
 def main():
     survivors = []
+    only = os.environ.get("MUTANT_FILTER")  # run just the mutants whose label contains this text (for re-aimed patterns)
     for label, filename, old, new in MUTANTS:
+        if only and only not in label:
+            continue
         workdir = tempfile.mkdtemp(prefix="ah02mut-")
         try:
             copy = os.path.join(workdir, "tools")

@@ -133,3 +133,13 @@ Per-call token enforcement; whether `--max-budget-usd` stops a call cleanly; the
 ### Next experiment (needs approval)
 
 Run groups A, B and C of section 5 on the same fresh clone for the second third of P3A-1 (wiring `worker.ts`), three runs each if subscription limits allow; record the same measures; compare only completed-task ratios with the counts shown.
+
+## 8. Follow-up changes before merge (AH-07C, Phase 1)
+
+| Finding | Change |
+| --- | --- |
+| The pack redaction made a reviewer read `[REDACTED]` where the real file has a test string, and it reported a test weakness that did not exist | every pack now counts redactions per file and states in its header, and in a note at the top, that `[REDACTED]` replaces real text; the review pack redacts the diff as well and counts it; the reviewer prompt gets a **REDACTION NOTICE** that forbids reporting `[REDACTED]` as a defect or guessing what it hides, and asks it to say so when a judgement depends on a redacted value |
+| The evidence bundle only named the start commit; the link between the evidence and the files that were actually checked lived in the controller's ledger | the runner now writes `evidence/snapshot.json` into the bundle (tree digest of every tracked and untracked-not-ignored file, file count, the changed files with hashes, base commit, run id). The controller refuses the run if the checks changed the tree (`TREE_CHANGED_DURING_CHECKS`) and refuses verification if the tree changed after the checks (`TREE_CHANGED_SINCE_CHECKS`) |
+| Check on the pilot's own product change | the two files of Peephole PR #81 have the same SHA-256 in the ledger, in the PR commit and on disk; after the test fix the four checks were run again on the exact PR tip tree and the Evidence Verifier said `VERIFIED` with the tree digest in the bundle |
+
+Not shown by this change: a snapshot hash proves which tree was checked, not that the tests are good.
