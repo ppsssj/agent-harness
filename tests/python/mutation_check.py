@@ -78,13 +78,19 @@ MUTANTS = [
     ("exit 0 with reported failures accepted", "runner.py", 'if parsed["failed"] > 0:', "if False:"),
     ("timeout counted as a pass", "runner.py", 'return "FAIL", ["TIMEOUT"]', 'return "PASS", []'),
     ("executable allowlist ignored", "runner.py", "if argv[0] not in allowed:", "if False:"),
-    ("working directory may leave the project", "runner.py", "if not inside(cwd, root) or not os.path.isdir(cwd):", "if False:"),
+    ("working directory may leave the project", "runner.py", "if not inside(cwd, root) or not os.path.isdir(cwd):"+chr(10)+" "*12+"raise RunnerError(\"CWD_OUTSIDE_PROJECT\", \"command", "if False:"+chr(10)+" "*12+"raise RunnerError(\"CWD_OUTSIDE_PROJECT\", \"command"),
     ("evidence may be written inside the project", "runner.py", "if inside(out, root) or inside(root, out):", "if False:"),
+    ("fixer writes outside the scope allowed", "workflow/controller.py", "        if outside:  # detected after the fact, like any other write; the run stops", "        if False:"),
+    ("fixers never run", "workflow/controller.py", "if fixers and not self.run_fixers(fixers):", "if False:"),
+    ("retry gets no check feedback", "workflow/controller.py", "prompt += self.retry_feedback_text()", "pass"),
+    ("token parts not counted", "workflow/budget.py", 'parts_known[key] += field["value"]', "pass"),
+    ("unsafe fixer file names accepted", "runner.py", "or not SAFE_FILE.match(rel)", "or False"),
+    ("fixer without the file token accepted", "runner.py", "or argv.count(FILES_TOKEN) != 1", "or False"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
     ("earlier evidence directory reused", "runner.py", "os.makedirs(out, exist_ok=False)", "os.makedirs(out, exist_ok=True)"),
-    ("cancellation ignored by the runner", "runner.py", "raise Cancelled()", "pass"),
+    ("cancellation ignored by the runner", "runner.py", "if outcome.cancelled:"+chr(10)+" "*20+"raise Cancelled()", "if outcome.cancelled:"+chr(10)+" "*20+"pass"),
     ("profile digest not compared", "workflow/controller.py", "if prof.profile_digest(profile) != spec.checks_digest:", "if False:"),
     ("DRAFT profile accepted by the controller", "workflow/controller.py", 'if profile.get("status") != "APPROVED":', "if False:"),
     ("checks not run before review", "workflow/controller.py", 'if spec.checks_profile and s["lastChecksSeq"] < s["lastImplementFinishSeq"]:', "if False:"),
@@ -111,9 +117,9 @@ MUTANTS = [
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
-        return ["test_runner"]
-    if filename in ("workflow/controller.py", "workflow/spec.py"):
-        return ["test_workflow", "test_runner"]
+        return ["test_runner", "test_fixers"]
+    if filename in ("workflow/controller.py", "workflow/spec.py", "workflow/budget.py"):
+        return ["test_workflow", "test_runner", "test_fixers"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename.startswith("workflow/"):

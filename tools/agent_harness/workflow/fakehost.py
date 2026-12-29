@@ -59,7 +59,8 @@ def _claude_stdout(sc):
     return (json.dumps(event) + "\n").encode("utf-8")
 
 
-def make_factory(script, project_root_for_writes=None):
+def make_factory(script, project_root_for_writes=None, prompts=None):
+    """`prompts`, when a list, receives (role, prompt) for every fake call so tests can check what a host was asked."""
     roles = (script or {}).get("roles", {})
     real = bool((script or {}).get("real", False))
 
@@ -75,10 +76,12 @@ def make_factory(script, project_root_for_writes=None):
         original = adapter.execute
         evidence_cfg = sc.get("evidence")
 
-        def execute(*args, **kwargs):
+        def execute(argv, request, *args, **kwargs):
+            if prompts is not None:
+                prompts.append((role, request.prompt))
             if evidence_cfg is not None:
                 write_evidence(spec.project_root, spec, evidence_cfg)
-            return original(*args, **kwargs)
+            return original(argv, request, *args, **kwargs)
 
         adapter.execute = execute
         return adapter

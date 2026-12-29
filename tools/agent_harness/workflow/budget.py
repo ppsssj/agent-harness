@@ -78,6 +78,7 @@ def usage_from_calls(host_calls, budget):
     """Aggregate recorded host calls. Returns known sums plus how many calls had unknown usage."""
     tokens_known, tokens_unknown_calls = 0, 0
     cost_known, cost_unknown_calls = Decimal(0), 0
+    parts_known = {"inputTokens": 0, "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0}  # reporting only; the budget uses tokensKnown
     for call in host_calls:
         telemetry = call.get("telemetry")
         parts = []
@@ -85,6 +86,10 @@ def usage_from_calls(host_calls, budget):
             parts = [telemetry.get("totalInputTokens"), telemetry.get("outputTokens")]
         if telemetry and all(p and p.get("status") in ("MEASURED", "DERIVED") for p in parts):
             tokens_known += sum(p["value"] for p in parts)
+            for key in parts_known:
+                field = telemetry.get(key)
+                if field and field.get("status") in ("MEASURED", "DERIVED"):
+                    parts_known[key] += field["value"]
         else:
             tokens_unknown_calls += 1
         field = telemetry.get(budget.cost_source) if telemetry else None
@@ -92,7 +97,7 @@ def usage_from_calls(host_calls, budget):
             cost_known += Decimal(field["value"])
         else:
             cost_unknown_calls += 1
-    return {"tokensKnown": tokens_known, "tokensUnknownCalls": tokens_unknown_calls,
+    return {"tokensKnown": tokens_known, "tokenParts": parts_known, "tokensUnknownCalls": tokens_unknown_calls,
             "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
 
 

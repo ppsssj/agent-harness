@@ -69,13 +69,13 @@ class Sandbox:
                 spec[key] = value
         return spec
 
-    def controller(self, script=None, git_head=None, real_hosts_allowed=True, clock=None):
+    def controller(self, script=None, git_head=None, real_hosts_allowed=True, clock=None, prompts=None):
         kwargs = {"real_hosts_allowed": real_hosts_allowed}
         if git_head is not None:
             kwargs["git_head"] = git_head
         if clock is not None:
             kwargs["clock"] = clock
-        return ctl.Controller(self.state, fakehost.make_factory(script or {}), **kwargs)
+        return ctl.Controller(self.state, fakehost.make_factory(script or {}, prompts=prompts), **kwargs)
 
     def events(self, run_id="run-1"):
         return Ledger(self.state, run_id).read()
