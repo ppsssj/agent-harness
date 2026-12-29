@@ -526,7 +526,8 @@ class _Run:
             return
         if result["executionStatus"] == hc.SUCCEEDED and not result.get("policyViolations"):
             hashes = {}
-            for rel in result.get("changedPaths") or []:
+            prior = ((self.state()["artifacts"] or {}).get("hashes") or {})  # files an earlier attempt changed stay part of the work under review
+            for rel in list(prior) + [p for p in (result.get("changedPaths") or []) if p not in prior]:
                 full = os.path.join(self.spec.project_root, *rel.split("/"))
                 if os.path.isfile(full):
                     hashes[rel] = sha256_file(full)

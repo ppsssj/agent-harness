@@ -105,6 +105,7 @@ MUTANTS = [
     ("tree change during checks ignored", "workflow/controller.py", '(after is None or after["treeSha256"] != before["treeSha256"])', "False"),
     ("tree change after checks ignored", "workflow/controller.py", 'if now is None or now["treeSha256"] != s["checks"]["treeSha256"]:', "if False:"),
     ("snapshot not written into the bundle", "runner.py", "if snapshot is not None:  # ties the evidence", "if False:  # ties the evidence"),
+    ("earlier attempt files dropped after a retry", "workflow/controller.py", "for rel in list(prior) + [p for p in", "for rel in [] + [p for p in"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),

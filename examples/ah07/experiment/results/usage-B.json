@@ -1,0 +1,51 @@
+{
+  "byStep": {
+    "implement": {
+      "calls": 1,
+      "durationMs": 130108,
+      "knownTokens": 171773,
+      "unknownUsageCalls": 0
+    }
+  },
+  "calls": [
+    {
+      "cacheWriteTokens": 31442,
+      "cachedInputTokens": 127919,
+      "changedPaths": [
+        "services/preview-worker/worker.ts",
+        "tests/previewWorkerWiring.test.ts"
+      ],
+      "durationMs": 130108,
+      "executionStatus": "SUCCEEDED",
+      "host": null,
+      "hostReportedCost": "0.2625679",
+      "inputTokens": 14,
+      "knownTokens": 171773,
+      "model": "claude-sonnet-5-5",
+      "outputTokens": 12398,
+      "promptBytes": null,
+      "reasoningTokens": 2211,
+      "role": "implementer",
+      "seq": 9,
+      "spawned": true,
+      "step": "implement",
+      "totalInputTokens": 159375,
+      "trace": null,
+      "turns": 14
+    }
+  ],
+  "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing",
+  "totals": {
+    "cacheWriteTokens": 31442,
+    "cachedInputTokens": 127919,
+    "calls": 1,
+    "durationMs": 130108,
+    "hostReportedCost": "0.2625679",
+    "inputTokens": 14,
+    "knownTokens": 171773,
+    "outputTokens": 12398,
+    "totalInputTokens": 159375,
+    "unknownCostCalls": 0,
+    "unknownUsageCalls": 0
+  }
+}

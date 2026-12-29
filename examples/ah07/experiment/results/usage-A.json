@@ -1,0 +1,123 @@
+{
+  "calls": [
+    {
+      "seq": 1,
+      "step": "implement",
+      "role": "implementer",
+      "host": "claude-code",
+      "model": "claude-sonnet-5-5",
+      "executionStatus": "SUCCEEDED",
+      "spawned": true,
+      "durationMs": 129311,
+      "promptBytes": 3671,
+      "inputTokens": 10,
+      "cachedInputTokens": 83181,
+      "cacheWriteTokens": 28731,
+      "outputTokens": 10927,
+      "totalInputTokens": 111922,
+      "reasoningTokens": 2197,
+      "hostReportedCost": "0.2325321",
+      "turns": 12,
+      "changedPaths": [
+        "services/preview-worker/worker.ts",
+        "tests/previewWorkerWiring.test.ts"
+      ],
+      "trace": {
+        "available": true,
+        "modelResponses": {
+          "status": "MEASURED",
+          "value": 5
+        },
+        "toolCalls": {
+          "status": "MEASURED",
+          "value": 11
+        },
+        "toolCallsByName": {
+          "Edit": 6,
+          "Grep": 1,
+          "Read": 3,
+          "Write": 1
+        },
+        "toolResultChars": {
+          "status": "MEASURED",
+          "value": 31877
+        },
+        "toolResultsByName": {
+          "Edit": {
+            "results": 6,
+            "chars": 1038,
+            "maxChars": 173
+          },
+          "Grep": {
+            "results": 1,
+            "chars": 1462,
+            "maxChars": 1462
+          },
+          "Read": {
+            "results": 3,
+            "chars": 29214,
+            "maxChars": 15916
+          },
+          "Write": {
+            "results": 1,
+            "chars": 163,
+            "maxChars": 163
+          }
+        },
+        "firstContextTokens": {
+          "status": "MEASURED",
+          "value": 7762
+        },
+        "lastContextTokens": {
+          "status": "MEASURED",
+          "value": 32540
+        },
+        "sumOfContextTokens": {
+          "status": "MEASURED",
+          "value": 111922
+        },
+        "perResponseOutputTokens": [
+          16,
+          4,
+          9,
+          8,
+          3
+        ]
+      },
+      "knownTokens": 122849
+    }
+  ],
+  "byStep": {
+    "implement": {
+      "calls": 1,
+      "knownTokens": 122849,
+      "unknownUsageCalls": 0,
+      "durationMs": 129311
+    }
+  },
+  "totals": {
+    "calls": 1,
+    "unknownUsageCalls": 0,
+    "inputTokens": 10,
+    "cachedInputTokens": 83181,
+    "cacheWriteTokens": 28731,
+    "outputTokens": 10927,
+    "totalInputTokens": 111922,
+    "knownTokens": 122849,
+    "hostReportedCost": "0.2325321",
+    "unknownCostCalls": 0,
+    "durationMs": 129311
+  },
+  "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing",
+  "group": "A",
+  "hostStatus": {
+    "executionStatus": "SUCCEEDED",
+    "failureReasons": [],
+    "policyViolations": [],
+    "changedPaths": [
+      "services/preview-worker/worker.ts",
+      "tests/previewWorkerWiring.test.ts"
+    ],
+    "timedOut": false
+  }
+}

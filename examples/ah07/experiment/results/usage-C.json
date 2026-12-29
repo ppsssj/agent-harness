@@ -1,0 +1,227 @@
+{
+  "byStep": {
+    "implement": {
+      "calls": 2,
+      "durationMs": 136530,
+      "knownTokens": 130198,
+      "unknownUsageCalls": 0
+    },
+    "review": {
+      "calls": 1,
+      "durationMs": 16311,
+      "knownTokens": 12085,
+      "unknownUsageCalls": 0
+    }
+  },
+  "calls": [
+    {
+      "cacheWriteTokens": 27670,
+      "cachedInputTokens": 47174,
+      "changedPaths": [
+        "services/preview-worker/worker.ts",
+        "tests/previewWorkerWiring.test.ts"
+      ],
+      "durationMs": 124733,
+      "executionStatus": "SUCCEEDED",
+      "host": "claude-code",
+      "hostReportedCost": "0.2229994",
+      "inputTokens": 6,
+      "knownTokens": 85609,
+      "model": "claude-sonnet-5-5",
+      "outputTokens": 10759,
+      "promptBytes": 33442,
+      "reasoningTokens": 2530,
+      "role": "implementer",
+      "seq": 10,
+      "spawned": true,
+      "step": "implement",
+      "totalInputTokens": 74850,
+      "trace": {
+        "available": true,
+        "firstContextTokens": {
+          "status": "MEASURED",
+          "value": 20350
+        },
+        "lastContextTokens": {
+          "status": "MEASURED",
+          "value": 31479
+        },
+        "modelResponses": {
+          "status": "MEASURED",
+          "value": 3
+        },
+        "perResponseOutputTokens": [
+          5,
+          16,
+          6
+        ],
+        "sumOfContextTokens": {
+          "status": "MEASURED",
+          "value": 74850
+        },
+        "toolCalls": {
+          "status": "MEASURED",
+          "value": 9
+        },
+        "toolCallsByName": {
+          "Edit": 7,
+          "Read": 1,
+          "Write": 1
+        },
+        "toolResultChars": {
+          "status": "MEASURED",
+          "value": 1167
+        },
+        "toolResultsByName": {
+          "Edit": {
+            "chars": 749,
+            "maxChars": 107,
+            "results": 7
+          },
+          "Read": {
+            "chars": 255,
+            "maxChars": 255,
+            "results": 1
+          },
+          "Write": {
+            "chars": 163,
+            "maxChars": 163,
+            "results": 1
+          }
+        }
+      },
+      "turns": 10
+    },
+    {
+      "cacheWriteTokens": 16670,
+      "cachedInputTokens": 26958,
+      "changedPaths": [
+        "services/preview-worker/worker.ts"
+      ],
+      "durationMs": 11797,
+      "executionStatus": "SUCCEEDED",
+      "host": "claude-code",
+      "hostReportedCost": "0.0789538",
+      "inputTokens": 4,
+      "knownTokens": 44589,
+      "model": "claude-sonnet-5-5",
+      "outputTokens": 957,
+      "promptBytes": 35825,
+      "reasoningTokens": 199,
+      "role": "implementer",
+      "seq": 32,
+      "spawned": true,
+      "step": "implement",
+      "totalInputTokens": 43632,
+      "trace": {
+        "available": true,
+        "firstContextTokens": {
+          "status": "MEASURED",
+          "value": 21364
+        },
+        "lastContextTokens": {
+          "status": "MEASURED",
+          "value": 22268
+        },
+        "modelResponses": {
+          "status": "MEASURED",
+          "value": 2
+        },
+        "perResponseOutputTokens": [
+          3,
+          197
+        ],
+        "sumOfContextTokens": {
+          "status": "MEASURED",
+          "value": 43632
+        },
+        "toolCalls": {
+          "status": "MEASURED",
+          "value": 2
+        },
+        "toolCallsByName": {
+          "Edit": 2
+        },
+        "toolResultChars": {
+          "status": "MEASURED",
+          "value": 214
+        },
+        "toolResultsByName": {
+          "Edit": {
+            "chars": 214,
+            "maxChars": 107,
+            "results": 2
+          }
+        }
+      },
+      "turns": 3
+    },
+    {
+      "cacheWriteTokens": 7276,
+      "cachedInputTokens": 3223,
+      "changedPaths": [],
+      "durationMs": 16311,
+      "executionStatus": "SUCCEEDED",
+      "host": "claude-code",
+      "hostReportedCost": "0.0452703",
+      "inputTokens": 2,
+      "knownTokens": 12085,
+      "model": "claude-sonnet-5-5",
+      "outputTokens": 1584,
+      "promptBytes": 11309,
+      "reasoningTokens": 913,
+      "role": "reviewer",
+      "seq": 48,
+      "spawned": true,
+      "step": "review",
+      "totalInputTokens": 10501,
+      "trace": {
+        "available": true,
+        "firstContextTokens": {
+          "status": "MEASURED",
+          "value": 10501
+        },
+        "lastContextTokens": {
+          "status": "MEASURED",
+          "value": 10501
+        },
+        "modelResponses": {
+          "status": "MEASURED",
+          "value": 1
+        },
+        "perResponseOutputTokens": [
+          2
+        ],
+        "sumOfContextTokens": {
+          "status": "MEASURED",
+          "value": 10501
+        },
+        "toolCalls": {
+          "status": "MEASURED",
+          "value": 0
+        },
+        "toolCallsByName": {},
+        "toolResultChars": {
+          "status": "MEASURED",
+          "value": 0
+        },
+        "toolResultsByName": {}
+      },
+      "turns": 1
+    }
+  ],
+  "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing",
+  "totals": {
+    "cacheWriteTokens": 51616,
+    "cachedInputTokens": 77355,
+    "calls": 3,
+    "durationMs": 152841,
+    "hostReportedCost": "0.3472235",
+    "inputTokens": 12,
+    "knownTokens": 142283,
+    "outputTokens": 13300,
+    "totalInputTokens": 128983,
+    "unknownCostCalls": 0,
+    "unknownUsageCalls": 0
+  }
+}
