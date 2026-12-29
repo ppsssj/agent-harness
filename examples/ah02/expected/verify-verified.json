@@ -107,6 +107,7 @@
     "passRequiresEvidenceKinds": [
       "test-results"
     ],
+    "passRequiresMinPassedTests": 1,
     "percentDecimals": 2,
     "percentTolerance": "0.01",
     "requireExpectedIdentity": false,
@@ -117,6 +118,7 @@
     "schemaVersion": "ah.policy.v1",
     "valueTolerance": "0"
   },
+  "policyDigest": "229aeaed96273cfeca3e4cba6a504c4fc15840bd03660930f4518ab62a0b046f",
   "projectId": "demo-project",
   "recomputed": {
     "changes": [

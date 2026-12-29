@@ -21,6 +21,7 @@ MUTANTS = [
     ("duplicate content allowed", "evidence.py", 'if digest in seen_hashes and not policy["allowDuplicateContent"]:', "if False:"),
     ("PASS without evidence allowed", "evidence.py", 'if kind not in usable:', "if False:"),
     ("internal errors reuse a verdict exit", "cli.py", "return INTERNAL_ERROR_EXIT", "return 0"),
+    ("empty test results accepted for PASS", "evidence.py", "if passed_total < policy[\"passRequiresMinPassedTests\"]:", "if False:"),
     ("test count compare removed", "evidence.py", "if claimed != actual:", "if False:"),
     ("path traversal segments allowed", "safepath.py", 'if seg in ("", ".", ".."):', "if False:"),
     ("symlink check removed", "safepath.py", "if _is_link_like(st):", "if False:"),

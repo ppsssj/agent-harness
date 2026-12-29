@@ -1,5 +1,6 @@
 """Deterministic evidence verifier. Standard library only; never modifies evidence."""
 import hashlib
+import json
 import re
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal, localcontext
@@ -28,6 +29,7 @@ DEFAULT_POLICY = {
     "requiredClaims": ["outcome"],
     "requiredEvidenceKinds": [],
     "passRequiresEvidenceKinds": ["test-results"],
+    "passRequiresMinPassedTests": 1,
     "minSamples": 3,
     "percentDecimals": 2,
     "percentTolerance": "0.01",
@@ -193,6 +195,8 @@ def load_policy(obj):
             val = policy[key]
             if not isinstance(val, list) or any(v not in KINDS for v in val):
                 errors.add("policy." + key, "must be a list of evidence kinds")
+        if not is_int(policy["passRequiresMinPassedTests"]) or policy["passRequiresMinPassedTests"] < 0:
+            errors.add("policy.passRequiresMinPassedTests", "must be an integer >= 0")
         if not is_int(policy["minSamples"]) or policy["minSamples"] < 1:
             errors.add("policy.minSamples", "must be an integer >= 1")
         if not is_int(policy["percentDecimals"]) or not 0 <= policy["percentDecimals"] <= 10:
@@ -466,6 +470,11 @@ def verify(bundle, evidence_root, policy, expect_run_id=None, expect_commit=None
                     if kind not in usable:
                         problem = ("INSUFFICIENT", "REQUIRED_EVIDENCE_KIND_MISSING", "PASS claimed without usable current evidence of kind '%s'" % kind)
                         break
+            if problem is None and "test-results" in policy["passRequiresEvidenceKinds"]:
+                passed_total = sum(s["content"]["passed"] for s in loaded.values()
+                                   if s["entry"]["kind"] == "test-results" and s["status"] == "OK" and s["entry"].get("role", "current") == "current")
+                if passed_total < policy["passRequiresMinPassedTests"]:
+                    problem = ("INSUFFICIENT", "NO_PASSING_TESTS", "PASS claimed but the test evidence records %d passed test(s); policy requires at least %d" % (passed_total, policy["passRequiresMinPassedTests"]))
             if problem:
                 res.add(cid, *problem)
             else:
@@ -544,11 +553,18 @@ def _finish(bundle, policy, res):
         "exitCode": EXIT_CODES[status],
         "runId": bundle["runId"], "taskId": bundle["taskId"], "projectId": bundle["projectId"], "commitSha": bundle["commitSha"],
         "policy": policy_view(policy),
+        "policyDigest": policy_digest(policy),
         "checks": res.checks,
         "failureReasons": sorted({c["code"] for c in res.checks if c["status"] not in ("PASS", "SKIPPED")}),
         "recomputed": res.recomputed,
         "warnings": res.warnings,
     }
+
+
+def policy_digest(policy):
+    """SHA-256 of the canonical effective policy, so a controller can pin the policy it required."""
+    canonical = json.dumps(policy_view(policy), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def input_invalid_result(message, warnings=None):
