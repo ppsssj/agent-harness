@@ -239,7 +239,7 @@ def changed_line_count(project_root, changed, base="HEAD"):
     return total
 
 
-def review_pack(project_root, changed, max_bytes=DEFAULT_MAX_BYTES, max_file_bytes=DEFAULT_MAX_FILE_BYTES, base="HEAD"):
+def review_pack(project_root, changed, max_bytes=DEFAULT_MAX_BYTES, max_file_bytes=DEFAULT_MAX_FILE_BYTES, base="HEAD", diff_limit=24000):
     """What an independent reviewer sees: a unified diff of tracked changes plus the full text of new (untracked) files.
 
     `git diff HEAD` never lists new files, so a reviewer given only that diff would silently skip them. The returned info says what
@@ -254,7 +254,7 @@ def review_pack(project_root, changed, max_bytes=DEFAULT_MAX_BYTES, max_file_byt
         if _git(root, "ls-files", "--error-unmatch", "--", rel) is not None:  # fails (returns None) for a path Git does not track
             tracked.append(rel)
     new = [p for p in changed if p not in tracked]
-    diff = _git(root, "diff", "--no-color", base, "--", *tracked) if tracked else None
+    diff = _git(root, "diff", "--no-color", base, "--", *tracked, limit=diff_limit) if tracked else None
     parts, hidden = [], 0
     diff_truncated = bool(diff) and diff.rstrip().endswith(DIFF_TRUNCATION_MARK)
     if diff and diff.strip():

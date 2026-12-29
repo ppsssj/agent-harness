@@ -169,6 +169,17 @@ class PackTests(unittest.TestCase):
         self.assertIn("[REDACTED]", body)
         self.assertEqual(info["redactions"], 1)
 
+    def test_the_review_diff_limit_is_a_parameter_and_an_overflow_is_reported(self):
+        self.git("init", "-q")
+        self.git("add", "src/a.py")
+        self.git("commit", "-q", "-m", "x")
+        write(os.path.join(self.root, "src", "a.py"), "".join("value_%d = %d" % (i, i) + chr(10) for i in range(3000)))
+        _, small = contextpack.review_pack(self.root, ["src/a.py"])
+        self.assertTrue(small["diffTruncated"])  # default 24,000 characters: reported, never silent
+        body, large = contextpack.review_pack(self.root, ["src/a.py"], diff_limit=200000)
+        self.assertFalse(large["diffTruncated"])
+        self.assertIn("value_2999 = 2999", body)
+
 
 class BudgetTests(unittest.TestCase):
     def call(self, step, inp, cache_read, cache_write, out):
