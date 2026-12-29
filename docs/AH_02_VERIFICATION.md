@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Windows 11, native | 3.11.9 | Full suite, mutation check, demo, installer tests |
 | WSL Ubuntu 24.04 (Linux 6.18, WSL2) | 3.12.3 | Full suite, mutation check, demo (repository read from the Windows drive mount; temporary fixtures written on the Linux filesystem) |
-| GitHub Actions (Ubuntu and Windows, Python 3.11 and 3.12) | n/a | **NOT RUN at the time of writing**; the workflow `evidence-tools.yml` exists and runs when the PR is pushed. Its result is not claimed here |
+| GitHub Actions (Ubuntu and Windows, Python 3.11 and 3.12) | 3.11, 3.12 | Observed after the PR was opened: `python-tests` PASS on all four matrix cells (ubuntu 3.11, ubuntu 3.12, windows 3.11, windows 3.12), including the mutation check and demo; existing installer jobs (`windows-powershell`, `windows-pwsh`) PASS |
 
 ## Results
 
@@ -86,6 +86,5 @@ Windows, Python 3.11.9: a bundle with 3 evidence files of 5 samples each, 200 ru
 - The prices in the example table are invented; no real price list is encoded anywhere.
 - Trust: a producer who fabricates raw data, hashes, and identity consistently passes (see contract section 8); an out-of-band `--expect-run-id/--expect-commit` narrows but does not remove this. Hardlinks, alternate data streams, signing, and post-read races are not addressed.
 - Goldens are outputs of the code itself at generation time: they detect platform or accidental change, not original correctness (the negative-control tests carry that role).
-- GitHub Actions results for the new workflow were not observed when this was written.
-- Windows tests ran in one environment (Windows 11, Python 3.11.9); Python 3.12 on Windows and Python 3.11 on Linux are covered only by CI, if and when it runs.
+- Local Windows runs used Python 3.11.9 and local Linux used 3.12.3; the other interpreter/OS pairs were observed only through CI.
 - Not measured, by instruction: token or cost savings, AI automation productivity.
