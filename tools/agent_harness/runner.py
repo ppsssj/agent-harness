@@ -299,8 +299,49 @@ def decide(cmd, outcome, parsed):
 
 
 # ---------------------------------------------------------------------- main entry
+def tree_snapshot(project_root, limit=60000):
+    """Digest of the project's working tree: every file Git tracks plus untracked files that are not ignored, hashed by content.
+
+    Returns {"treeSha256", "fileCount", "files": {path: sha256}} or None when the project is not a Git work tree, has too many files,
+    or Git fails. A tracked file that is missing is recorded as "MISSING". The digest changes if any such file changes in any way.
+    """
+    import subprocess
+    root = os.path.realpath(project_root)
+    try:
+        done = subprocess.run(["git", "-C", root, "ls-files", "-z", "-c", "-o", "--exclude-standard"], capture_output=True, timeout=120, shell=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    names = sorted({n for n in done.stdout.decode("utf-8", "replace").split(chr(0)) if n})
+    if len(names) > limit:
+        return None
+    files = {}
+    for rel in names:
+        full = os.path.join(root, *rel.split("/"))
+        try:
+            if os.path.islink(full) or not os.path.isfile(full):
+                files[rel] = "MISSING" if not os.path.lexists(full) else "NOT_A_REGULAR_FILE"
+                continue
+            digest = hashlib.sha256()
+            with open(full, "rb") as handle:
+                for chunk in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(chunk)
+            files[rel] = digest.hexdigest()
+        except OSError:
+            files[rel] = "UNREADABLE"
+    tree = hashlib.sha256(chr(10).join("%s%s%s" % (k, chr(0), files[k]) for k in sorted(files)).encode("utf-8")).hexdigest()
+    return {"treeSha256": tree, "fileCount": len(files), "files": files}
+
+
+def changed_between(before, after):
+    """Paths whose hash differs between two tree_snapshot results (sorted)."""
+    keys = set(before["files"]) | set(after["files"])
+    return sorted(k for k in keys if before["files"].get(k) != after["files"].get(k))
+
+
 def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_dir, *, approved_heavy=(), cancel_event=None,
-               time_budget_s=None, platform=None, parent_env=None):
+               time_budget_s=None, platform=None, parent_env=None, snapshot=None):
     """Execute the profile's verification commands and write evidence plus a bundle under out_dir (which must not exist).
 
     commands: output of validate_commands (already trusted); approved_heavy: ids of heavy commands the caller has an approval for.
@@ -392,6 +433,8 @@ def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_
             claim["evidenceId"] = evidence_id
         claims.append(claim)
         results.append({"id": cid, "status": status, "reasons": reasons, "exitCode": exit_code, "parsed": parsed})
+    if snapshot is not None:  # ties the evidence to the exact tree the commands ran against, not only to the start commit
+        register("snapshot", "other", "snapshot.json", jdump(dict(snapshot, schemaVersion="ah.snapshot.v1", runId=run_id, baseCommit=commit)))
     finished = time.time()
     all_pass = all(r["status"] == "PASS" for r in results)
     first_bad = next((r["exitCode"] for r in results if r["status"] != "PASS" and r["exitCode"]), None)

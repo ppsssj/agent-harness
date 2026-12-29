@@ -14,7 +14,7 @@ import time
 
 import sys
 
-from .. import evidence, jsonutil, profile as prof, roles, runner
+from .. import contextpack, evidence, jsonutil, profile as prof, roles, runner, trace
 from ..hosts import base as hb
 from ..hosts import contract as hc
 from ..jsonutil import InputError
@@ -396,7 +396,8 @@ class _Run:
                 return None
             if not self.gate("host_run", adapter.name, {"maxCalls": self.spec.budget.max_agent_calls, "maxUses": self.spec.budget.max_agent_calls}):
                 return None
-        reasons, timeout = bud.check_before_call(self.spec.budget, s["calls"], s["wallMs"] + s["wallUnknownMs"], s["hostCalls"], self.spec.host_timeout)
+        reasons, timeout = bud.check_before_call(self.spec.budget, s["calls"], s["wallMs"] + s["wallUnknownMs"], s["hostCalls"], self.spec.host_timeout,
+                                                 step=step, prompt_bytes=len(prompt.encode("utf-8")))
         if reasons:
             usage = bud.usage_from_calls(s["hostCalls"], self.spec.budget)
             self.append("budget_blocked", {"reasons": reasons, "calls": s["calls"], "tokensKnown": usage["tokensKnown"], "tokenParts": usage["tokenParts"]})
@@ -429,7 +430,11 @@ class _Run:
         duration = int((time.monotonic() - started) * 1000)
         slim = {k: result.get(k) for k in ("executionStatus", "exitCode", "failureReasons", "policyViolations", "changedPaths", "telemetry",
                                            "telemetryStatus", "resultPath", "timedOut", "cancelled", "unsupported")}
-        slim.update(role=role, step=step, callIndex=call_index, durationMs=duration)
+        slim.update(role=role, step=step, callIndex=call_index, durationMs=duration, promptBytes=len(prompt.encode("utf-8")), host=adapter.name)
+        stdout_path = result.get("stdoutPath")
+        if adapter.name == "claude-code" and stdout_path and os.path.isfile(stdout_path) and os.path.getsize(stdout_path) <= trace.MAX_BYTES:
+            with open(stdout_path, "rb") as handle:
+                slim["trace"] = trace.summarize_claude_stream(handle.read())
         self.append("host_call", slim)
         self.append("step_finished", {"step": step, "role": role, "status": result["executionStatus"], "durationMs": duration, "durationKnown": True})
         if self.cancel_event.is_set() or os.path.exists(flag):
@@ -500,6 +505,19 @@ class _Run:
         if plan:
             prompt += "\n\nPLAN (from the planner, for guidance only):\n" + plan["text"]
         reasons = self.last_retry_reasons()
+        pack_files = list(self.spec.context_files)
+        if pack_files and reasons:  # on a retry the files the previous attempt changed are part of what the model needs to see
+            last = next((e["data"] for e in reversed(self.events) if e["type"] == "host_call" and e["data"].get("role") == "implementer"), None)
+            pack_files += [p for p in (last or {}).get("changedPaths") or [] if p not in pack_files and hb.path_allowed(p, self.spec.write_scope)]
+        if pack_files:
+            text, manifest = contextpack.build_pack(self.spec.project_root, pack_files, self.spec.context_max_bytes, self.spec.context_max_file_bytes)
+            last_pack = next((e for e in reversed(self.events) if e["type"] == "context_pack"), None)
+            last_call = next((e for e in reversed(self.events) if e["type"] == "host_call" and e["data"].get("role") == "implementer"), None)
+            repeated = last_pack is not None and last_pack["data"].get("sha256") == manifest["sha256"] and (last_call is None or last_call["seq"] < last_pack["seq"])
+            if not repeated:  # the step is entered again after an approval pause; the same pack is recorded once per call
+                self.append("context_pack", {"step": "implement", "bytes": manifest["bytes"], "sha256": manifest["sha256"], "omitted": manifest["omitted"],
+                                             "files": [{k: e[k] for k in ("path", "included", "bytes", "sha256", "truncated", "skipped")} for e in manifest["files"]]})
+            prompt += "\n\n" + text
         if reasons:  # feedback is made of verifier/review codes and tool facts, never of the previous model's own claims
             prompt += "\n\nThe previous attempt was rejected. Codes: " + ", ".join(str(r) for r in reasons)[:500]
             prompt += self.retry_feedback_text()
@@ -534,6 +552,10 @@ class _Run:
             if not s["checks"] or not s["checks"].get("bundle"):
                 return None, ["CHECKS_NOT_RUN"]
             bundle_path = s["checks"]["bundle"]
+            if s["checks"].get("treeSha256"):  # the evidence belongs to one exact tree; any later change to it is refused
+                now = runner.tree_snapshot(spec.project_root)
+                if now is None or now["treeSha256"] != s["checks"]["treeSha256"]:
+                    return None, ["TREE_CHANGED_SINCE_CHECKS"]
         else:
             bundle_path = spec.bundle if os.path.isabs(spec.bundle) else os.path.join(spec.project_root, spec.bundle)
         root = spec.evidence_root or os.path.dirname(os.path.abspath(bundle_path))
@@ -653,9 +675,14 @@ class _Run:
         threading.Thread(target=watch, daemon=True).start()
         started = time.monotonic()
         error = None
+        before = runner.tree_snapshot(spec.project_root) if spec.commit_check == "git" else None
+        snapshot = None
+        if before is not None:
+            artifacts = ((self.state()["artifacts"] or {}).get("hashes") or {})
+            snapshot = {"treeSha256": before["treeSha256"], "fileCount": before["fileCount"], "changedFiles": dict(sorted(artifacts.items()))}
         try:
             result = runner.run_checks(commands, spec.project_root, spec.run_id, spec.task_id, spec.project_id, spec.commit_sha, out_dir,
-                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining)
+                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining, snapshot=snapshot)
         except runner.Cancelled:
             result, error = None, "CANCELLED"
         except runner.RunnerError as exc:
@@ -672,7 +699,15 @@ class _Run:
             self.append("checks_finished", {"attempt": attempt, "error": error, "bundle": None, "bundleSha256": None, "commands": [], "allPass": False})
             self._block([error], resume=st.REVIEWING)
             return False
+        after = runner.tree_snapshot(spec.project_root) if before is not None else None
+        if before is not None and (after is None or after["treeSha256"] != before["treeSha256"]):  # the commands changed the code they were judging
+            moved = runner.changed_between(before, after)[:20] if after is not None else []
+            self.append("checks_finished", {"attempt": attempt, "error": "TREE_CHANGED_DURING_CHECKS", "changedPaths": moved, "bundle": None, "bundleSha256": None,
+                                            "commands": [], "allPass": False})
+            self._block(["TREE_CHANGED_DURING_CHECKS"], resume=st.REVIEWING)
+            return False
         self.append("checks_finished", {"attempt": attempt, "bundle": result["bundle"], "bundleSha256": result["bundleSha256"], "allPass": result["allPass"],
+                                        "treeSha256": before["treeSha256"] if before is not None else None,
                                         "commands": [{"id": c["id"], "status": c["status"], "exitCode": c["exitCode"], "reasons": c["reasons"]} for c in result["commands"]]})
         return True
 
@@ -690,6 +725,8 @@ class _Run:
             skip, required = "NO_CHANGES", False
         elif spec.review_mode == "conditional" and all(any(fnmatch_path(p, g) for g in spec.review_skip_globs) for p in changed):
             skip, required = "ONLY_SKIPPABLE_PATHS", False
+        elif spec.review_mode == "risk" and not self.review_triggers(changed, s):
+            skip, required = "NO_RISK_TRIGGER", False
         else:
             required = True
         precheck = None
@@ -702,9 +739,9 @@ class _Run:
         if skip is not None:
             self.append("review", {"skipped": True, "reason": skip, "verdict": None, "required": required})
             return self.to(st.VERIFYING)
-        diff = git_diff_text(spec.project_root, changed) if spec.commit_check == "git" else None
+        diff, pack_info = contextpack.review_pack(spec.project_root, changed, spec.context_max_bytes, spec.context_max_file_bytes) if spec.commit_check == "git" else (None, None)
         prompt = roles.build_reviewer_prompt(spec.implement_prompt, changed, "status: %s; failure reasons: %s" % (precheck["status"], ", ".join(precheck["failureReasons"]) or "none"),
-                                             diff_text=diff)
+                                             diff_text=diff, redactions=(pack_info or {}).get("redactions", 0))
         result = self.host_call("review", "reviewer", prompt)
         if result is None:
             return
@@ -723,6 +760,29 @@ class _Run:
             return self._fail(["RETRY_BUDGET_EXHAUSTED", "REVIEW_BLOCKING_FINDINGS"])
         self.append("retry", {"step": "implement", "reasons": ["REVIEW_BLOCKING_FINDINGS"]})
         self.to(st.IMPLEMENTING, ["REVIEW_BLOCKING_FINDINGS"])
+
+    def review_triggers(self, changed, s):
+        """Reasons a risk-mode review is mandatory (empty list: it may be skipped). Every trigger is decided by code from facts, not by a model."""
+        spec, found = self.spec, []
+        for glob in spec.review_require_globs:
+            if any(fnmatch_path(p, glob) for p in changed):
+                found.append("SENSITIVE_PATH:" + glob)
+        if any(fnmatch_path(p, g) for p in changed for g in spec.review_test_globs):
+            found.append("TEST_FILES_CHANGED")
+        if spec.review_min_changed_lines is not None:
+            lines = contextpack.changed_line_count(spec.project_root, changed) if spec.commit_check == "git" else None
+            if lines is None or lines >= spec.review_min_changed_lines:  # unknown size is treated as large, never as small
+                found.append("LARGE_OR_UNMEASURABLE_CHANGE")
+        if s["retries"] > 0:
+            found.append("CHANGED_AFTER_A_RETRY")
+        if any(e["type"] == "fixers_finished" and e["data"].get("changed") for e in self.events):
+            found.append("FIXER_CHANGED_CODE")
+        checks = next((e["data"] for e in reversed(self.events) if e["type"] == "checks_finished"), None)
+        if checks and any(c["status"] == "NOT_RUN" for c in checks["commands"]):
+            found.append("REQUIRED_CHECK_NOT_RUN")
+        if found:
+            self.append("review_triggers", {"triggers": found})
+        return found
 
     def last_host_result_text(self, result):
         path = result.get("resultPath")

@@ -7,6 +7,9 @@ What is enforced, exactly:
 - tokens and estimated cost: checked only *between* calls against what earlier calls reported. A single
   call can exceed the cap, the hosts offer no live usage limit, and a call whose usage is UNKNOWN makes
   the cap unverifiable (next call blocked by default).
+- finer token policies (same between-calls rule, each independent of the total): output tokens, uncached input
+  (fresh input plus cache writes), and a per-step token cap. Cache reads stay in the total and are never removed from it.
+- prompt size: the one limit on what goes INTO a call that is exact, because the controller builds the prompt (checked before the call).
 """
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -27,11 +30,17 @@ class Budget:
     cost_currency: str = "USD"
     cost_source: str = "listPriceEstimate"
     on_unknown_usage: str = "block"  # "block" or "allow" (then only call/time limits protect the run)
+    max_output_tokens: Optional[int] = None
+    max_uncached_input_tokens: Optional[int] = None  # fresh input + cache writes: what the cache did not already hold
+    max_prompt_bytes: Optional[int] = None
+    step_max_tokens: tuple = ()                      # ((step, cap), ...) for plan / implement / review
 
     def to_dict(self):
         return {"maxAgentCalls": self.max_agent_calls, "maxRetries": self.max_retries, "maxWallSeconds": self.max_wall_seconds,
                 "maxTokens": self.max_tokens, "maxCost": None if self.max_cost is None else str(self.max_cost),
-                "costCurrency": self.cost_currency, "costSource": self.cost_source, "onUnknownUsage": self.on_unknown_usage}
+                "costCurrency": self.cost_currency, "costSource": self.cost_source, "onUnknownUsage": self.on_unknown_usage,
+                "maxOutputTokens": self.max_output_tokens, "maxUncachedInputTokens": self.max_uncached_input_tokens,
+                "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens)}
 
 
 def parse_budget(obj):
@@ -39,7 +48,8 @@ def parse_budget(obj):
         obj = {}
     if not isinstance(obj, dict):
         raise InputError("budget must be an object")
-    allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage"}
+    allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage",
+               "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens"}
     extra = set(obj) - allowed
     if extra:
         raise InputError("unknown budget fields: %s" % sorted(extra))
@@ -70,8 +80,12 @@ def parse_budget(obj):
         raise InputError("budget.costSource must be one of %s" % ", ".join(COST_SOURCES))
     if obj.get("onUnknownUsage", "block") not in ("block", "allow"):
         raise InputError("budget.onUnknownUsage must be block or allow")
+    steps = obj.get("stepMaxTokens", {})
+    if not isinstance(steps, dict) or any(k not in ("plan", "implement", "review") or type(v) is not int or v < 1 for k, v in steps.items()):
+        raise InputError("budget.stepMaxTokens must map plan, implement or review to an integer >= 1")
     return Budget(calls, retries, float(wall), tokens, cost, str(obj.get("costCurrency", "USD")), obj.get("costSource", "listPriceEstimate"),
-                  obj.get("onUnknownUsage", "block"))
+                  obj.get("onUnknownUsage", "block"), integer("maxOutputTokens", None, 1), integer("maxUncachedInputTokens", None, 1),
+                  integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())))
 
 
 def usage_from_calls(host_calls, budget):
@@ -79,6 +93,7 @@ def usage_from_calls(host_calls, budget):
     tokens_known, tokens_unknown_calls = 0, 0
     cost_known, cost_unknown_calls = Decimal(0), 0
     parts_known = {"inputTokens": 0, "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0}  # reporting only; the budget uses tokensKnown
+    by_step = {}
     for call in host_calls:
         telemetry = call.get("telemetry")
         parts = []
@@ -90,18 +105,24 @@ def usage_from_calls(host_calls, budget):
                 field = telemetry.get(key)
                 if field and field.get("status") in ("MEASURED", "DERIVED"):
                     parts_known[key] += field["value"]
+            entry = by_step.setdefault(call.get("step") or "?", {"calls": 0, "tokensKnown": 0, "unknownCalls": 0})
+            entry["calls"] += 1
+            entry["tokensKnown"] += sum(p["value"] for p in parts)
         else:
             tokens_unknown_calls += 1
+            entry = by_step.setdefault(call.get("step") or "?", {"calls": 0, "tokensKnown": 0, "unknownCalls": 0})
+            entry["calls"] += 1
+            entry["unknownCalls"] += 1
         field = telemetry.get(budget.cost_source) if telemetry else None
         if field and field.get("status") in ("MEASURED", "DERIVED") and field.get("currency") == budget.cost_currency:
             cost_known += Decimal(field["value"])
         else:
             cost_unknown_calls += 1
-    return {"tokensKnown": tokens_known, "tokenParts": parts_known, "tokensUnknownCalls": tokens_unknown_calls,
+    return {"tokensKnown": tokens_known, "tokenParts": parts_known, "byStep": by_step, "tokensUnknownCalls": tokens_unknown_calls,
             "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
 
 
-def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout):
+def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, step=None, prompt_bytes=None):
     """Return (reasons, timeout_for_this_call). Empty reasons means the call may start."""
     reasons = []
     if calls >= budget.max_agent_calls:
@@ -115,6 +136,23 @@ def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout):
             reasons.append("TOKEN_BUDGET_UNVERIFIABLE")
         elif usage["tokensKnown"] >= budget.max_tokens:
             reasons.append("TOKEN_BUDGET_EXHAUSTED")
+    parts = usage["tokenParts"]
+    for cap, value, name in ((budget.max_output_tokens, parts["outputTokens"], "OUTPUT_TOKEN_BUDGET"),
+                             (budget.max_uncached_input_tokens, parts["inputTokens"] + parts["cacheWriteTokens"], "UNCACHED_INPUT_BUDGET")):
+        if cap is not None:
+            if usage["tokensUnknownCalls"] and budget.on_unknown_usage == "block":
+                reasons.append(name + "_UNVERIFIABLE")
+            elif value >= cap:
+                reasons.append(name + "_EXHAUSTED")
+    caps = dict(budget.step_max_tokens)
+    if step in caps:
+        entry = usage["byStep"].get(step, {"tokensKnown": 0, "unknownCalls": 0})
+        if entry["unknownCalls"] and budget.on_unknown_usage == "block":
+            reasons.append("STEP_TOKEN_BUDGET_UNVERIFIABLE")
+        elif entry["tokensKnown"] >= caps[step]:
+            reasons.append("STEP_TOKEN_BUDGET_EXHAUSTED")
+    if budget.max_prompt_bytes is not None and prompt_bytes is not None and prompt_bytes > budget.max_prompt_bytes:
+        reasons.append("PROMPT_TOO_LARGE")
     if budget.max_cost is not None:
         if usage["costUnknownCalls"] and budget.on_unknown_usage == "block":
             reasons.append("COST_BUDGET_UNVERIFIABLE")

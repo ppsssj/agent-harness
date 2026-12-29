@@ -38,7 +38,12 @@ def _controller(args, spec_obj):
 
     def factory(role, index, spec):
         host = dict(spec.hosts).get(role, spec.host)
-        return fake_factory(role, index, spec) if host == "fake" else real[host]()
+        if host == "fake":
+            return fake_factory(role, index, spec)
+        adapter = real[host]()
+        if host == "claude":
+            adapter.stream = spec.claude_stream
+        return adapter
 
     # a fake that pretends to be real still needs approvals; real CLIs additionally need both operator keys
     allowed = hosts <= {"fake"} or (bool(args.allow_real_hosts) and os.environ.get("AH_ALLOW_REAL_HOST_EXECUTION") == "1")
@@ -132,6 +137,17 @@ def cmd_status(args):
     return 0 if not out.get("refused") else 5
 
 
+def cmd_usage(args):
+    from . import usage_report
+    from .ledger import Ledger
+    ledger = Ledger(args.state_root, args.run_id)
+    if not ledger.exists():
+        sys.stdout.write(_dump({"runId": args.run_id, "refused": True, "reasons": ["RUN_NOT_FOUND"]}) + "\n")
+        return 5
+    sys.stdout.write(_dump(usage_report.usage_report(ledger.read())) + "\n")
+    return 0
+
+
 def cmd_cancel(args):
     out = ctl.Controller(args.state_root, lambda *a: None).cancel(args.run_id)
     sys.stdout.write(_dump(out) + "\n")
@@ -161,7 +177,7 @@ def register(top):
         p = group.add_parser(name)
         common(p, needs_spec)
         p.set_defaults(func=func)
-    for name, func in (("status", cmd_status), ("cancel", cmd_cancel)):
+    for name, func in (("status", cmd_status), ("cancel", cmd_cancel), ("usage", cmd_usage)):
         p = group.add_parser(name)
         common(p)
         p.add_argument("run_id")
