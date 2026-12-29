@@ -78,6 +78,10 @@ Twenty-one one-line mutants applied to a temporary copy of the tools; the suite 
 
 Windows, Python 3.11.9: a bundle with 3 evidence files of 5 samples each, 200 runs: median 12.7 ms, maximum 20.6 ms. Two evidence files of 100,000 samples each, 5 runs: median 181 ms, maximum 208 ms. These are timings of this program on synthetic data. They say nothing about AI productivity, token savings, or cost reduction, and no such effect was measured.
 
+## Follow-up fixes after this document was first written
+
+An AH-03 review found three defects, fixed in follow-up commits on this branch: F1 a bare `PASS` claim with no evidence was `VERIFIED` (now needs usable current `test-results`, policy `passRequiresEvidenceKinds`); F2 an unexpected exception exited 1, indistinguishable from `FAILED` (now exit 70); F3 zero-test or all-skipped results satisfied `PASS` (now needs `passRequiresMinPassedTests`, default 1). The result also carries `policyDigest`. The test and mutant counts above are from the original AH-02 state; the current counts (101 tests, 24 mutants on this branch at the time of the fix) are in `AH_03_VERIFICATION.md` and `AH_04_VERIFICATION.md`.
+
 ## Limits and what is not verified
 
 - **Real-output compatibility is unverified.** All Claude and Codex inputs are synthetic and written from the documented shapes (Claude Code `--output-format json` result fields, Agent SDK cost-tracking page, Codex `exec --json` event example). Fixture-based compatibility is tested; compatibility with output from actual Claude Code and Codex releases is **not tested** because no headless run was allowed or performed. Real output may carry additional or differently named fields.

@@ -54,6 +54,7 @@ Change formula: `lower_is_better`: `(baseline - candidate) / baseline * 100`; `h
 | `requiredClaims` | `["outcome"]` | claim types that must be present, else `INSUFFICIENT_EVIDENCE` |
 | `requiredEvidenceKinds` | `[]` | evidence kinds that must be present |
 | `passRequiresEvidenceKinds` | `["test-results"]` | a `PASS` outcome claim needs usable current evidence of each kind, else `INSUFFICIENT_EVIDENCE` (added by the AH-03 follow-up for review finding F1; set `[]` to opt out explicitly) |
+| `passRequiresMinPassedTests` | `1` | a `PASS` claim needs at least this many `passed` tests summed over current `test-results` evidence; empty or all-skipped results give `INSUFFICIENT_EVIDENCE` / `NO_PASSING_TESTS` (review finding F3) |
 | `minSamples` | `3` | minimum samples per measurement evidence |
 | `percentDecimals` | `2` | recomputed percent is rounded `ROUND_HALF_UP` to this many places |
 | `percentTolerance` | `"0.01"` | allowed absolute difference (percentage points) after rounding |
@@ -92,6 +93,7 @@ Evidence is read only from beneath a single operator-supplied root. Each path co
 
 - Matching `runId`/`commitSha` between a bundle and its evidence proves internal consistency, **not** authenticity. A producer who fabricates raw data, hashes, and identity consistently will pass.
 - Out-of-band anchors reduce this: the caller (a future run controller, not the agent being checked) supplies `--expect-run-id` and `--expect-commit`; without them the identity check is reported `SKIPPED` with a warning.
+- **The policy is part of the trust boundary.** The verifier applies whatever policy it is given; an agent that can choose the policy file can weaken it (`passRequiresEvidenceKinds: []`, `passRequiresMinPassedTests: 0`, larger tolerances, fewer `requiredClaims`) and turn a failure into a pass. Mitigation, not prevention: the result carries `policyDigest` (SHA-256 of the canonical effective policy) so a controller that owns the policy can compare it with the digest it expects; the policy must come from the project/controller, never from the party being verified.
 - Not covered: signing, attestation, time-of-collection proof, evidence produced by the verified party's own tooling, correctness of the tests themselves, free-text report content, hardlinks, alternate data streams, or race conditions after the single read.
 - A `VERIFIED` result means: *given these files, the structured claims are consistent with them under this policy.*
 

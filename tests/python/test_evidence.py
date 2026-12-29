@@ -218,6 +218,32 @@ class NegativeEvidenceTests(Base):
         self.assertEqual(result["exitCode"], 3)
         self.assertStatus(self.verify(case, NO_TEST_EVIDENCE_POLICY), "VERIFIED")  # explicit opt-out only
 
+    def test_pass_claim_with_empty_or_all_skipped_tests_is_insufficient(self):
+        # review finding F3: zero or all-skipped test results are not evidence that anything passed
+        for passed, skipped in ((0, 0), (0, 5)):
+            with self.subTest(passed=passed, skipped=skipped):
+                shutil.rmtree(self.root, ignore_errors=True)
+                result = self.verify(self.good(passed=passed, failed=0, skipped=skipped))
+                self.assertStatus(result, "INSUFFICIENT_EVIDENCE", "NO_PASSING_TESTS")
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.assertStatus(self.verify(self.good(passed=1, failed=0, skipped=0)), "VERIFIED")
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.assertStatus(self.verify(self.good(passed=0, failed=0, skipped=3), {"schemaVersion": "ah.policy.v1", "passRequiresMinPassedTests": 0}), "VERIFIED")
+
+    def test_baseline_test_results_do_not_satisfy_pass(self):
+        case = b.Case(self.root)
+        case.add("old", "test-results", "old.json", b.tests_content(passed=50, run=b.BASE_RUN, commit=b.BASE_COMMIT), role="baseline",
+                 origin={"runId": b.BASE_RUN, "commitSha": b.BASE_COMMIT})
+        case.bundle["claims"] = [{"type": "outcome", "status": "PASS"}]
+        self.assertStatus(self.verify(case), "INSUFFICIENT_EVIDENCE", "REQUIRED_EVIDENCE_KIND_MISSING")
+
+    def test_policy_digest_pins_the_effective_policy(self):
+        strict = self.verify(self.good())
+        shutil.rmtree(self.root, ignore_errors=True)
+        weak = self.verify(self.good(), {"schemaVersion": "ah.policy.v1", "passRequiresEvidenceKinds": [], "passRequiresMinPassedTests": 0})
+        self.assertNotEqual(strict["policyDigest"], weak["policyDigest"])
+        self.assertEqual(len(strict["policyDigest"]), 64)
+
     def test_pass_claim_with_only_measurement_evidence_is_insufficient(self):
         case = b.Case(self.root)
         case.add("m", "measurements", "m.json", b.measurements_content([1, 2, 3]))
