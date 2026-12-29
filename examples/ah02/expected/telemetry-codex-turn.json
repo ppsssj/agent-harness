@@ -1,0 +1,99 @@
+{
+  "accumulation": "SUMMED_INCREMENTAL_ASSUMED",
+  "agentRole": {
+    "status": "MEASURED",
+    "value": "demo"
+  },
+  "billedCost": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cacheWriteTokens": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cachedInputTokens": {
+    "status": "MEASURED",
+    "value": 24448
+  },
+  "completeness": "COMPLETE",
+  "durationMs": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "executionMode": "subscription-cli",
+  "host": "codex-cli",
+  "hostReportedEstimate": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "inputTokens": {
+    "status": "DERIVED",
+    "value": 315
+  },
+  "listPriceEstimate": {
+    "reason": "MODEL_UNKNOWN",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "model": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "models": [],
+  "outputTokens": {
+    "status": "MEASURED",
+    "value": 122
+  },
+  "provider": "openai",
+  "reasoningTokens": {
+    "status": "MEASURED",
+    "value": 0
+  },
+  "recordId": "d145c56de571bd305ce2a9f8d688eec795fec67be3b6ea393fb64226f0d9f104",
+  "requestCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "retryCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "runId": {
+    "status": "MEASURED",
+    "value": "run-0002"
+  },
+  "schemaVersion": "ah.telemetry.v1",
+  "source": {
+    "events": 4,
+    "format": "codex-jsonl",
+    "sha256": "fc29eaabcb9c75f34606dea95f0553f844248cd2c8a89af0cb15eb1d59817672",
+    "threadId": "synthetic-thread-1",
+    "truncated": false,
+    "turnCount": {
+      "status": "MEASURED",
+      "value": 1
+    }
+  },
+  "subscriptionUsage": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "totalInputTokens": {
+    "status": "MEASURED",
+    "value": 24763
+  },
+  "usageScope": "single_turn",
+  "warnings": [
+    "CODEX_INPUT_INCLUDES_CACHED_IS_INFERRED",
+    "OBSERVED_AT_NOT_SUPPLIED_PRICE_DATE_NOT_CHECKED"
+  ]
+}

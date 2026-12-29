@@ -1,0 +1,105 @@
+{
+  "accumulation": "NONE",
+  "agentRole": {
+    "status": "MEASURED",
+    "value": "demo"
+  },
+  "billedCost": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cacheWriteTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cachedInputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "completeness": "INCOMPLETE",
+  "durationMs": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "executionMode": "subscription-cli",
+  "host": "codex-cli",
+  "hostReportedEstimate": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "inputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "listPriceEstimate": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "model": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "models": [],
+  "outputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "provider": "openai",
+  "reasoningTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "recordId": "5e7d1cdfcba63623024b0eae2cff4be45facf548aefa47176be3b09fc6a1a23f",
+  "requestCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "retryCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "runId": {
+    "status": "MEASURED",
+    "value": "run-0002"
+  },
+  "schemaVersion": "ah.telemetry.v1",
+  "source": {
+    "events": 2,
+    "format": "codex-jsonl",
+    "sha256": "77e99baf584a406fd1352c7958a3aafbced4559dbd84d4c1d58dd07c9fee2b01",
+    "threadId": "synthetic-thread-1",
+    "truncated": false,
+    "turnCount": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    }
+  },
+  "subscriptionUsage": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "totalInputTokens": {
+    "reason": "SOURCE_INCOMPLETE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "usageScope": "unknown",
+  "warnings": [
+    "NO_TURN_COMPLETED_EVENT",
+    "OBSERVED_AT_NOT_SUPPLIED_PRICE_DATE_NOT_CHECKED"
+  ]
+}

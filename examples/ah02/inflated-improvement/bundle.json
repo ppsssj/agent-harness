@@ -1,0 +1,64 @@
+{
+  "claims": [
+    {
+      "status": "PASS",
+      "type": "outcome"
+    },
+    {
+      "evidenceId": "tests",
+      "failed": 0,
+      "passed": 10,
+      "skipped": 1,
+      "type": "tests"
+    },
+    {
+      "evidenceId": "candidate",
+      "max": 82,
+      "median": 80,
+      "min": 78,
+      "type": "measurement_summary"
+    },
+    {
+      "baselineEvidenceId": "baseline",
+      "candidateEvidenceId": "candidate",
+      "claimedChangePercent": 35,
+      "type": "change"
+    }
+  ],
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "evidence": [
+    {
+      "id": "tests",
+      "kind": "test-results",
+      "path": "evidence/tests.json",
+      "sha256": "76517ab6d2ede5b86ad89cdb9590713765222fbb0cd81cf5c73ba71c0f41efa4"
+    },
+    {
+      "id": "baseline",
+      "kind": "measurements",
+      "origin": {
+        "commitSha": "89abcdef0123456789abcdef0123456789abcdef",
+        "runId": "run-0001"
+      },
+      "path": "evidence/baseline.json",
+      "role": "baseline",
+      "sha256": "3ef962c39b7e572bd1d7452d6e3148ae8ad22f553d2d7184a73587da55ab9aea"
+    },
+    {
+      "id": "candidate",
+      "kind": "measurements",
+      "path": "evidence/candidate.json",
+      "sha256": "dd2277698f1688329c4928b0ffee757684a13963201f6b7125c8444192b3da61"
+    }
+  ],
+  "projectId": "demo-project",
+  "run": {
+    "exitCode": 0,
+    "finishedAt": "2026-12-29T10:05:00Z",
+    "startedAt": "2026-12-29T10:00:00Z",
+    "status": "COMPLETED"
+  },
+  "runId": "run-0002",
+  "schemaVersion": "ah.evidence.v1",
+  "taskId": "task-demo"
+}

@@ -1,0 +1,8 @@
+{
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "failed": 1,
+  "passed": 9,
+  "runId": "run-0002",
+  "schemaVersion": "ah.test-results.v1",
+  "skipped": 1
+}

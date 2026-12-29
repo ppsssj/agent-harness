@@ -1,0 +1,26 @@
+name: Evidence tools
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (standard library only)
+        run: python -W error::ResourceWarning -m unittest discover -s tests/python -p "test_*.py"
+      - name: Mutation check
+        run: python tests/python/mutation_check.py
+      - name: Demo
+        run: python examples/ah02/run_demo.py

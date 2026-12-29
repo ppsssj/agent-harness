@@ -77,11 +77,11 @@ Precedence when several apply: `FAILED` > `INTERRUPTED` > `INSUFFICIENT_EVIDENCE
 
 ## 5. Failure conditions the verifier must produce
 
-`HASH_MISMATCH`, `EVIDENCE_FILE_MISSING` (insufficient), `PATH_NOT_ALLOWED` (absolute, drive, UNC, `..`, reserved names, symlink or Windows reparse point at any component, escape from root), `EVIDENCE_TOO_LARGE`, `EVIDENCE_CONTENT_INVALID` (bad JSON, NaN/Infinity, wrong types, negative counts), `RUN_ID_MISMATCH`, `COMMIT_MISMATCH`, `EXPECTED_RUN_ID_MISMATCH`, `EXPECTED_COMMIT_MISMATCH`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_EVIDENCE_PATH`, `DUPLICATE_EVIDENCE_CONTENT`, `TEST_COUNT_MISMATCH`, `OUTCOME_CONTRADICTED`, `STAT_MISMATCH`, `CHANGE_MISMATCH`, `BASELINE_ZERO_OR_NEGATIVE`, `METRIC_MISMATCH`, `TOO_FEW_SAMPLES`, `TIME_ORDER_INVALID`, `REQUIRED_CLAIM_MISSING`, `REQUIRED_EVIDENCE_KIND_MISSING`, `DANGLING_EVIDENCE_REF`, `EXIT_CODE_MISSING`, `RUN_INTERRUPTED`.
+`HASH_MISMATCH`, `EVIDENCE_FILE_MISSING` (insufficient), `PATH_NOT_ALLOWED` (absolute, drive, UNC, `..`, reserved names, symlink or Windows reparse point at any component, escape from root), `EVIDENCE_TOO_LARGE`, `EVIDENCE_CONTENT_INVALID` (bad JSON, NaN/Infinity, wrong types, negative counts), `RUN_ID_MISMATCH`, `COMMIT_MISMATCH`, `EXPECTED_RUN_ID_MISMATCH`, `EXPECTED_COMMIT_MISMATCH`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_EVIDENCE_PATH`, `DUPLICATE_EVIDENCE_CONTENT`, `TEST_COUNT_MISMATCH`, `OUTCOME_CONTRADICTED`, `STAT_MISMATCH`, `CHANGE_MISMATCH`, `BASELINE_ZERO_OR_NEGATIVE`, `METRIC_MISMATCH`, `TOO_FEW_SAMPLES`, `TIME_ORDER_INVALID`, `REQUIRED_CLAIM_MISSING`, `REQUIRED_EVIDENCE_KIND_MISSING`, `DANGLING_EVIDENCE_REF`, `EXIT_CODE_MISSING`, `RUN_INTERRUPTED`, plus (added during implementation) `EVIDENCE_NOT_REGULAR_FILE`, `EVIDENCE_KIND_MISMATCH`, `EVIDENCE_UNUSABLE` (a claim relies on evidence that already failed integrity or content checks).
 
 ## 6. Verification result (`ah.verification-result.v1`)
 
-`status`, `exitCode`, identity fields, `verifierVersion`, `policy` (effective), `checks[]` (`id`, `status` = `PASS`/`FAIL`/`INSUFFICIENT`/`SKIPPED`, `code`, `message`, optional `expected`/`actual`), `failureReasons[]` (codes of non-passing checks), `recomputed` (stats and change values as decimal strings), `warnings[]`. Numbers are emitted as strings to avoid float round-trip.
+`status`, `exitCode`, identity fields, `verifierVersion`, `policy` (effective), `checks[]` (`id`, `status` = `PASS`/`FAIL`/`INSUFFICIENT`/`INTERRUPTED`/`SKIPPED`, `code`, `message`, optional `expected`/`actual`), `failureReasons[]` (codes of non-passing checks), `recomputed` (stats and change values as decimal strings), `warnings[]`. Numbers are emitted as strings to avoid float round-trip.
 
 ## 7. Evidence path safety
 
@@ -102,7 +102,7 @@ Fields: `schemaVersion`, `recordId`, `provider`, `host`, `model` (+ `models[]`),
 
 Rules:
 1. `billedCost` and `subscriptionUsage` are `UNKNOWN` (`NOT_OBSERVABLE_FROM_CLI_OUTPUT`) for both hosts; they are never inferred. The host-reported `total_cost_usd` is a client-side estimate (official docs) and lives in `hostReportedEstimate`.
-2. `listPriceEstimate` is computed only from a price table with `source` and `effectiveFrom`, for a known model, with every priced token class known; otherwise it falls back to the host-reported estimate (basis `HOST_REPORTED`) or `UNKNOWN`. No prices are built into the code.
+2. `listPriceEstimate` is computed only from a price table with `source` and `effectiveFrom`, for a known model, with every needed token class known; otherwise it is `UNKNOWN` with a reason. It never falls back to the host-reported estimate (that stays in `hostReportedEstimate`), so the two are never presented as one number. No prices are built into the code.
 3. `inputTokens` always means uncached input. Claude Code reports uncached input already (documented). Codex's `input_tokens` is treated as including `cached_input_tokens` (**inferred** from the official example where cached <= input; not stated in the pages read), so uncached = input - cached; if cached > input the field is `UNKNOWN` (`SEMANTICS_CONTRADICTED`).
 4. Claude `modelUsage` and `total_cost_usd` are running totals: the last result event wins, they are never summed across events. `usage` is per turn and main-loop only: used (summed) only when `modelUsage` is absent, with scope `main_loop_only`.
 5. Codex `turn.completed.usage` is assumed incremental per turn and summed (`--codex-usage cumulative` switches to last-wins). The assumption is recorded in `accumulation`.
@@ -112,7 +112,7 @@ Rules:
 
 ## 10. Price table (`ah.price-table.v1`)
 
-`id`, `version`, `currency`, `source` (URL), `effectiveFrom` (date), optional `effectiveTo`, `unit` = `per_million_tokens`, `synthetic` (boolean; test tables set `true`), `models`: `{modelId: {input, output, cacheRead?, cacheWrite?, reasoningBilledAs?}}` with decimal strings. A token class without a price entry is not needed for the estimate; a priced class whose token count is `UNKNOWN` makes the estimate `UNKNOWN`. Reasoning tokens > 0 require `reasoningBilledAs: "included_in_output"` or the estimate is `UNKNOWN`.
+`id`, `version`, `currency`, `source` (URL), `effectiveFrom` (date), optional `effectiveTo`, `unit` = `per_million_tokens`, `synthetic` (boolean; test tables set `true`), `models`: `{modelId: {input, output, cacheRead?, cacheWrite?, reasoningBilledAs?}}` with decimal strings. A token class whose price is explicitly `null` is not billed for that model and is ignored. A class with no price key is *unspecified*: it is acceptable only if its measured count is `0`, otherwise the estimate is `UNKNOWN`. A priced class whose token count is `UNKNOWN` makes the estimate `UNKNOWN`. Reasoning tokens > 0 require `reasoningBilledAs: "included_in_output"` or the estimate is `UNKNOWN`.
 
 ## 11. Out of scope
 

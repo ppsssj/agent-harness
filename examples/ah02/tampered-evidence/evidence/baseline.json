@@ -1,0 +1,15 @@
+{
+  "commitSha": "89abcdef0123456789abcdef0123456789abcdef",
+  "direction": "lower_is_better",
+  "metric": "request_latency",
+  "runId": "run-0001",
+  "samples": [
+    100,
+    102,
+    98,
+    101,
+    99
+  ],
+  "schemaVersion": "ah.measurements.v1",
+  "unit": "ms"
+}

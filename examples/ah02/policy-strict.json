@@ -1,0 +1,13 @@
+{
+  "requireExpectedIdentity": true,
+  "requiredClaims": [
+    "outcome",
+    "tests",
+    "change"
+  ],
+  "requiredEvidenceKinds": [
+    "test-results",
+    "measurements"
+  ],
+  "schemaVersion": "ah.policy.v1"
+}

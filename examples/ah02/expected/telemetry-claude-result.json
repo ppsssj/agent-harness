@@ -1,0 +1,104 @@
+{
+  "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+  "agentRole": {
+    "status": "MEASURED",
+    "value": "demo"
+  },
+  "billedCost": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "cacheWriteTokens": {
+    "status": "MEASURED",
+    "value": 3000
+  },
+  "cachedInputTokens": {
+    "status": "MEASURED",
+    "value": 20000
+  },
+  "completeness": "COMPLETE",
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 4200
+  },
+  "executionMode": "subscription-cli",
+  "host": "claude-code",
+  "hostReportedEstimate": {
+    "basis": "HOST_CLIENT_ESTIMATE",
+    "currency": "USD",
+    "status": "MEASURED",
+    "value": "0.0123"
+  },
+  "inputTokens": {
+    "status": "MEASURED",
+    "value": 1200
+  },
+  "listPriceEstimate": {
+    "basis": "PRICE_TABLE",
+    "currency": "USD",
+    "priceTableId": "synthetic-test-prices",
+    "priceTableSynthetic": true,
+    "priceTableVersion": "2026-12-29",
+    "status": "DERIVED",
+    "value": "0.0219"
+  },
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-synthetic-model"
+  },
+  "models": [
+    "claude-synthetic-model"
+  ],
+  "outputTokens": {
+    "status": "MEASURED",
+    "value": 800
+  },
+  "provider": "anthropic",
+  "reasoningTokens": {
+    "reason": "NOT_REPORTED_SEPARATELY",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "recordId": "ef2a8968d590b041198f011e0fe95ed8197a4dda371a81c0087c141e0e3eeef5",
+  "requestCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "retryCount": {
+    "reason": "NOT_REPORTED_BY_SOURCE",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "runId": {
+    "status": "MEASURED",
+    "value": "run-0002"
+  },
+  "schemaVersion": "ah.telemetry.v1",
+  "source": {
+    "events": 1,
+    "format": "claude-json",
+    "resultEvents": 1,
+    "sha256": "dcc1cd8a1ae1d672e71e648987e1d60aa1e8dc2f65981c1aefb7f6d3f23c9daf",
+    "sourceOutcome": "success",
+    "truncated": false,
+    "turnCount": {
+      "status": "MEASURED",
+      "value": 3
+    }
+  },
+  "subscriptionUsage": {
+    "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "totalInputTokens": {
+    "status": "DERIVED",
+    "value": 24200
+  },
+  "usageScope": "whole_tree",
+  "warnings": [
+    "OBSERVED_AT_NOT_SUPPLIED_PRICE_DATE_NOT_CHECKED"
+  ]
+}

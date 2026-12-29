@@ -63,6 +63,10 @@ The next milestone is making the harness straightforward to adopt: a Windows-fir
 
 v0.2 provides a Windows-first, ownership-aware installer for self-contained namespaced Codex and Claude Code skills. Start with a preview; applying changes is explicit. See [Installation](docs/INSTALLATION.md).
 
+## Verification tools (AH-02)
+
+`tools/ah.py` is a standard-library Python CLI with two deterministic helpers: `evidence verify` recomputes structured report claims from raw evidence files (hashes, test counts, statistics, change percent), and `telemetry normalize|summarize` converts Claude Code and Codex usage output into one schema with `UNKNOWN` for unmeasured values. See [docs/AH_02_IMPLEMENTATION.md](docs/AH_02_IMPLEMENTATION.md) and [docs/AH_02_VERIFICATION.md](docs/AH_02_VERIFICATION.md). Verified on synthetic fixtures only.
+
 ## Later roadmap
 
 Potential later areas include security, accessibility, performance, database, deployment, production smoke-testing, incident analysis, an eval runner, and skill quality measurement. They are not implemented here.
