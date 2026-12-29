@@ -203,6 +203,16 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual([(f["path"], f["included"]) for f in event["files"]], [("src/ctx.py", True), (".env", False)])
         self.assertEqual(event["omitted"], [".env"])
 
+    def test_the_pack_is_recorded_once_even_when_the_step_restarts_after_an_approval_pause(self):
+        spec = self.box.spec(context={"files": ["src/ctx.py"]}, gates=[{"action": "rerun_interrupted_step", "target": "implement:implementer", "before": "implement"}])
+        controller = self.box.controller({"roles": {"implementer": [sb.impl()], "reviewer": [sb.review()]}})
+        first = controller.run(spec)
+        self.assertEqual(first["state"], "APPROVAL_REQUIRED")
+        digest = first["pendingApproval"]["digest"]
+        controller.approve("run-1", digest, "tester", "")
+        controller.resume(spec)
+        self.assertEqual(self.types().count("context_pack"), 1)
+
     def test_a_prompt_over_the_byte_cap_stops_before_any_call(self):
         out, prompts = self.run_it({"roles": {"implementer": [sb.impl()]}}, context={"files": ["src/ctx.py"]}, budget={"maxAgentCalls": 4, "maxPromptBytes": 1024})
         self.assertEqual((out["state"], out["reasons"], out["agentCalls"]), ("BLOCKED", ["PROMPT_TOO_LARGE"], 0))

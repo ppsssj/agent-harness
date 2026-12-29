@@ -81,6 +81,55 @@ Configuration: dedicated fresh clone at the pinned commit `ebf08c8`; pilot-scope
 
 If any of 1 to 5 fails, the run is a failure and its resources count in full. No second run is started automatically.
 
-## 7. Results
+## 7. Pilot result (one run, `p3a-1a-run-1`)
 
-(Filled after the run.)
+**Outcome: `COMPLETED`.** All six pre-fixed criteria were met. Product change preserved as a Draft PR in the Peephole repository (#81, not merged); the original working repositories were not touched.
+
+| Criterion | Result |
+| --- | --- |
+| 1. controller state | `COMPLETED` |
+| 2. required checks and verifier | `format`, `lint`, `typecheck`, `unit-tests` all `PASS` from the runner (3,287 passed, 0 failed, 157 skipped; the baseline was 3,277 passed); Evidence Verifier `VERIFIED` twice (before and after the review), bound to `p3a-1a-run-1` and commit `ebf08c8` |
+| 3. scope | two new files, no existing file modified, no policy violation |
+| 4. independent review | a fresh Claude Code session ran (mandatory: triggers `SENSITIVE_PATH:services/preview-worker/*` and `TEST_FILES_CHANGED`) and ended `NO_BLOCKING_FINDINGS` |
+| 5. limits | 2 calls of 4, 42,661 known tokens of 150,000, about 166 s of steps of 600 s; no finer cap hit; no retry |
+| 6. contract inspection (manual reading, not verifier evidence) | exports, field allowlist, correlation-id rule, comment on metric labels, monotonic default clock, clamped integer durations, unknown queue wait (`queueWaitKnown`), unknown code mapped to `UNKNOWN`, no spread, sink exceptions and rejected promises swallowed: all present in the 164-line module |
+
+### Tokens and calls (known values; Claude Code, model `claude-sonnet-5-5`)
+
+| Step | Input | Cache read | Cache write | Output | Known total | Turns | Host cost estimate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Implement | 4 | 13,839 | 10,813 | 4,563 | 29,219 | 3 | 0.0903 |
+| Review (fresh session) | 2 | 3,223 | 8,892 | 1,325 | 13,442 | 1 | 0.0491 |
+| **Run** | 6 | 17,062 | 19,705 | 5,888 | **42,661** | | **0.1394** (host estimate, not billing; subscription usage UNKNOWN) |
+
+Calls: 2 CLI executions, no retry, no Codex call. Manual interventions: 3 commands (start, one approval, resume); no file or code edit during the run. Defect found in the run: the context-pack record was appended twice after the approval pause (fixed, with a test and a mutant). Step times: implement 100.0 s, formatter 4.6 s (1.3 s of it the program; it changed nothing), checks 44.4 s, review 16.6 s.
+
+### What the stream trace showed (the first real stream sample)
+
+| Fact | Value |
+| --- | --- |
+| implementer tool calls | 2, both `Write`; **no Read, Grep or Glob**: the pack replaced the exploration |
+| implementer context per response | 10,034 then 14,622 tokens; their sum, 24,656, equals the host's total input (4 + 13,839 + 10,813) exactly, so the trace and the host totals reconcile |
+| reviewer | 1 response, no tool call, context 12,117 (equals 2 + 3,223 + 8,892) |
+| `num_turns` 3 vs 2 responses seen | the totals match the 2 responses; why the host counts 3 is UNKNOWN |
+| per-response output tokens in the stream (16 and 154, 3) | do not add up to the host's output (4,563, 1,325): they are snapshots taken while streaming, so they are not used for any figure |
+| duration | 100 s for about 4.5k output tokens: the time was spent generating the code, not reading |
+
+### Findings
+
+1. The pack and the stated project facts coincided with a first-pass success (no exploration turns, formatted, lint and types clean). Which of the pack, the prompt's strictness hints, or the smaller task caused it cannot be separated from one run.
+2. **Redaction changes what the reviewer reads.** The pack redacts secret-shaped text; the test fixture `ghp_...` was shown to the reviewer as `[REDACTED]`, and the reviewer commented that the test did not check the input. The file really contains the string. The cost is a possible spurious remark; the safety rule stays, but a future change should mark redactions so a reviewer knows.
+3. The review notes (not blocking): the rejecting-sink test cannot detect an unhandled rejection; two clock tests use a single fixed value. Recorded in the Peephole PR.
+4. Fixer ran and changed nothing: for this change it was not needed; its value for the earlier failure was shown offline (AH-07A).
+
+### What can be compared, and what cannot
+
+Not comparable as a rate: P3A-1 (266,314 tokens, `BLOCKED`) was about three times the scope with a different prompt, no pack, no hints, a Codex reviewer and no fixer. Allowed statements: this run was `COMPLETED` within all limits; its 42,661 known tokens are a measured value for this task; the first real stream showed zero search calls. Not allowed: a percentage saving, or that the pack, routing or fixer caused the difference.
+
+### Not verified
+
+Per-call token enforcement; whether `--max-budget-usd` stops a call cleanly; the effect of each technique separately; the same task under groups A and B (section 5); behaviour on a task that needs real exploration; Codex review quality or cost; repeatability (one run).
+
+### Next experiment (needs approval)
+
+Run groups A, B and C of section 5 on the same fresh clone for the second third of P3A-1 (wiring `worker.ts`), three runs each if subscription limits allow; record the same measures; compare only completed-task ratios with the counts shown.

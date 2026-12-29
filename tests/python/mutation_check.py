@@ -98,6 +98,7 @@ MUTANTS = [
     ("risk review always skipped", "workflow/controller.py", 'elif spec.review_mode == "risk" and not self.review_triggers(changed, s):', 'elif spec.review_mode == "risk":'),
     ("unknown change size treated as small", "workflow/controller.py", "if lines is None or lines >= spec.review_min_changed_lines:", "if lines is not None and lines >= spec.review_min_changed_lines:"),
     ("retry does not force the review", "workflow/controller.py", 'if s["retries"] > 0:', "if False:"),
+    ("context pack recorded again after an approval pause", "workflow/controller.py", "if not repeated:", "if True:"),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),

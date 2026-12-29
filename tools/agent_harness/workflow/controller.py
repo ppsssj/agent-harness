@@ -511,8 +511,12 @@ class _Run:
             pack_files += [p for p in (last or {}).get("changedPaths") or [] if p not in pack_files and hb.path_allowed(p, self.spec.write_scope)]
         if pack_files:
             text, manifest = contextpack.build_pack(self.spec.project_root, pack_files, self.spec.context_max_bytes, self.spec.context_max_file_bytes)
-            self.append("context_pack", {"step": "implement", "bytes": manifest["bytes"], "sha256": manifest["sha256"], "omitted": manifest["omitted"],
-                                         "files": [{k: e[k] for k in ("path", "included", "bytes", "sha256", "truncated", "skipped")} for e in manifest["files"]]})
+            last_pack = next((e for e in reversed(self.events) if e["type"] == "context_pack"), None)
+            last_call = next((e for e in reversed(self.events) if e["type"] == "host_call" and e["data"].get("role") == "implementer"), None)
+            repeated = last_pack is not None and last_pack["data"].get("sha256") == manifest["sha256"] and (last_call is None or last_call["seq"] < last_pack["seq"])
+            if not repeated:  # the step is entered again after an approval pause; the same pack is recorded once per call
+                self.append("context_pack", {"step": "implement", "bytes": manifest["bytes"], "sha256": manifest["sha256"], "omitted": manifest["omitted"],
+                                             "files": [{k: e[k] for k in ("path", "included", "bytes", "sha256", "truncated", "skipped")} for e in manifest["files"]]})
             prompt += "\n\n" + text
         if reasons:  # feedback is made of verifier/review codes and tool facts, never of the previous model's own claims
             prompt += "\n\nThe previous attempt was rejected. Codes: " + ", ".join(str(r) for r in reasons)[:500]
