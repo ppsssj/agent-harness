@@ -430,7 +430,7 @@ class _Run:
             done.set()
         duration = int((time.monotonic() - started) * 1000)
         slim = {k: result.get(k) for k in ("executionStatus", "exitCode", "failureReasons", "policyViolations", "changedPaths", "telemetry",
-                                           "telemetryStatus", "resultPath", "timedOut", "cancelled", "unsupported")}
+                                           "telemetryStatus", "resultPath", "timedOut", "cancelled", "unsupported", "partialUsage", "sessionId")}
         slim.update(role=role, step=step, callIndex=call_index, durationMs=duration, promptBytes=len(prompt.encode("utf-8")), host=adapter.name)
         stdout_path = result.get("stdoutPath")
         if adapter.name == "claude-code" and stdout_path and os.path.isfile(stdout_path) and os.path.getsize(stdout_path) <= trace.MAX_BYTES:
@@ -524,7 +524,7 @@ class _Run:
                 if unlocated:
                     fallback = "NO_LOCATION_PRINTED_BY:" + ",".join(unlocated)
                 else:
-                    text, manifest = contextpack.excerpt_pack(self.spec.project_root, locations, retry_changed, self.spec.context_excerpt_lines, self.spec.context_max_bytes)
+                    text, manifest = contextpack.excerpt_pack(self.spec.project_root, locations, retry_changed, self.spec.context_excerpt_lines, self.spec.context_max_bytes, also_readable=pack_files)
                     if manifest["complete"] and text:
                         mode = "excerpts"
                     elif manifest["complete"]:

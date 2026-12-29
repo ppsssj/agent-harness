@@ -1,0 +1,200 @@
+{
+  "arm": "R1",
+  "executionStatus": "SUCCEEDED",
+  "failureReasons": [],
+  "policyViolations": [],
+  "changedPaths": [
+    "services/preview-worker/workerLog.ts"
+  ],
+  "totals": {
+    "calls": 1,
+    "unknownUsageCalls": 0,
+    "inputTokens": 4,
+    "cachedInputTokens": 20492,
+    "cacheWriteTokens": 13057,
+    "outputTokens": 225,
+    "totalInputTokens": 33553,
+    "knownTokens": 33778,
+    "hostReportedCost": "0.0565352",
+    "unknownCostCalls": 0,
+    "durationMs": 4766,
+    "usageSourceDisagreementCalls": 0,
+    "partialObservedInputSideTokens": 0
+  },
+  "call": {
+    "seq": 1,
+    "step": "implement",
+    "role": "implementer",
+    "host": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "executionStatus": "SUCCEEDED",
+    "spawned": true,
+    "durationMs": 4766,
+    "promptBytes": 23702,
+    "inputTokens": 4,
+    "cachedInputTokens": 20492,
+    "cacheWriteTokens": 13057,
+    "outputTokens": 225,
+    "totalInputTokens": 33553,
+    "reasoningTokens": 0,
+    "hostReportedCost": "0.0565352",
+    "turns": 2,
+    "usageSources": null,
+    "partialUsage": null,
+    "sessionId": "c6e7b4f4-c2fc-470e-8539-e20a222b7d4f",
+    "changedPaths": [
+      "services/preview-worker/workerLog.ts"
+    ],
+    "trace": {
+      "available": true,
+      "modelResponses": {
+        "status": "MEASURED",
+        "value": 2
+      },
+      "toolCalls": {
+        "status": "MEASURED",
+        "value": 1
+      },
+      "toolCallsByName": {
+        "Edit": 1
+      },
+      "toolResultChars": {
+        "status": "MEASURED",
+        "value": 76
+      },
+      "toolResultsByName": {
+        "Edit": {
+          "results": 1,
+          "chars": 76,
+          "maxChars": 76
+        }
+      },
+      "firstContextTokens": {
+        "status": "MEASURED",
+        "value": 16687
+      },
+      "lastContextTokens": {
+        "status": "MEASURED",
+        "value": 16866
+      },
+      "sumOfContextTokens": {
+        "status": "MEASURED",
+        "value": 33553
+      },
+      "perResponseOutputTokens": [
+        16,
+        76
+      ]
+    },
+    "usageSourcesAgree": null,
+    "perRunKnownTokens": null,
+    "knownTokens": 33778
+  },
+  "usageSamples": [
+    {
+      "seconds": 0.55,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 0
+    },
+    {
+      "seconds": 1.06,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 1.58,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 2.12,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 2.62,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2327
+    },
+    {
+      "seconds": 3.12,
+      "inputSideTokens": 16687,
+      "responses": 1,
+      "streamBytes": 12064
+    },
+    {
+      "seconds": 3.66,
+      "inputSideTokens": 16687,
+      "responses": 1,
+      "streamBytes": 12064
+    },
+    {
+      "seconds": 4.19,
+      "inputSideTokens": 33553,
+      "responses": 2,
+      "streamBytes": 16211
+    },
+    {
+      "seconds": 4.72,
+      "inputSideTokens": 33553,
+      "responses": 2,
+      "streamBytes": 16211
+    }
+  ],
+  "info": {
+    "arm": "R1",
+    "contextMode": "full",
+    "fallback": null,
+    "packBytes": 21849,
+    "packSha256": "a9329a47d4725a433cd07e574a795111cdc2817f7e31ffbbc42204b05a6d2f52",
+    "promptBytes": 23702,
+    "promptSha256": "0f561d9c7c518467167282e3b1097332cf2b88741edacfb9dda811717b7646d7",
+    "feedbackSha256": "92ce9172586d58aace67682b46f26da07397ff0c29167f89257c770738bbb0b9",
+    "gate": {
+      "allPass": false,
+      "failedChecks": [
+        "unit-tests"
+      ],
+      "treeBefore": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+      "treeAfter": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+      "locations": [
+        [
+          "tests/previewWorkerLog.test.ts",
+          92
+        ]
+      ]
+    },
+    "files": [
+      {
+        "path": "services/preview-worker/workerLoop.ts",
+        "ranges": null,
+        "included": true,
+        "bytes": 6949
+      },
+      {
+        "path": "tests/previewWorkerLog.test.ts",
+        "ranges": null,
+        "included": true,
+        "bytes": 5940
+      },
+      {
+        "path": "services/preview-api/ports.ts",
+        "ranges": null,
+        "included": true,
+        "bytes": 2327
+      },
+      {
+        "path": "services/preview-worker/workerLog.ts",
+        "ranges": null,
+        "included": true,
+        "bytes": 6260
+      }
+    ]
+  },
+  "replyText": "I changed `duration()` in `services/preview-worker/workerLog.ts` to return 0 when the rounded value isn't finite or is negative. A backwards clock now gives 0 instead of -50. I haven't run the checks."
+}

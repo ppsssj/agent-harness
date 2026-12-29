@@ -128,6 +128,14 @@ MUTANTS = [
     ("checks-only accepts any profile digest", "workflow/cli_workflow.py", "or prof.profile_digest(profile) != args.profile_digest:", "or False:"),
     ("unknown token class priced as zero", "workflow/usage_report.py", "if any(v is None for v in parts.values()):", "if False:"),
     ("resumed-session usage not flagged", "telemetry.py", "if model_total > run_total:", "if False:"),
+    ("pointer replace window collapsed", "workflow/ledger.py", "REPLACE_RETRY_SECONDS = 10.0", "REPLACE_RETRY_SECONDS = 0.0"),
+    ("pointer replace retry cadence made constant", "workflow/ledger.py", "time.sleep(wait * (0.5 + random.random()))", "time.sleep(0.05)"),
+    ("excerpt ignores the readable context files", "contextpack.py", "changed = set(changed) | set(also_readable)", "changed = set(changed)"),
+    ("usage sources always reported as agreeing", "telemetry.py", '"agree": model_total == run_total}', '"agree": True}'),
+    ("model usage below run usage not flagged", "telemetry.py", "elif model_total < run_total:", "elif False:"),
+    ("interrupted call loses its partial usage", "hosts/base.py", "                if responses:  # the final usage", "                if False:  # the final usage"),
+    ("disagreeing calls not counted", "workflow/usage_report.py", 'if row["usageSourcesAgree"] is False:', "if False:"),
+    ("partial observation counted as known", "workflow/usage_report.py", 'totals["partialObservedInputSideTokens"] += row["partialUsage"].get("observedInputSideTokens") or 0', 'totals["knownTokens"] += row["partialUsage"].get("observedInputSideTokens") or 0'),
     ("empty logs counted as duplicates", "evidence.py", "if data and digest in seen_hashes", "if digest in seen_hashes"),
     ("codex prompts for approval again", "hosts/codex.py", '"-c", "approval_policy=never", ', ""),
     ("heavy commands run without approval", "runner.py", 'elif cmd["heavy"] and cid not in approved_heavy:', "elif False:"),
@@ -160,7 +168,9 @@ def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
         return ["test_runner", "test_fixers", "test_adaptive"]
-    if filename in ("contextpack.py", "trace.py", "workflow/usage_report.py", "workflow/routing.py", "workflow/cli_workflow.py", "hosts/stream_usage.py"):
+    if filename == "workflow/usage_report.py":
+        return ["test_usage_accounting", "test_context", "test_adaptive"]
+    if filename in ("contextpack.py", "trace.py", "workflow/routing.py", "workflow/cli_workflow.py", "hosts/stream_usage.py"):
         return ["test_context", "test_adaptive"]
     if filename in ("hosts/process.py", "hosts/base.py"):
         return ["test_hosts", "test_adaptive"]
@@ -168,6 +178,8 @@ def modules_for(filename):
         return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
+    if filename == "workflow/ledger.py":
+        return ["test_atomic_write", "test_workflow"]
     if filename.startswith("workflow/"):
         return ["test_workflow"]
     if filename == "roles.py":
@@ -175,7 +187,7 @@ def modules_for(filename):
     if filename.startswith("hosts/"):
         return ["test_hosts"]
     if filename == "telemetry.py":
-        return ["test_telemetry", "test_hosts", "test_session_experiment"]
+        return ["test_telemetry", "test_hosts", "test_session_experiment", "test_usage_accounting"]
     return ["test_evidence", "test_cli"]
 
 

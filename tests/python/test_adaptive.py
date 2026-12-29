@@ -85,6 +85,11 @@ class StreamCapProcessTests(unittest.TestCase):
         self.assertTrue(any(w.startswith("MONITOR_STOP:STREAM_INPUT_TOKEN_CAP:") for w in result["warnings"]))
         self.assertLess(elapsed, 20)  # the mock would have run for 44 s: the child was killed
         self.assertFalse(bud.host_failure_retriable(result))  # repeating a call that hit its cap would only spend the same again
+        partial = result["partialUsage"]  # AH-10: the final usage stays UNKNOWN, what the stream showed before the stop is kept as a lower bound
+        self.assertGreaterEqual(partial["responsesObserved"], 1)
+        self.assertGreaterEqual(partial["observedInputSideTokens"], 25000)
+        self.assertEqual(partial["basis"], "STREAM_LOWER_BOUND_OUTPUT_UNKNOWN")
+        self.assertEqual(result["telemetry"]["totalInputTokens"]["status"], "UNKNOWN")
 
     def test_without_a_cap_without_the_stream_or_below_the_cap_nothing_is_stopped(self):
         lines = [stream_line(i) for i in range(3)]
@@ -232,6 +237,21 @@ class ContextAdaptiveTests(unittest.TestCase):
         self.assertFalse(contextpack.excerpt_pack(self.root, [], {"src/big.py"})[1]["complete"])  # nothing located: never claimed complete
         formatting = contextpack.excerpt_pack(self.root, [("src/big.py", 0, "formatting")], {"src/big.py"})
         self.assertEqual((formatting[0], formatting[1]["complete"]), (None, True))  # a file-level problem needs no excerpt
+
+    def test_a_failure_in_an_unchanged_file_the_first_pack_showed_is_excerpted_but_no_other_file_is(self):
+        locations = [("src/stable.py", 1, "assertion failed")]
+        text, manifest = contextpack.excerpt_pack(self.root, locations, {"src/big.py"}, window=5, also_readable=["src/stable.py", "src/big.py"])
+        self.assertTrue(manifest["complete"])  # AH-10: the failing test file is unchanged but was in the first pack
+        self.assertEqual(manifest["files"][0]["path"], "src/stable.py")
+        self.assertIsNotNone(text)
+        other = contextpack.excerpt_pack(self.root, locations, {"src/big.py"}, window=5, also_readable=["src/big.py"])
+        self.assertFalse(other[1]["complete"])  # a file that was neither changed nor in the first pack stays unmapped (so the retry falls back to the full pack)
+        self.assertEqual(other[1]["unmapped"][0]["reason"], "NOT_A_CHANGED_FILE")
+        two = contextpack.excerpt_pack(self.root, [("src/big.py", 50, "a"), ("src/stable.py", 1, "b")], {"src/big.py"}, window=3, also_readable=["src/stable.py"])
+        self.assertTrue(two[1]["complete"])  # a failure that spans a changed file and an unchanged context file maps both
+        self.assertEqual(sorted(f["path"] for f in two[1]["files"]), ["src/big.py", "src/stable.py"])
+        secret = contextpack.excerpt_pack(self.root, [(".env", 1, "x")], set(), also_readable=[".env"])
+        self.assertFalse(secret[1]["complete"])  # a sensitive path is refused even when listed
 
 
 class RetryContextTests(FixerBase):

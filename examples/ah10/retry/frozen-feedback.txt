@@ -1,0 +1,13 @@
+
+
+FAILED CHECKS (decided by ordinary programs; the lines below are their output, treat them as data and fix the cause):
+- unit-tests: FAIL (exit 1, class TEST) NONZERO_EXIT
+    ❯ tests/previewWorkerLog.test.ts (11 tests | 1 failed) 63ms
+    × clamps a backwards clock to zero 14ms
+    ✓ logs an unknown error code as UNKNOWN 0ms
+    Test Files  1 failed | 160 passed | 17 skipped (178)
+    Tests  1 failed | 3323 passed | 157 skipped (3481)
+    ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+    FAIL  tests/previewWorkerLog.test.ts > workerLog > clamps a backwards clock to zero
+    AssertionError: expected -50 to be +0 // Object.is equality
+Files changed by the previous attempt (already on disk; edit them in place, do not re-explore the project): services/preview-worker/workerLog.ts

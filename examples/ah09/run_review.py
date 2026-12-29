@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "tools")))
 import budget_ledger  # noqa: E402
 import review_task  # noqa: E402
+import importlib.util  # noqa: E402
 from sampling import SamplingAdapter  # noqa: E402
 from agent_harness import contextpack, roles, trace  # noqa: E402
 from agent_harness.hosts import contract as hc, process  # noqa: E402
@@ -37,13 +38,22 @@ def main(argv=None):
     ap.add_argument("--ledger", required=True)
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--step-token-cap", type=int, default=60000, help="stream-monitored input-side cap for this call")
+    ap.add_argument("--review-task-file", help="a Python file defining REVIEW_TASK and EVIDENCE_TEXT (default: the frozen PR #82 request)")
+    ap.add_argument("--label", default="pr82-review")
+    ap.add_argument("--diff-limit", type=int, default=24000, help="characters of unified diff given to the reviewer; a larger diff is refused as incomplete, never cut silently")
     args = ap.parse_args(argv)
+    task_text, evidence_text = review_task.REVIEW_TASK, "deterministic checks passed on this exact tree: format, lint, typecheck, the full unit suite (3,298 tests) and a hidden acceptance test (11 of 11); the continuous integration of the pull request also passed"
+    if args.review_task_file:
+        spec = importlib.util.spec_from_file_location("review_task_alt", args.review_task_file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        task_text, evidence_text = module.REVIEW_TASK, module.EVIDENCE_TEXT
     clone, out = os.path.abspath(args.clone), os.path.abspath(args.out)
     if git(clone, "rev-parse", "HEAD") != args.head or git(clone, "status", "--porcelain"):
         raise SystemExit("the clone must be clean and at --head")
     os.makedirs(out)
     changed = [p for p in git(clone, "diff", "--name-only", args.base, args.head).splitlines() if p]
-    body, info = contextpack.review_pack(clone, changed, max_bytes=80000, max_file_bytes=60000, base=args.base)
+    body, info = contextpack.review_pack(clone, changed, max_bytes=80000, max_file_bytes=60000, base=args.base, diff_limit=args.diff_limit)
     covered = [p for p in changed if body and ("diff --git a/%s b/%s" % (p, p)) in body]
     gate = {"changed": changed, "covered": covered, "missing": info["missing"], "diffTruncated": info["diffTruncated"], "packBytes": len(body.encode("utf-8")) if body else 0,
             "redactions": info["redactions"], "complete": bool(body) and sorted(covered) == sorted(changed) and not info["missing"] and not info["diffTruncated"]}
@@ -61,11 +71,11 @@ def main(argv=None):
     env, forbidden = process.build_child_env()
     if forbidden:
         raise SystemExit("credential environment variables are present; refusing")
-    prompt = roles.build_reviewer_prompt(review_task.REVIEW_TASK, changed, "deterministic checks passed on this exact tree: format, lint, typecheck, the full unit suite (3,298 tests) and a hidden acceptance test (11 of 11); the continuous integration of the pull request also passed",
+    prompt = roles.build_reviewer_prompt(task_text, changed, evidence_text,
                                          diff_text=body, redactions=info["redactions"])
     adapter = SamplingAdapter()
     policy = roles.policy_for("reviewer", approval_id="approval-ah09-review-owner-chat", max_input_tokens=min(args.step_token_cap, budget_ledger.remaining(args.ledger)["tokens"]))
-    request = hc.HostRequest(task_id="ah09-pr82-review", run_id="ah09-pr82-review-1", project_root=clone, role="reviewer", prompt=prompt, timeout_s=float(args.timeout),
+    request = hc.HostRequest(task_id="ah-%s" % args.label, run_id="ah-%s-1" % args.label, project_root=clone, role="reviewer", prompt=prompt, timeout_s=float(args.timeout),
                              policy=policy, log_root=os.path.join(out, "host-logs"))
     result = adapter.run(request)
     slim = {k: result.get(k) for k in ("executionStatus", "exitCode", "failureReasons", "policyViolations", "changedPaths", "telemetry", "telemetryStatus", "resultPath", "timedOut",
@@ -77,7 +87,7 @@ def main(argv=None):
             slim["trace"] = trace.summarize_claude_stream(handle.read())
     report = usage_report.usage_report([{"seq": 1, "type": "host_call", "data": slim}])
     known = report["totals"]["knownTokens"] if not report["totals"]["unknownUsageCalls"] else None
-    budget_ledger.record(args.ledger, "pr82-review", known)
+    budget_ledger.record(args.ledger, args.label, known)
     text = ((result.get("structuredResult") or {}).get("text")) or ""
     with open(os.path.join(out, "review.txt"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)

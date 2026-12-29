@@ -1,0 +1,37 @@
+{
+  "arm": "R2",
+  "contextMode": "excerpts",
+  "fallback": null,
+  "packBytes": 1722,
+  "packSha256": "af125ee08bc50547220e99896023b96a7338e10cc42080228cd079a979b81c36",
+  "promptBytes": 3433,
+  "promptSha256": "4b90c55c6f8cbee8e67a63bffb930e574c4c71da0d7450dc88dbacb8faba2b97",
+  "feedbackSha256": "92ce9172586d58aace67682b46f26da07397ff0c29167f89257c770738bbb0b9",
+  "gate": {
+    "allPass": false,
+    "failedChecks": [
+      "unit-tests"
+    ],
+    "treeBefore": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+    "treeAfter": "1db5f339af387b06a65c83e5ec460a0e6987dcc2f00fedaabd46900e47926bb9",
+    "locations": [
+      [
+        "tests/previewWorkerLog.test.ts",
+        92
+      ]
+    ]
+  },
+  "files": [
+    {
+      "path": "tests/previewWorkerLog.test.ts",
+      "ranges": [
+        [
+          72,
+          112
+        ]
+      ],
+      "included": true,
+      "bytes": null
+    }
+  ]
+}
