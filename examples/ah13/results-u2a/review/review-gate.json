@@ -1,0 +1,15 @@
+{
+  "changed": [
+    "src/shared/jsxPropsLabel.ts",
+    "src/test/jsxPropsLabel.test.ts"
+  ],
+  "covered": [
+    "src/shared/jsxPropsLabel.ts",
+    "src/test/jsxPropsLabel.test.ts"
+  ],
+  "missing": [],
+  "diffTruncated": false,
+  "packBytes": 5504,
+  "redactions": 0,
+  "complete": true
+}

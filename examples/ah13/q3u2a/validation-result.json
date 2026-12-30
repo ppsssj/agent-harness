@@ -1,0 +1,174 @@
+{
+  "cleanPasses": true,
+  "defects": [
+    {
+      "name": "default row limit 4",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary more than three props: three rows and an exact +N more",
+        "summary rows are the props passed at the most sites first, ties by nam"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "row length 25",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary long values are cut at 24 characters with an ellipsis; the ful",
+        "summary the cut counts characters, not UTF-16 units: no broken surroga"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "site count ignored in the order",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary rows are the props passed at the most sites first, ties by nam"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "locale order for ties",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary rows are the props passed at the most sites first, ties by nam"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "React key shown as a prop",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a React key is not a prop the component receives: never a row "
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "more wording capitalised",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary more than three props: three rows and an exact +N more",
+        "summary the row limit is a parameter: 0, 1, 2 and a large value; anyth"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "more count is every prop",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary up to three props are all shown and nothing is said about more",
+        "summary more than three props: three rows and an exact +N more"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "variants off by one",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a prop with different values at different sites shows the most"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "cut by UTF-16 units",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary the cut counts characters, not UTF-16 units: no broken surroga"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "cut boundary off by one",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary long values are cut at 24 characters with an ellipsis; the ful"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "no ellipsis",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary long values are cut at 24 characters with an ellipsis; the ful",
+        "summary the cut counts characters, not UTF-16 units: no broken surroga"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "invalid limit accepted",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary the row limit is a parameter: 0, 1, 2 and a large value; anyth"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "unknown spread never flagged",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a spread of unknown content is flagged and never turned into r",
+        "summary a spread that is the only thing at a site still gives a label "
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "children flag from the site count",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a spread that is the only thing at a site still gives a label ",
+        "summary children are reported as a flag, not as a prop row"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "input projection mutated",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary the input is not changed, the result is plain data, and the re"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "full text is the cut text",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a row reads name=value as the source wrote it, never a resolve",
+        "summary long values are cut at 24 characters with an ellipsis; the ful"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "least common value shown",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary a prop with different values at different sites shows the most"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "+0 more shown",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary an empty projection gives an empty, complete label",
+        "summary up to three props are all shown and nothing is said about more"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "limit zero means default",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "summary the row limit is a parameter: 0, 1, 2 and a large value; anyth"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "empty value text invented",
+      "result": "SURVIVED",
+      "firstFailedTests": [],
+      "compileExit": 0
+    }
+  ],
+  "killed": 19,
+  "total": 20
+}

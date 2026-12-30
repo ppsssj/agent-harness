@@ -1,0 +1,7 @@
+{
+ "cogic.experimental.renderer": "webgl",
+ "cogic.experimental.semanticZoomPolicy": "adaptive",
+ "cogic.experimental.adaptiveParams": {
+  "fixedGeometry": "d2"
+ }
+}

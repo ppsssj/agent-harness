@@ -1,0 +1,38 @@
+**What I reviewed:** only the diff and the verifier result. I did not run anything.
+
+**1. Contract rules.** I found no deviation.
+- **Candidates and key exclusion:** `jsxPropsLabel.ts` `propsLabelFrom` filters on `delivered !== "no"`. Keys are therefore never rows and never counted, and `react-version-dependent` stays a candidate.
+- **Order:** the comparator is `b.passedAtSites - a.passedAtSites || compareUnits(...)`. `<` and `>` on strings compare UTF-16 code units, so the name order is not locale order.
+- **Limit:** `effectiveLimit` accepts only `Number.isInteger(limit) && limit >= 0`. NaN, negatives, fractions and Infinity fall back to the default, and 0 gives no rows.
+- **moreCount and moreText:** `moreCount` is `candidates.length - shown.length`. `moreText` is `` `+${moreCount} more` `` when it is above 0, otherwise `null`.
+- **Row text:** `rowFor` counts characters with `Array.from`, so surrogate pairs are never cut. It truncates only when there are more than 24 characters, keeping 23 plus `…`, which gives exactly 24. A precomposed Korean syllable counts as one. Decomposed jamo would count as several code points, which matches the "code points" wording.
+- **Flags:** `unknownSpread` is `!projection.complete`. `hasChildren` is `childrenSites > 0`. An empty projection gives the specified zero object.
+
+**2. Different values for one prop.**
+- The row shows only the first (most common) value. The reader is told about the others by `variants`, which is `values.length - 1`.
+- The count is right for values that differ in kind but not in text, provided the projection keeps one entry per distinct (kind, display). I could not read `jsxPropsProjection.ts`, so I am assuming that.
+- The label module does not merge or deduplicate values, so it collapses nothing silently.
+- The row has no marker beyond the number `variants`. For example, `a=1` with `variants: 1` has no visible "+1" in `text`. That is within the contract and not a defect.
+- `entry.values` is never empty in practice. If it were, `fullText` would be `name=` and `variants` 0, with no crash.
+
+**3. Immutability, plain data, order independence, special names.**
+- `.filter` returns a new array, so `.sort` does not touch `projection.props`. Frozen input is fine.
+- The result is built only from strings, numbers, booleans and `null`, so it is plain data.
+- The comparator has a total tie-break on name, so the result does not depend on site order, apart from the unlikely case of duplicate names.
+- Prop names are only used as string values, never as object keys. `__proto__` and `constructor` therefore cannot affect `Object.prototype`.
+
+**4. Resolving or inventing.** Nothing is resolved or invented. Only `display` strings the projection recorded are shown. Spread contents are not guessed; they appear only as the `unknownSpread` flag.
+
+**5. Test sufficiency.** The five tests pass and cover the main paths. These behaviours are untested, and none of them is blocking:
+- The 24 and 25 character boundary. Only a 30-emoji case is tested.
+- Korean text and a mixed BMP/astral cut.
+- `react-version-dependent` being included.
+- Code-unit order against locale order, such as uppercase before lowercase.
+- Passing a custom limit that is a valid positive integer.
+- `variants` for values that differ in kind but not in text.
+- "No mutation" is not asserted. Freezing the input is the only check, and it would throw only in strict mode.
+- `siteCount` passthrough and `moreText` for N greater than 1.
+
+The most useful additions would be the boundary, the ordering and the variants cases.
+
+VERDICT: NO_BLOCKING_FINDINGS

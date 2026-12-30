@@ -44,3 +44,7 @@ Mutation check: 162 mutants, 161 killed. The 10 mutants added for this change ar
 ## What this does not do
 
 It cannot know that an argument is a path or that a path is wrong: a path that is well-formed but points at the wrong directory still passes the preflight and fails the check. That failure is retried as an ordinary failure (and its class is `UNKNOWN`), exactly the situation the policy refuses to decide on without evidence. A cheaper guard for it (running the unchanged tree through the commands first) was not added: a baseline legitimately fails when the new tests do not exist yet.
+
+## Effect on the earlier freezes (recorded, not re-frozen)
+
+`examples/ah11/q3u1/FREEZE.json` lists `tools/agent_harness/runner.py` (the Mocha parser). This change edits that file on purpose, so `freeze.py --check` of AH-11 now reports `CHANGED tools/agent_harness/runner.py`. The AH-12 run used the runner exactly as frozen (the check passed immediately before it, see `docs/AH_12_Q3U1_RESULTS.md`); the freeze is **not** re-written, because a freeze describes the state at its date. The AH-13 freeze (`examples/ah13/q3u2a/FREEZE.json`) covers the runner and controller as changed here.

@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "ah.profile.v1",
+  "profileId": "cogic",
+  "version": "0.3.1-q3",
+  "status": "DRAFT",
+  "description": "Cogic profile for the Q3 props units (AH-13). Successor of the AH-11 DRAFT (0.1.0-draft) and of the restricted profile used in AH-12 (0.2.0 and 0.2.1, kept in examples/ah12/results). It stays DRAFT in the repository: the owner approves it per run, and the copy given to the controller lives outside the project with its own digest. There is NO format check, because Cogic has no formatter; eslint is the only style gate and nothing here pretends otherwise. UI VERIFICATION RULE (owner, AH-13): verify Cogic's user interface with the existing Playwright-based Electron harness (e2e/b7-adaptive/layers.mjs and examples/ah13/visual/baseline_capture.mjs), which drives the app through the page and never takes the PC's real mouse or keyboard. Screen-coordinate automation that drives the real input devices of Windows (SendInput, mouse_event, SendKeys, SetCursorPos) is not used. If it cannot be avoided it needs the owner's approval first (approval action input_device_control). The user must be able to keep using the PC while a verification runs.",
+  "commands": {
+    "notes": "lint and lint-webview are the project's own scripts (0 errors required; the warning baseline is 7 in the webview and many in src). typecheck is tsc --noEmit. compile-q3 compiles the project into a build directory OUTSIDE the project so that no out/ artefact appears, and unit-tests runs mocha (tdd) on the compiled Q3 tests only: the pure modules need no VS Code. host-tests is the real VS Code suite (npm test, downloads and starts VS Code, needs media/webview built first by npm run build:all); it is heavy, needs the recorded heavy_host_test approval, and is not a required check of the pure units. Paths in argv use forward slashes: a backslash path written in a script can turn into control characters, which the loader now refuses (AH-13). v0.3.1: host-tests is no longer listed here. A listed heavy command raises an approval gate on every run and a denial ends the run (seen in AH-13), and it opens a real VS Code window on the user's screen. The real-host suite is run on its own, with its own approval, as `npm run build:all` then `npm test`. UI VERIFICATION RULE (owner, AH-13): verify Cogic's user interface with the existing Playwright-based Electron harness (e2e/b7-adaptive/layers.mjs and examples/ah13/visual/baseline_capture.mjs), which drives the app through the page and never takes the PC's real mouse or keyboard. Screen-coordinate automation that drives the real input devices of Windows (SendInput, mouse_event, SendKeys, SetCursorPos) is not used. If it cannot be avoided it needs the owner's approval first (approval action input_device_control). The user must be able to keep using the PC while a verification runs.",
+    "allowedExecutables": [
+      "npm",
+      "npx",
+      "node"
+    ],
+    "verify": [
+      {
+        "id": "lint",
+        "argv": [
+          "npm",
+          "run",
+          "-s",
+          "lint"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "lint-webview",
+        "argv": [
+          "npm",
+          "--prefix",
+          "webview-ui",
+          "run",
+          "-s",
+          "lint"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "typecheck",
+        "argv": [
+          "npx",
+          "tsc",
+          "-p",
+          "./",
+          "--noEmit"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "compile-q3",
+        "argv": [
+          "npx",
+          "tsc",
+          "-p",
+          "./",
+          "--outDir",
+          "C:/dev/harness-runs/ah13-q3/build"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "unit-tests",
+        "argv": [
+          "npx",
+          "mocha",
+          "--ui",
+          "tdd",
+          "C:/dev/harness-runs/ah13-q3/build/test/jsxProps*.test.js"
+        ],
+        "produces": "test-results",
+        "parser": "mocha",
+        "timeoutSeconds": 300
+      }
+    ]
+  },
+  "evidence": {
+    "requiredKinds": [
+      "test-results"
+    ],
+    "requiredChecks": [
+      "lint",
+      "lint-webview",
+      "typecheck",
+      "compile-q3",
+      "unit-tests"
+    ],
+    "policy": {
+      "schemaVersion": "ah.policy.v1",
+      "requiredClaims": [
+        "outcome",
+        "tests"
+      ],
+      "requiredEvidenceKinds": [
+        "test-results"
+      ],
+      "requiredChecks": [
+        "lint",
+        "lint-webview",
+        "typecheck",
+        "compile-q3",
+        "unit-tests"
+      ],
+      "passRequiresEvidenceKinds": [
+        "test-results"
+      ],
+      "passRequiresMinPassedTests": 1,
+      "minSamples": 3,
+      "minPercentileTailSamples": 1,
+      "percentDecimals": 0,
+      "percentTolerance": "0",
+      "valueTolerance": "0.05",
+      "allowDuplicateContent": false,
+      "requireExpectedIdentity": true
+    }
+  },
+  "approvals": {
+    "required": [
+      {
+        "action": "merge_main",
+        "reason": "merging is performed by a human"
+      },
+      {
+        "action": "deploy_release",
+        "reason": "no release, VSIX publication or Marketplace upload before the study ends and the owner decides; the survey build never changes"
+      },
+      {
+        "action": "real_ai_workflow",
+        "reason": "any real Claude Code multi-step workflow run"
+      },
+      {
+        "action": "paid_api_call",
+        "reason": "API-key execution is out of scope"
+      },
+      {
+        "action": "credential_change",
+        "reason": "publisher tokens and credentials"
+      },
+      {
+        "action": "git_history_rewrite",
+        "reason": "tags and research history are never rewritten"
+      },
+      {
+        "action": "delete_evidence",
+        "reason": "evidence directories are the audit record"
+      },
+      {
+        "action": "heavy_host_test",
+        "reason": "npm test downloads and starts a VS Code test instance"
+      },
+      {
+        "action": "input_device_control",
+        "reason": "driving the real mouse or keyboard of the user's PC (screen-coordinate automation); UI checks use the Playwright Electron harness instead"
+      }
+    ]
+  },
+  "roles": {
+    "planner": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "implementer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [
+        "src/shared/jsxPropsLabel.ts",
+        "src/test/jsxPropsLabel.test.ts"
+      ],
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write"
+      ]
+    },
+    "reviewer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "verifier": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": []
+    },
+    "reporter": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": [
+        "read"
+      ]
+    }
+  },
+  "protected": {
+    "globs": [
+      "docs/thesis-experiments/**",
+      "docs/post-study/**",
+      "docs/product-refinement/**",
+      "docs/p2*/**",
+      "experiments/**",
+      "test-workspace/**",
+      "scripts/package-vsix.mjs",
+      "scripts/verify-vsix.mjs",
+      "package.json",
+      "package-lock.json",
+      "webview-ui/package.json",
+      "webview-ui/package-lock.json",
+      "LICENSE",
+      "CHANGELOG.md",
+      ".github/**",
+      ".agent-harness/**",
+      "evidence/**"
+    ],
+    "notes": "Research results, study evidence, baselines, the packaging scripts, manifests and the licence are never writable by the implementing agent. The survey build (tag v0.3.0, its VSIX and its install environment) is out of reach of every harness run: no run may touch the frozen checkout, change the version participants use, or publish anything. The evidence root and the controller state directory must live outside the project. UI VERIFICATION RULE (owner, AH-13): verify Cogic's user interface with the existing Playwright-based Electron harness (e2e/b7-adaptive/layers.mjs and examples/ah13/visual/baseline_capture.mjs), which drives the app through the page and never takes the PC's real mouse or keyboard. Screen-coordinate automation that drives the real input devices of Windows (SendInput, mouse_event, SendKeys, SetCursorPos) is not used. If it cannot be avoided it needs the owner's approval first (approval action input_device_control). The user must be able to keep using the PC while a verification runs."
+  }
+}
