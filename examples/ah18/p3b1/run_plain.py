@@ -4,7 +4,7 @@
   run_plain.py --worktree DIR --prompt-file F --out DIR [--gate] [--cap 300000] [--timeout 1800] [--model claude-sonnet-5-5]
 
 A+ adds one Stop hook (gate.py): the four repository checks and the scope check, at most AH_GATE_MAX (2) continuations.
-Host flags mirror the harness adapter (`--setting-sources user`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, stream-json) except the
+The shell is the host's PowerShell tool. Host flags mirror the harness adapter (`--setting-sources user`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, stream-json) except the
 tool set: Bash, Read, Edit, Write, Grep, Glob. The input-side token cap is enforced from outside by the same stream monitor the harness uses (completed mode):
 the host itself cannot cap a call. Subscription authentication only; an API key in the environment is refused.
 """
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 from agent_harness.hosts import process, stream_usage  # noqa: E402
 
-TOOLS = "Bash,Read,Edit,Write,Grep,Glob"
+TOOLS = "PowerShell,Read,Edit,Write,Grep,Glob"  # this Windows host offers PowerShell, not Bash (found in AH-18: a requested Bash is silently dropped)
 
 
 def build_argv(model, gate_settings=None):
@@ -30,7 +30,7 @@ def build_argv(model, gate_settings=None):
 
 
 def gate_settings(path):
-    command = '"%s" "%s"' % (sys.executable, os.path.join(HERE, "gate.py"))
+    command = "python " + os.path.join(HERE, "gate.py").replace(chr(92), "/")  # no quotes: works in cmd, PowerShell and bash when the path has no spaces
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         json.dump({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command}]}]}}, handle, indent=1)
     return path

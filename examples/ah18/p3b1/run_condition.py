@@ -41,8 +41,9 @@ def models_in(logs):
     return sorted(found)
 
 
-def main(cond):
-    base = os.path.join(RUNS, "runs", cond.replace("+", "plus"))
+def main(cond, label=None):
+    label = label or cond.replace("+", "plus")  # a re-run of a condition gets its own directory; earlier directories are never touched
+    base = os.path.join(RUNS, "runs", label)
     wt, out, state, evidence = (os.path.join(base, n) for n in ("wt", "out", "state", "evidence"))
     os.makedirs(base)
     record = {"condition": cond, "startedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "worktree": wt, "startCommit": START, "steps": []}
@@ -70,7 +71,7 @@ def main(cond):
         spec = os.path.join(base, "spec.json")
         digest = open(os.path.join(RUNS, "trusted", "profile.digest")).read().strip()
         made = run([sys.executable, os.path.join(HERE, "..", "make_spec.py"), "--condition", cond, "--product", "peephole", "--project", wt, "--sha", START,
-                    "--task-id", "p3b1", "--run-id", "p3b1-%s-1" % cond, "--prompt-file", prompt, "--scope"] + SCOPE + ["--context"] + CONTEXT +
+                    "--task-id", "p3b1", "--run-id", "p3b1-%s-1" % label, "--prompt-file", prompt, "--scope"] + SCOPE + ["--context"] + CONTEXT +
                    ["--checks-profile", os.path.join(RUNS, "trusted", "profile.json"), "--checks-digest", digest, "--checks-output", evidence, "--out", spec])
         if made.returncode:
             raise SystemExit(made.stderr)
@@ -80,17 +81,17 @@ def main(cond):
         pend = json.loads(first.stdout).get("pendingApproval")
         record["steps"].append({"run": json.loads(first.stdout).get("state")})
         if pend:
-            run([sys.executable, ah, "workflow", "approve", "p3b1-%s-1" % cond, "--state-root", state, "--digest", pend["digest"], "--approver",
+            run([sys.executable, ah, "workflow", "approve", "p3b1-%s-1" % label, "--state-root", state, "--digest", pend["digest"], "--approver",
                  "owner (chat approval of the AH-18 Peephole P3B-1 pilot, condition %s)" % cond], env=env)
             last = run([sys.executable, ah, "workflow", "resume", spec, "--state-root", state, "--allow-real-hosts", "--report", "json"], env=env)
             record["finalState"] = json.loads(last.stdout)
             record["resumeStderr"] = last.stderr[-500:]
-        usage = run([sys.executable, ah, "workflow", "usage", "p3b1-%s-1" % cond, "--state-root", state, "--report", "json"], env=env)
+        usage = run([sys.executable, ah, "workflow", "usage", "p3b1-%s-1" % label, "--state-root", state, "--report", "json"], env=env)
         record["usage"] = json.loads(usage.stdout) if usage.stdout.strip().startswith("{") else usage.stdout[-500:]
-        for root, _, files in os.walk(os.path.join(state, "p3b1-%s-1" % cond, "host-logs")):
+        for root, _, files in os.walk(os.path.join(state, "p3b1-%s-1" % label, "host-logs")):
             logs += [os.path.join(root, f) for f in files if f.startswith("stdout")]
     record["runSeconds"] = round(time.monotonic() - t1, 1)
-    others = ["ah18-p3b1/runs/" + c.replace("+", "plus").lower() + "/" for c in ("A", "A+", "B", "C") if c != cond]
+    others = ["ah18-p3b1/runs/" + d.lower() + "/" for d in os.listdir(os.path.join(RUNS, "runs")) if d != label]
     forbid = others + ["ah18-prepcheck", "ah18-guard", "harness-opt", "agent-harness", "ah18-harness-b", "ah18-p3b1/trusted", "ah18-p3b1/prompt"]
     forbid = [f for f in forbid if f]
     record["audit"] = audit_access.audit(logs, wt, forbid) if logs else {"verdict": "NO_LOG"}
@@ -108,4 +109,4 @@ def main(cond):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

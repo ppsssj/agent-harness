@@ -94,7 +94,8 @@ class LauncherTests(Tmp):
         argv = run.build_argv("claude-sonnet-5-5")
         for flag in ("--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands", "stream-json", "claude-sonnet-5-5"):
             self.assertIn(flag, argv)
-        self.assertIn("Bash", argv[argv.index("--tools") + 1])
+        self.assertIn("PowerShell", argv[argv.index("--tools") + 1])
+        self.assertNotIn("Bash", argv[argv.index("--tools") + 1])
         self.assertNotIn("--settings", argv)
         self.assertEqual(run.build_argv("m", "g.json")[-2:], ["--settings", "g.json"])
         path = run.gate_settings(os.path.join(self.dir, "s.json"))
