@@ -1,5 +1,7 @@
 # Open-source based AI development environment: source-level survey, measurements, and a staged benchmark plan
 
+Update 2026-12-31: Stage 0 for Serena and RTK was run afterwards: see `OSS_STAGE0_RESULTS.md` (both failed their pre-declared gates).
+
 Status: **research and plan only.** Nothing was installed, configured, forked or run beyond reading source, GitHub metadata and local files. No AI call was made for this survey. What was measured is stated in section 3 (all on local data, deterministic); what is not measured is marked **UNMEASURED**. The frozen Agent Harness engine is not extended; its assets are reused only where listed in section 9.
 
 Sources read: shallow clones of `obra/superpowers` (522986d), `oraios/serena` (8fbaa08), `rtk-ai/rtk` (71ee889, branch `develop`), `openai/codex-plugin-cc` (db52e28), `microsoft/playwright-cli` (030f1f2), the npm package `ccusage@20.1.7`, the `anomalyco/opencode` README and issues; GitHub issue searches (counts are search hits, not triaged bugs).
