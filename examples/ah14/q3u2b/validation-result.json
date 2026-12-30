@@ -1,0 +1,219 @@
+{
+  "cleanPasses": true,
+  "defects": [
+    {
+      "name": "site line always plural",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the site line says 1 site or N sites",
+        "label model a known spread is not a marker and an unknown one is; a sp"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "site line missing",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model the fixture case with a spread of unknown content: one sit"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "other values marker missing",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model the fixture case with a spread of unknown content: one sit"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "marker wording",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model the fixture case with a spread of unknown content: one sit"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "marker always plural",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model the fixture case with a spread of unknown content: one sit"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "marker cut with the row",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model the other-values marker is not cut with the 24 character r"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "hidden props wording",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model hidden props are counted apart: +1 more prop, +N more prop"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "hidden props always plural",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model hidden props are counted apart: +1 more prop, +N more prop"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "hidden props line missing",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model hidden props are counted apart: +1 more prop, +N more prop"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "unknown spread line missing",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the fixture case with a spread of unknown content: one sit",
+        "label model a known spread is not a marker and an unknown one is; a sp"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "spread line text",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the fixture case with a spread of unknown content: one sit",
+        "label model a known spread is not a marker and an unknown one is; a sp"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "spread line has the wrong kind",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the fixture case with a spread of unknown content: one sit"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "other values not summed",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the real fixture case: two uses of Card with different val",
+        "label model sites, hidden props and other values are three different n"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "hidden props reported as other values",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model sites, hidden props and other values are three different n"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "null for a spread-only label",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model a known spread is not a marker and an unknown one is; a sp",
+        "label model the row limit is passed on: limit 1 and limit 0"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "limit not passed on",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model the row limit is passed on: limit 1 and limit 0"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "children drawn as a line",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "label model children are not drawn as a line"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "visible at the File layer",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn true only at the Symbol layer, under a readab"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "visible at the Detail layer",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn true only at the Symbol layer, under a readab"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "visible without a policy",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn true only at the Symbol layer, under a readab"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "visible while exporting",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn true only at the Symbol layer, under a readab"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "size rule strict",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn the size rule: nominal px times zoom against "
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "invalid numbers accepted",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "props label may be drawn invalid numbers never show the label"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "font size: last number instead of the first",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "font size for the readability rule the px size is read from a CSS font"
+      ],
+      "compileExit": 0
+    },
+    {
+      "name": "font size: fallback ignored",
+      "result": "KILLED",
+      "firstFailedTests": [
+        "font size for the readability rule no usable size gives the fallback ("
+      ],
+      "compileExit": 0
+    }
+  ],
+  "killed": 25,
+  "total": 25
+}
