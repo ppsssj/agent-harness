@@ -1,0 +1,10 @@
+{
+  "baseCommit": "54232a9501a89c524b9297c489102bd850d33958",
+  "changedFiles": {
+    "webview-ui/src/webgl/scene.ts": "7dd70a7132436e62aa96573de6f2f0ad6cbd2d4be3e76d78aded505c033c563c"
+  },
+  "fileCount": 2781,
+  "runId": "ah15-q3u2b-scene-run-1",
+  "schemaVersion": "ah.snapshot.v1",
+  "treeSha256": "b4f2252b88675b09dbc4013f13eef2de9167f8b1426db83e04046b80c47c2f3f"
+}

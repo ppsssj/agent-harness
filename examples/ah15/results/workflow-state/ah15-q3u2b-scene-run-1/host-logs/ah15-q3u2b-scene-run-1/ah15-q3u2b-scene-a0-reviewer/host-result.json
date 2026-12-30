@@ -1,0 +1,162 @@
+{
+  "approvalId": "approval-725aa7d2d352bc316e76d7a0",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 11047
+  },
+  "executionStatus": "SUCCEEDED",
+  "exitCode": 0,
+  "failureReasons": [],
+  "host": "claude-code",
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-sonnet-5-5"
+  },
+  "outputTruncated": false,
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah15-q3\\state\\ah15-q3u2b-scene-run-1\\host-logs\\ah15-q3u2b-scene-run-1\\ah15-q3u2b-scene-a0-reviewer\\host-result.json",
+  "retries": 0,
+  "role": "reviewer",
+  "runId": "ah15-q3u2b-scene-run-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 0,
+  "sessionId": {
+    "status": "MEASURED",
+    "value": "f6fdcc9c-3a65-4712-a0f6-93c0ab92a292"
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah15-q3\\state\\ah15-q3u2b-scene-run-1\\host-logs\\ah15-q3u2b-scene-run-1\\ah15-q3u2b-scene-a0-reviewer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah15-q3\\state\\ah15-q3u2b-scene-run-1\\host-logs\\ah15-q3u2b-scene-run-1\\ah15-q3u2b-scene-a0-reviewer\\stdout.log",
+  "structuredResult": {
+    "isError": false,
+    "resultEvents": 1,
+    "subtype": "success",
+    "text": "The diff matches the specification on every edit, and the verifier reports VERIFIED. I only had the diff and the pack to go on, so I could not see the surrounding code.\n\n- **Imports:** both are added, with `edgeLabelRowsSize` and `paintEdgeLabelRows` in the existing `./model` list.\n- **`propsLines`:** the optional field is on `LabelDisplay`.\n- **`syncPropsLabels()`:** `propsLabelsOn` and the method are placed as specified. The method flips the flag, sets `edgeRebuildPending` and calls `requestRender()` only when the value changes.\n- **Call sites:** `syncPropsLabels()` follows all four `syncGrowth()` calls: `applyViewport`, the LOD change, `setDensityLabels` and the zoom change.\n- **`rebuildEdges`:** the `data` cast includes `jsxProps`. The `labelEdges` condition includes `|| data.jsxProps`. The new `else if (data.jsxProps && this.propsLabelsOn)` branch follows the plain-label branch, so edges with an aggregate or a label never reach it. The spec and the diff context suggest the preceding branches are `data.aggregate` and `data.label`, but I could not confirm the full chain. The branch uses the specified spec fields and `placeReq` item.\n- **`debugLabels()`:** `propsLines: l.propsLines ?? null` is added.\n- **Flag off:** with `propsLabelsOn` false, the new branch never runs. The only other changes are the `labelEdges` push and the `edgeRebuildPending` flag. `labelEdges` only gains edges that carry `jsxProps`, and the rebuild flag is set only when the value actually changes.\n\nOne thing the spec doesn't cover: a change to `exporting` does not itself call `syncPropsLabels()`. That follows the spec, so I don't count it as a defect.\n\nVERDICT: NO_BLOCKING_FINDINGS"
+  },
+  "taskId": "ah15-q3u2b-scene-a0",
+  "telemetry": {
+    "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "reviewer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "status": "MEASURED",
+      "value": 8937
+    },
+    "cachedInputTokens": {
+      "status": "MEASURED",
+      "value": 3223
+    },
+    "completeness": "COMPLETE",
+    "durationMs": {
+      "status": "MEASURED",
+      "value": 9958
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "basis": "HOST_CLIENT_ESTIMATE",
+      "currency": "USD",
+      "status": "MEASURED",
+      "value": "0.0481143"
+    },
+    "inputTokens": {
+      "status": "MEASURED",
+      "value": 2
+    },
+    "listPriceEstimate": {
+      "reason": "NO_PRICE_TABLE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "status": "MEASURED",
+      "value": "claude-sonnet-5-5"
+    },
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "outputTokens": {
+      "status": "MEASURED",
+      "value": 1204
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "status": "MEASURED",
+      "value": 541
+    },
+    "recordId": "4964167a4ccfcbd4ca3f4b35b1bb64c49e3687350dc759767da54f4776d75be8",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah15-q3u2b-scene-run-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 10,
+      "format": "claude-json",
+      "resultEvents": 1,
+      "sha256": "15dfbf4229c7614c3b5c529b4da8c62c1419df8c95fe0050e795a23552098e75",
+      "sourceOutcome": "success",
+      "truncated": false,
+      "turnCount": {
+        "status": "MEASURED",
+        "value": 1
+      }
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "status": "DERIVED",
+      "value": 12162
+    },
+    "usageScope": "whole_tree",
+    "warnings": []
+  },
+  "telemetryStatus": "COMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)"
+  ]
+}

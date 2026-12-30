@@ -1,0 +1,41 @@
+- Resolving version...
+✔ Validated version: 1.151.1
+- Found at https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable?released=true
+✔ Found at https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable?released=true
+- Downloading (347.60 MB)
+✔ Downloaded VS Code into C:\dev\harness-runs\cogic-ah14-q3u2b\.vscode-test\vscode-win32-x64-archive-1.151.1
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxAgentHost] Discovery failed: Connecting to a cloud sandbox requires a signed-in GitHub account.
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[CloudSandboxAgentHost] Discovery failed: Connecting to a cloud sandbox requires a signed-in GitHub account.
+[main 2026-12-30T04:18:44.798Z] [AgentHost:stderr] (node:16808) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+[AgentHostProvisional] Initial session configuration timed out; continuing without prepared pickers
+[RemoteAgentHostProtocol] Request 16 failed: {
+  code: -32603,
+  message: 'Error: Could not list installed MCP servers. (refused: policy-context-unavailable)\n' +
+    '    at KK.resultError (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:50760)\n' +
+    '    at KK.getMcpInstallations (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:47697)\n' +
+    '    at KK.list (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:24305)\n' +
+    '    at async ac._handleCatalogManagementRequest (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:1708:190830)'
+}
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { code: -32603 }
+[RemoteAgentHostProtocol] Request 22 failed: {
+  code: -32603,
+  message: 'Error: Could not list installed MCP servers. (refused: policy-context-unavailable)\n' +
+    '    at KK.resultError (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:50760)\n' +
+    '    at KK.getMcpInstallations (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:47697)\n' +
+    '    at KK.list (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:661:24305)\n' +
+    '    at async ac._handleCatalogManagementRequest (file:///c:/dev/harness-runs/cogic-ah14-q3u2b/.vscode-test/vscode-win32-x64-archive-1.151.1/5333c1dd67/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:1708:190830)'
+}
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { code: -32603 }
+(node:16088) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "npx",
+    "mocha",
+    "--ui",
+    "tdd",
+    "C:/dev/harness-runs/ah14-q3/build/test/jsxProps*.test.js"
+  ],
+  "cwd": ".",
+  "durationMs": 1233,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T04:17:20Z",
+  "heavy": false,
+  "id": "unit-tests",
+  "outputTruncated": false,
+  "parsed": {
+    "failed": 0,
+    "passed": 9,
+    "skipped": 0,
+    "total": 9
+  },
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T04:17:18Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

@@ -1,0 +1,238 @@
+{
+ "responses": [
+  {
+   "n": 1,
+   "context": 23786,
+   "fresh": 2,
+   "cacheRead": 3807,
+   "cacheWrite": 19977,
+   "output": 7,
+   "growth": 23786,
+   "cumulativeInputSide": 23786,
+   "tools": [
+    [
+     "Write",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\src\\shared\\jsxPropsEdgeLabel.ts",
+     164
+    ],
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\webgl\\scene.ts",
+     3288
+    ],
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     3757
+    ]
+   ]
+  },
+  {
+   "n": 2,
+   "context": 28932,
+   "fresh": 2,
+   "cacheRead": 23784,
+   "cacheWrite": 5146,
+   "output": 16,
+   "growth": 5146,
+   "cumulativeInputSide": 52718,
+   "tools": [
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     1756
+    ],
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     5189
+    ],
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     1485
+    ],
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     2602
+    ]
+   ]
+  },
+  {
+   "n": 3,
+   "context": 34457,
+   "fresh": 2,
+   "cacheRead": 28930,
+   "cacheWrite": 5525,
+   "output": 10,
+   "growth": 5525,
+   "cumulativeInputSide": 87175,
+   "tools": [
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     5588
+    ],
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     1463
+    ]
+   ]
+  },
+  {
+   "n": 4,
+   "context": 38061,
+   "fresh": 2,
+   "cacheRead": 34455,
+   "cacheWrite": 3604,
+   "output": 4,
+   "growth": 3604,
+   "cumulativeInputSide": 125236,
+   "tools": [
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     2514
+    ]
+   ]
+  },
+  {
+   "n": 5,
+   "context": 39422,
+   "fresh": 2,
+   "cacheRead": 38059,
+   "cacheWrite": 1361,
+   "output": 7,
+   "growth": 1361,
+   "cumulativeInputSide": 164658,
+   "tools": [
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     1001
+    ]
+   ]
+  },
+  {
+   "n": 6,
+   "context": 40230,
+   "fresh": 2,
+   "cacheRead": 39420,
+   "cacheWrite": 808,
+   "output": 9,
+   "growth": 808,
+   "cumulativeInputSide": 204888,
+   "tools": [
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ],
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\components\\CanvasPane.tsx",
+     null
+    ]
+   ]
+  },
+  {
+   "n": 7,
+   "context": 43169,
+   "fresh": 2,
+   "cacheRead": 40228,
+   "cacheWrite": 2939,
+   "output": 10,
+   "growth": 2939,
+   "cumulativeInputSide": 248057,
+   "tools": [
+    [
+     "Edit",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\webgl\\model.ts",
+     106
+    ],
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\webgl\\scene.ts",
+     418
+    ],
+    [
+     "Read",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\webgl\\scene.ts",
+     4718
+    ],
+    [
+     "Grep",
+     "C:\\dev\\harness-runs\\cogic-ah14-q3u2b\\webview-ui\\src\\webgl\\scene.ts",
+     1075
+    ]
+   ]
+  },
+  {
+   "n": 8,
+   "context": 47228,
+   "fresh": 2,
+   "cacheRead": 43167,
+   "cacheWrite": 4059,
+   "output": 7,
+   "growth": 4059,
+   "cumulativeInputSide": 295285,
+   "tools": []
+  }
+ ],
+ "events": {
+  "system": 15,
+  "assistant": 31,
+  "user": 15,
+  "rate_limit_event": 2
+ },
+ "unparseableLines": 8,
+ "inputSideSum": 295285,
+ "outputObserved": 70,
+ "cacheReadSum": 251850,
+ "cacheWriteSum": 43419,
+ "freshSum": 16,
+ "toolCalls": {
+  "Write": 1,
+  "Grep": 7,
+  "Read": 6,
+  "Edit": 9
+ },
+ "exploreCalls": 13,
+ "exploreResultChars": 34854,
+ "cap": 250000,
+ "firstResponseAtOrOverCap": 8,
+ "overshootTokens": 45285,
+ "overshootPercent": 18.1
+}

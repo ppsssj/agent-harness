@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "npm",
+    "test"
+  ],
+  "cwd": ".",
+  "durationMs": 106206,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T04:19:28Z",
+  "heavy": true,
+  "id": "host-tests",
+  "outputTruncated": false,
+  "parsed": {
+    "failed": 0,
+    "passed": 674,
+    "skipped": 0,
+    "total": 674
+  },
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T04:17:42Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 900.0
+}

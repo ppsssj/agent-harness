@@ -1,0 +1,14 @@
+{
+  "algorithm": "sha256 (CRLF normalised to LF)",
+  "files": {
+    "examples/ah15/q3u2b-scene/task.py": "1204391486efd685822a4291c5c796e3ed4d6ef276192c7b0c0e045e41ded00e",
+    "examples/ah15/q3u2b-scene/make_profile_and_spec.py": "bc71c498a064781d3c027cb6bd14830f196c026015fbfba0a9a79b47d2bcba34",
+    "examples/ah15/analysis/analyze_stream.py": "f04e5348caa7d58a96481f3796f9fc4c8be518a6f6d990e54d851e9c11fd5fcf",
+    "docs/AH_15_Q3_U2B_SCENE_PLAN.md": "f4be4014f1086a06698ea9578edbadb488593cd36367fbda1cfea63747f60d8f",
+    "docs/AH_15_TOKEN_ANALYSIS.md": "15666b5aae6afe26358382db2eaa5b1faee03533fa2a165f2584609d962b7e66",
+    "docs/AH_15_HARNESS_FOLLOWUPS.md": "a25e3280f8fa47c2837503a2acc1a658d31eb752e7968158c4d52d17c7fbf6e8",
+    "profiles/cogic/profile.v0.4.1-q3b-scene.json": "1ea4e1f7a340ecf4c132ad880256053b39b72616b770f31cdaa2aa6f1344aaaf",
+    "tools/agent_harness/runner.py": "a65acc7c6cf8e807327d9b945ecfacfac8ee4355cd9783dac575acf06fcf3c07",
+    "tools/agent_harness/workflow/controller.py": "bcee7bb1ca769aab7c46ce5610539a3f77e7fecf67339f0cc96da6046615599a"
+  }
+}

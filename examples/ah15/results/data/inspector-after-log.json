@@ -1,0 +1,50 @@
+{
+ "extensionPath": "C:/dev/harness-runs/cogic-ah14-q3u2b",
+ "steps": [
+  {
+   "name": "inspector-app-relations",
+   "zoom": 1.2,
+   "lod": "symbol",
+   "propsLabels": 3,
+   "inspectorBlocks": 3
+  }
+ ],
+ "inspectorText": "",
+ "inspector": [
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/Toolbar.tsx:72@@jsx@@",
+   "sites": [
+    [
+     "onSave = save (identifier) · read as onSave",
+     "extra = extra (identifier) · read as extra"
+    ]
+   ]
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/Card.tsx:0@@jsx@@",
+   "sites": [
+    [
+     "title = \"Overview\" (string) · read as title",
+     "count = items.length (expression) · read as count",
+     "onSelect = handleSelect (identifier) · read as onSelect",
+     "disabled (boolean-shorthand) · read as disabled",
+     "variant = \"primary\" (string) · read as variant",
+     "children (1 item)"
+    ],
+    [
+     "title = \"Details\" (string) · read as title",
+     "count = 2 (number) · read as count",
+     "onSelect = handleSelect (identifier) · read as onSelect"
+    ]
+   ]
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states3/after/workspace/src/Badge.tsx:0@@jsx@@",
+   "sites": [
+    [
+     "label = \"live\" (string) · read as label"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,259 @@
+{
+ "extensionPath": "C:/dev/harness-runs/cogic-ah14-q3u2b",
+ "steps": [
+  {
+   "name": "seq-00",
+   "zoom": 0.4742,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-02",
+   "zoom": 0.5298,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-04",
+   "zoom": 0.592,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-06",
+   "zoom": 0.6614,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-08",
+   "zoom": 0.739,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-10",
+   "zoom": 0.8257,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-12",
+   "zoom": 0.9225,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-14",
+   "zoom": 1.0307,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "seq-16",
+   "zoom": 1.1516,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-18",
+   "zoom": 1.2867,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-20",
+   "zoom": 1.4376,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-22",
+   "zoom": 1.6062,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-24",
+   "zoom": 1.7946,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-26",
+   "zoom": 2.005,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "seq-28",
+   "zoom": 2.2,
+   "lod": "symbol",
+   "propsLabels": 5
+  },
+  {
+   "name": "closeup-card",
+   "zoom": 1.1516,
+   "lod": "symbol",
+   "propsLabels": 5,
+   "anchor": {
+    "x": 594.6721789883269,
+    "y": 573.3864299610896
+   }
+  },
+  {
+   "name": "closeup-button",
+   "zoom": 1.1516,
+   "lod": "symbol",
+   "propsLabels": 5,
+   "anchor": {
+    "x": 863.0817120622568,
+    "y": 696.5062621595331
+   }
+  },
+  {
+   "name": "closeup-badge",
+   "zoom": 1.1516,
+   "lod": "symbol",
+   "propsLabels": 5,
+   "anchor": {
+    "x": 594.6721789883269,
+    "y": 446.41354571984425
+   }
+  },
+  {
+   "name": "alt-zoom",
+   "zoom": 1.0307,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "ctrl-zoom",
+   "zoom": 1.0307,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "pinned-folder-zoomed",
+   "zoom": 1.0307,
+   "lod": "folder",
+   "propsLabels": 0
+  },
+  {
+   "name": "pinned-file-zoomed",
+   "zoom": 1.0307,
+   "lod": "file",
+   "propsLabels": 0
+  },
+  {
+   "name": "pinned-symbol-zoomed",
+   "zoom": 1.0307,
+   "lod": "symbol",
+   "propsLabels": 0
+  },
+  {
+   "name": "inspector-app-relations",
+   "zoom": 0.4742,
+   "lod": "symbol",
+   "propsLabels": 0,
+   "inspectorBlocks": 0
+  },
+  {
+   "name": "focus-detail-card",
+   "zoom": 0.4742,
+   "lod": "symbol",
+   "propsLabels": 0
+  }
+ ],
+ "routes": [
+  {
+   "id": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72@@jsx@@",
+   "labelX": 441,
+   "labelY": 809
+  },
+  {
+   "id": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Card.tsx:0@@jsx@@",
+   "labelX": 158,
+   "labelY": 804.5
+  },
+  {
+   "id": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Badge.tsx:0@@jsx@@",
+   "labelX": 158,
+   "labelY": 536.75
+  },
+  {
+   "id": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Button.tsx:0@@jsx@@",
+   "labelX": 724,
+   "labelY": 1064.125
+  },
+  {
+   "id": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Badge.tsx:0@@jsx@@",
+   "labelX": 441,
+   "labelY": 1061
+  }
+ ],
+ "labelsAtZoom": [
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72@@jsx@@",
+   "propsLines": [
+    "1 site",
+    "extra={extra}",
+    "onSave={save}"
+   ],
+   "x": 441,
+   "y": 809,
+   "w": 89.474609375,
+   "h": 55
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Card.tsx:0@@jsx@@",
+   "propsLines": [
+    "2 sites",
+    "count=2 (+1 value)",
+    "onSelect={handleSelect}",
+    "title=\"Details\" (+1 value)",
+    "+2 more props"
+   ],
+   "x": 102.61975807919991,
+   "y": 1011.7329590217591,
+   "w": 160.94921875,
+   "h": 85
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/App.tsx:242->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Badge.tsx:0@@jsx@@",
+   "propsLines": [
+    "1 site",
+    "label=\"live\""
+   ],
+   "x": 158,
+   "y": 536.75,
+   "w": 83.9765625,
+   "h": 40
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Button.tsx:0@@jsx@@",
+   "propsLines": [
+    "2 sites",
+    "label=\"Reset\" (+1 value)",
+    "onClick={onSave}",
+    "+ spread (unknown props)"
+   ],
+   "x": 724,
+   "y": 1064.125,
+   "w": 149.953125,
+   "h": 70
+  },
+  {
+   "edgeId": "calls:function:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Toolbar.tsx:72->external:c:/dev/harness-runs/ah15-evidence/states/after/workspace/src/Badge.tsx:0@@jsx@@",
+   "propsLines": [
+    "1 site",
+    "label=\"beta\""
+   ],
+   "x": 441,
+   "y": 1061,
+   "w": 83.9765625,
+   "h": 40
+  }
+ ],
+ "inspector": []
+}

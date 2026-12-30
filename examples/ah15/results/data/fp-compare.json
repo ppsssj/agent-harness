@@ -1,0 +1,40 @@
+{
+ "steps": 19,
+ "nodeDiffs": [],
+ "edgeDiffs": [],
+ "labelDiffsWithoutPropsLabels": [],
+ "labelDiffsWithPropsLabels": [],
+ "propsLabelsSeenAt": [
+  {
+   "step": "auto-in-16",
+   "zoom": 1.1516,
+   "lod": "symbol",
+   "n": 5
+  },
+  {
+   "step": "auto-in-18",
+   "zoom": 1.2867,
+   "lod": "symbol",
+   "n": 5
+  },
+  {
+   "step": "auto-in-20",
+   "zoom": 1.4376,
+   "lod": "symbol",
+   "n": 5
+  },
+  {
+   "step": "auto-in-22",
+   "zoom": 1.6062,
+   "lod": "symbol",
+   "n": 5
+  },
+  {
+   "step": "auto-in-24",
+   "zoom": 1.7946,
+   "lod": "symbol",
+   "n": 5
+  }
+ ],
+ "pass": true
+}

@@ -1,0 +1,21 @@
+{"frames":608,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.6000000238418579,2],"buildLabelsMax":0.10000002384185791,"props":0}
+ran before 1
+{"frames":563,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.800000011920929,2.400000035762787],"buildLabelsMax":0.10000002384185791,"props":5}
+ran after 1
+{"frames":583,"raf":[16.7,16.8,16.9],"long":0,"sceneFrame":[0.6000000238418579,1.800000011920929],"buildLabelsMax":0.10000002384185791,"props":0}
+ran before 2
+{"frames":590,"raf":[16.7,16.8,16.9],"long":0,"sceneFrame":[0.699999988079071,2.799999952316284],"buildLabelsMax":0.10000002384185791,"props":5}
+ran after 2
+{"frames":589,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.5999999642372131,2.100000023841858],"buildLabelsMax":0.10000002384185791,"props":0}
+ran before 3
+{"frames":592,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.699999988079071,2.599999964237213],"buildLabelsMax":0.10000002384185791,"props":5}
+ran after 3
+{"frames":591,"raf":[16.7,16.8,16.9],"long":0,"sceneFrame":[0.6000000238418579,2.600000023841858],"buildLabelsMax":0.10000002384185791,"props":0}
+ran before 4
+{"frames":582,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.800000011920929,2.899999976158142],"buildLabelsMax":0.10000002384185791,"props":5}
+ran after 4
+{"frames":589,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.6000000238418579,2.100000023841858],"buildLabelsMax":0.10000002384185791,"props":0}
+ran before 5
+{"frames":593,"raf":[16.7,16.8,17],"long":0,"sceneFrame":[0.699999988079071,2.899999976158142],"buildLabelsMax":0.10000002384185791,"props":5}
+ran after 5
+ALLDONE
