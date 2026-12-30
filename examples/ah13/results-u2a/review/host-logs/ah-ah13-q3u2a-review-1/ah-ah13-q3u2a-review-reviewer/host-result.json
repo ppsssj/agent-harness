@@ -1,0 +1,162 @@
+{
+  "approvalId": "approval-ah09-review-owner-chat",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 16672
+  },
+  "executionStatus": "SUCCEEDED",
+  "exitCode": 0,
+  "failureReasons": [],
+  "host": "claude-code",
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-sonnet-5-5"
+  },
+  "outputTruncated": false,
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah13-q3\\review\\host-logs\\ah-ah13-q3u2a-review-1\\ah-ah13-q3u2a-review-reviewer\\host-result.json",
+  "retries": 0,
+  "role": "reviewer",
+  "runId": "ah-ah13-q3u2a-review-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 0,
+  "sessionId": {
+    "status": "MEASURED",
+    "value": "9e7fce6b-cc49-489e-a1e5-03735d3dccc8"
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah13-q3\\review\\host-logs\\ah-ah13-q3u2a-review-1\\ah-ah13-q3u2a-review-reviewer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah13-q3\\review\\host-logs\\ah-ah13-q3u2a-review-1\\ah-ah13-q3u2a-review-reviewer\\stdout.log",
+  "structuredResult": {
+    "isError": false,
+    "resultEvents": 1,
+    "subtype": "success",
+    "text": "**What I reviewed:** only the diff and the verifier result. I did not run anything.\n\n**1. Contract rules.** I found no deviation.\n- **Candidates and key exclusion:** `jsxPropsLabel.ts` `propsLabelFrom` filters on `delivered !== \"no\"`. Keys are therefore never rows and never counted, and `react-version-dependent` stays a candidate.\n- **Order:** the comparator is `b.passedAtSites - a.passedAtSites || compareUnits(...)`. `<` and `>` on strings compare UTF-16 code units, so the name order is not locale order.\n- **Limit:** `effectiveLimit` accepts only `Number.isInteger(limit) && limit >= 0`. NaN, negatives, fractions and Infinity fall back to the default, and 0 gives no rows.\n- **moreCount and moreText:** `moreCount` is `candidates.length - shown.length`. `moreText` is `` `+${moreCount} more` `` when it is above 0, otherwise `null`.\n- **Row text:** `rowFor` counts characters with `Array.from`, so surrogate pairs are never cut. It truncates only when there are more than 24 characters, keeping 23 plus `\u2026`, which gives exactly 24. A precomposed Korean syllable counts as one. Decomposed jamo would count as several code points, which matches the \"code points\" wording.\n- **Flags:** `unknownSpread` is `!projection.complete`. `hasChildren` is `childrenSites > 0`. An empty projection gives the specified zero object.\n\n**2. Different values for one prop.**\n- The row shows only the first (most common) value. The reader is told about the others by `variants`, which is `values.length - 1`.\n- The count is right for values that differ in kind but not in text, provided the projection keeps one entry per distinct (kind, display). I could not read `jsxPropsProjection.ts`, so I am assuming that.\n- The label module does not merge or deduplicate values, so it collapses nothing silently.\n- The row has no marker beyond the number `variants`. For example, `a=1` with `variants: 1` has no visible \"+1\" in `text`. That is within the contract and not a defect.\n- `entry.values` is never empty in practice. If it were, `fullText` would be `name=` and `variants` 0, with no crash.\n\n**3. Immutability, plain data, order independence, special names.**\n- `.filter` returns a new array, so `.sort` does not touch `projection.props`. Frozen input is fine.\n- The result is built only from strings, numbers, booleans and `null`, so it is plain data.\n- The comparator has a total tie-break on name, so the result does not depend on site order, apart from the unlikely case of duplicate names.\n- Prop names are only used as string values, never as object keys. `__proto__` and `constructor` therefore cannot affect `Object.prototype`.\n\n**4. Resolving or inventing.** Nothing is resolved or invented. Only `display` strings the projection recorded are shown. Spread contents are not guessed; they appear only as the `unknownSpread` flag.\n\n**5. Test sufficiency.** The five tests pass and cover the main paths. These behaviours are untested, and none of them is blocking:\n- The 24 and 25 character boundary. Only a 30-emoji case is tested.\n- Korean text and a mixed BMP/astral cut.\n- `react-version-dependent` being included.\n- Code-unit order against locale order, such as uppercase before lowercase.\n- Passing a custom limit that is a valid positive integer.\n- `variants` for values that differ in kind but not in text.\n- \"No mutation\" is not asserted. Freezing the input is the only check, and it would throw only in strict mode.\n- `siteCount` passthrough and `moreText` for N greater than 1.\n\nThe most useful additions would be the boundary, the ordering and the variants cases.\n\nVERDICT: NO_BLOCKING_FINDINGS"
+  },
+  "taskId": "ah-ah13-q3u2a-review",
+  "telemetry": {
+    "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "reviewer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "status": "MEASURED",
+      "value": 7659
+    },
+    "cachedInputTokens": {
+      "status": "MEASURED",
+      "value": 3223
+    },
+    "completeness": "COMPLETE",
+    "durationMs": {
+      "status": "MEASURED",
+      "value": 15287
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "basis": "HOST_CLIENT_ESTIMATE",
+      "currency": "USD",
+      "status": "MEASURED",
+      "value": "0.04991230000000001"
+    },
+    "inputTokens": {
+      "status": "MEASURED",
+      "value": 2
+    },
+    "listPriceEstimate": {
+      "reason": "NO_PRICE_TABLE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "status": "MEASURED",
+      "value": "claude-sonnet-5-5"
+    },
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "outputTokens": {
+      "status": "MEASURED",
+      "value": 1895
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "status": "MEASURED",
+      "value": 585
+    },
+    "recordId": "0c33f1420a3d135190c1cdcf0dd60ab53f281566e639e57c4307116da740a55b",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah-ah13-q3u2a-review-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 10,
+      "format": "claude-json",
+      "resultEvents": 1,
+      "sha256": "9a19b7b0dd239959a7cd7ca7f0773545dfaf71e92e6d11286587b542308270c1",
+      "sourceOutcome": "success",
+      "truncated": false,
+      "turnCount": {
+        "status": "MEASURED",
+        "value": 1
+      }
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "status": "DERIVED",
+      "value": 10884
+    },
+    "usageScope": "whole_tree",
+    "warnings": []
+  },
+  "telemetryStatus": "COMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)"
+  ]
+}

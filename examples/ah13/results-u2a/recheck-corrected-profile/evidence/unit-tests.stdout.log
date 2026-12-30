@@ -1,0 +1,18 @@
+
+
+  jsxPropsLabel
+    ✔ empty projection
+    ✔ orders, limits and counts the rest
+    ✔ invalid limit falls back to the default; 0 shows no rows
+    ✔ truncates by code points
+    ✔ flags and immutability
+
+  jsxPropsProjection
+    ✔ formatPropValue shows the source text
+    ✔ empty list
+    ✔ groups values, is order independent and does not mutate
+    ✔ spreads: unknown makes the projection incomplete, known does not
+
+
+  9 passing (6ms)
+

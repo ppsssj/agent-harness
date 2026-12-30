@@ -1,0 +1,167 @@
+{
+  "approvalId": "approval-e2925878f1a6dc202cf667be",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob,Edit,Write",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob,Edit,Write",
+    "--permission-mode",
+    "acceptEdits"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [
+    "src/shared/jsxPropsLabel.ts",
+    "src/test/jsxPropsLabel.test.ts"
+  ],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 18436
+  },
+  "executionStatus": "SUCCEEDED",
+  "exitCode": 0,
+  "failureReasons": [],
+  "host": "claude-code",
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-sonnet-5-5"
+  },
+  "outputTruncated": false,
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah13-q3\\state\\ah13-q3u2a-run-1\\host-logs\\ah13-q3u2a-run-1\\ah13-q3u2a-props-label-a0-implementer\\host-result.json",
+  "retries": 0,
+  "role": "implementer",
+  "runId": "ah13-q3u2a-run-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 0,
+  "sessionId": {
+    "status": "MEASURED",
+    "value": "68d52d9f-7d8e-4416-bef5-43dbb12131a8"
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah13-q3\\state\\ah13-q3u2a-run-1\\host-logs\\ah13-q3u2a-run-1\\ah13-q3u2a-props-label-a0-implementer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah13-q3\\state\\ah13-q3u2a-run-1\\host-logs\\ah13-q3u2a-run-1\\ah13-q3u2a-props-label-a0-implementer\\stdout.log",
+  "structuredResult": {
+    "isError": false,
+    "resultEvents": 1,
+    "subtype": "success",
+    "text": "I added `src/shared/jsxPropsLabel.ts` with the two constants, the two interfaces and `propsLabelFrom`, plus `src/test/jsxPropsLabel.test.ts`; I couldn't run lint, typecheck or the tests."
+  },
+  "taskId": "ah13-q3u2a-props-label-a0",
+  "telemetry": {
+    "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "implementer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "status": "MEASURED",
+      "value": 11336
+    },
+    "cachedInputTokens": {
+      "status": "MEASURED",
+      "value": 38924
+    },
+    "completeness": "COMPLETE",
+    "durationMs": {
+      "status": "MEASURED",
+      "value": 17089
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "basis": "HOST_CLIENT_ESTIMATE",
+      "currency": "USD",
+      "status": "MEASURED",
+      "value": "0.0784024"
+    },
+    "inputTokens": {
+      "status": "MEASURED",
+      "value": 8
+    },
+    "listPriceEstimate": {
+      "reason": "NO_PRICE_TABLE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "status": "MEASURED",
+      "value": "claude-sonnet-5-5"
+    },
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "outputTokens": {
+      "status": "MEASURED",
+      "value": 2915
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "status": "MEASURED",
+      "value": 174
+    },
+    "recordId": "67bb1973d2509519bb75d388928c76b12eefdfc620c154a3a6bf633441765a6a",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah13-q3u2a-run-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 20,
+      "format": "claude-json",
+      "resultEvents": 1,
+      "sha256": "c0b90dd1960ee520192f7be8088910d20de88571249c3f1b78afadb117d6ce26",
+      "sourceOutcome": "success",
+      "truncated": false,
+      "turnCount": {
+        "status": "MEASURED",
+        "value": 5
+      }
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "status": "DERIVED",
+      "value": 50268
+    },
+    "usageScope": "whole_tree",
+    "warnings": []
+  },
+  "telemetryStatus": "COMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)"
+  ]
+}

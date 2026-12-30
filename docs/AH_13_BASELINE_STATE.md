@@ -42,3 +42,10 @@ Same launch, same settings, the fixture workspace of `examples/ah13/visual/fixtu
 ## What was not done
 
 No product code was changed and no Detail button was removed or added. No Q3 renderer work was started.
+
+## Update after the owner's approval (AH-13)
+
+- **Approved baseline:** Adaptive + D2 + WebGL, on the existing development branch.
+- **Edge click coordinates:** recorded as an open investigation item, not as a product defect. Observation: in the Playwright run the drawn Card card was at page position (585, 819) while `__cogicWebglDebug.geometry()` reported its centre at (541, 756), a factor of about 1.08 in both axes; a click at the geometry position hit empty space, and `hitAt` at that position still named the card. Not yet known: whether the geometry is in a different space (device pixels, a canvas offset), whether the page was scaled, or whether my reading of the geometry was wrong. To do: compare `devicePixelRatio`, the canvas `getBoundingClientRect`, and `hitAt` on a grid, with the product's own pointer tests (`e2e/prn-01a/pointer.mjs`) as the reference.
+- **Fixture diagnostics (the red `3`):** the fixture had no `react` and `@types/react`, so `tsc` reported `react/jsx-runtime` missing and `JSX.IntrinsicElements` absent. It now has a `package.json` with pinned versions and a lock file (`node_modules` is not committed); `tsc --noEmit` reports 0 errors and the badge is gone in the real host with an identical graph layout. Use the fixture after `npm install --ignore-scripts` in a copy.
+- **No more coordinate automation:** `win.ps1` is deleted. See profile 0.3.1-q3 and harness PR #24 (`input_device_control`).
