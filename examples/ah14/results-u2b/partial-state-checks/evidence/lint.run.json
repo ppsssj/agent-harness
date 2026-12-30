@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "npm",
+    "run",
+    "-s",
+    "lint"
+  ],
+  "cwd": ".",
+  "durationMs": 4495,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T03:57:10Z",
+  "heavy": false,
+  "id": "lint",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T03:57:05Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

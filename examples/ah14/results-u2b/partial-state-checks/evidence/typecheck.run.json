@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "npx",
+    "tsc",
+    "-p",
+    "./",
+    "--noEmit"
+  ],
+  "cwd": ".",
+  "durationMs": 4869,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T03:57:27Z",
+  "heavy": false,
+  "id": "typecheck",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T03:57:22Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

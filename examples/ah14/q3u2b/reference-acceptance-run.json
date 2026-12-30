@@ -1,0 +1,16 @@
+{
+  "expectedTests": 19,
+  "compile": {
+    "exitCode": 0,
+    "errors": []
+  },
+  "mocha": {
+    "exitCode": 0,
+    "tests": 19,
+    "passes": 19,
+    "failures": 0,
+    "failed": []
+  },
+  "treeUnchanged": true,
+  "pass": true
+}
