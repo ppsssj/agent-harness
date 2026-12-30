@@ -48,6 +48,16 @@ class ProfileTests(unittest.TestCase):
         self.assertNotEqual(prof.profile_digest(profile), prof.profile_digest(other))
         self.assertNotEqual(prof.effective_policy(profile)[1], prof.effective_policy(other)[1])
 
+    def test_the_input_device_approval_action_is_known_and_an_invented_one_is_still_refused(self):
+        profile = load_profile()
+        ok = copy.deepcopy(profile)
+        ok["approvals"]["required"].append({"action": "input_device_control", "reason": "UI verification must not drive the real mouse or keyboard"})
+        self.assertEqual(prof.validate_profile(ok)["approvals"]["required"][-1]["action"], "input_device_control")
+        bad = copy.deepcopy(profile)
+        bad["approvals"]["required"].append({"action": "input_device_controls", "reason": "x"})
+        with self.assertRaises(InputError):
+            prof.validate_profile(bad)
+
     def test_validation_errors(self):
         base = load_profile()
 
