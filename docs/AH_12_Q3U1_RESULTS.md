@@ -72,3 +72,7 @@ Recorded owner approval of the real call (1, from the AH-12 request); the profil
 ## What is not claimed
 
 No saving or cost comparison, no general success rate, no claim that the produced module is wired into the product (U2 to U5 are not done), no claim about the VS Code host suite or visual behaviour.
+
+## Erratum (found in AH-13; the raw data in `examples/ah12/results/` is unchanged)
+
+The section "Deviations from the frozen AH-11 material" says the run used `src/shared/protocol.ts` and `src/shared/graphMerge.ts` as context. **`graphMerge.ts` was not in the Context Pack.** The pack manifest of the run (`workflow-state/.../ledger.jsonl`, event `context_pack`) records `src/shared/graphMerge.ts: included false, skipped NOT_TEXT`: the file contains NUL bytes (found again in AH-13), the pack refuses such a file, and nothing in the controller reported it. The pack held `protocol.ts` only (14,630 bytes agree with that). The implementer still produced a module that passed the 15 acceptance tests, so the missing style neighbour did not decide the outcome, but the statement in this document was wrong. AH-13 adds a preflight that refuses a context file the pack cannot include (`CONTEXT_FILE_UNUSABLE`), see [AH_13_RETRY_PREFLIGHT.md](AH_13_RETRY_PREFLIGHT.md).

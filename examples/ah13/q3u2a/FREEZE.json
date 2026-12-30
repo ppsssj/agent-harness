@@ -1,0 +1,14 @@
+{
+  "algorithm": "sha256 (CRLF normalised to LF)",
+  "files": {
+    "examples/ah13/q3u2a/task.py": "9a5117e8d9388364cade6b376e2e0754923c9c6d3b8342d6c176cb9e70f09bef",
+    "examples/ah13/q3u2a/acceptance.test.ts": "5c6d7ab482dbe2562a5c2269704d52b69273ccdd504279bd97c16326eb5dd2b7",
+    "examples/ah13/q3u2a/run_acceptance.py": "664dc4e8d418d3fffd4ac9782f0a18e64dd26c6d27ea1c28861d3a927cb59207",
+    "examples/ah13/q3u2a/validate_acceptance.py": "e60864bdebe369b0bff94eb147cad80fd29458ea06376b0e15db3381760a05ee",
+    "examples/ah13/q3u2a/reference/jsxPropsLabel.ts": "5e64a2249092b5aea8f2685b511c64b9371866d93241e31dd86d75ec955d3ffc",
+    "docs/AH_13_Q3_U2_PLAN.md": "eb2dc970491162bbd5221ef85873790747b3653b7162b9fd8913c6370b4f8cf3",
+    "profiles/cogic/profile.v0.3.0-q3.json": "d2a97ff3ac92d493d7de9a3dd9db1fc92b6802905faf10a0d906baf5f2cfabab",
+    "tools/agent_harness/runner.py": "6b1d4f154e4fce99e30b1a9cc279af0c4bf77727f4d1f86b2ef5ccd9a1c7b7e9",
+    "tools/agent_harness/workflow/controller.py": "3a78c7deb768929deee768ea020662335d8ffa90557e25327862ce23e198e4b2"
+  }
+}
