@@ -1,0 +1,37 @@
+query                                                cat       serena  LSP+rng grep+rng  accuracy
+overview:CanvasPane                                  overview     2990    11697    56037  top-level recall vs AST 97/97; depth-1 vs AST 106/679; vs LSP-visible names 106/297
+overview:scene                                       overview     1978     7459    17602  top-level recall vs AST 29/29; depth-1 vs AST 117/120; vs LSP-visible names 118/241
+overview:App                                         overview     2313    19187    21933  top-level recall vs AST 57/57; depth-1 vs AST 58/359; vs LSP-visible names 61/448
+overview:analyze                                     overview     1791    15913    20528  top-level recall vs AST 58/58; depth-1 vs AST 67/262; vs LSP-visible names 71/304
+overview:Inspector                                   overview     1662     7996     7408  top-level recall vs AST 44/44; depth-1 vs AST 48/150; vs LSP-visible names 50/180
+top:CrossingGrid                                     top         4761    17313     4662  body lines found 100%
+top:getCachedDiskSourceFile                          top         3880    19469     3678  body lines found 100%
+top:FolderStructure                                  top         3067    10769     2997  body lines found 100%
+top:CanvasPane                                       top          217   241677   230404  body lines found 0% (output is a size-limit notice)
+nested:CanvasPane/snapshot                           nested     16043    27007    16579  body lines found 92%
+nested:toReactFlowNodes/appendCodeNodesForFileGroup  nested      4293    15681     4084  body lines found 92%
+nested:GraphScene/rebuildEdges                       nested     18586    25460    18233  body lines found 100%
+nested:App/onMessage                                 nested     12392    30996    11999  body lines found 91%
+nested:buildActiveFileGraph/walk                     nested      6078    21629     6421  body lines found 91%
+nested:InspectorCore/sectionNodes                    nested     24051    30945    23292  body lines found 91%
+nested:CodeGraphPanel/init                           nested     20189    24121    19427  body lines found 100%
+refs:GraphScene                                      refs        6655      240     2132  files: serena 2, LSP 1, grep 2; serena-in-LSP 1, LSP-in-serena 1
+refs:buildActiveFileGraph                            refs         630      147      214  files: serena 1, LSP 1, grep 1; serena-in-LSP 1, LSP-in-serena 1
+refs:CodeGraphPanel                                  refs        5619     1325     1874  files: serena 2, LSP 1, grep 4; serena-in-LSP 1, LSP-in-serena 1
+refs:ObstacleIndex                                   refs       23671     1586     7400  files: serena 4, LSP 2, grep 7; serena-in-LSP 1, LSP-in-serena 1
+
+AGGREGATE bytes per category (sum over queries)
+  overview n=5  serena    10734 | LSP+oracle-range    62252 | grep+oracle-range   123508
+  top     n=4  serena    11925 | LSP+oracle-range   289228 | grep+oracle-range   241741
+  nested  n=7  serena   101632 | LSP+oracle-range   175839 | grep+oracle-range   100035
+  refs    n=4  serena    36575 | LSP+oracle-range     3298 | grep+oracle-range    11620
+
+serena modes identical bytes for all 20 queries; latency repl/tools sum (warm second run) 9.1s / 8.4s; cold first run first-call 1.0s
+repl: tool list 3902 B + initial instructions 8157 B; tools: tool list 11094 B (9 tools); RSS repl 1102 MB {'uv.exe': 96, 'conhost.exe': 16, 'serena.exe': 6, 'python.exe': 185, 'cmd.exe': 12, 'node.exe': 788}; tools 1101 MB
+server init 3.6s / 3.3s
+
+giant symbol output: The answer is too long (470828 characters). You can adjust your query or raise the max_answer_chars parameter. | Shortened result: | {"webview-ui\\src\\components\\CanvasPane.tsx": ["CanvasPane", "CanvasPane/CanvasPane"]}
+
+DIAG overview App.tsx depth 2 2710 B 0.11 s; onMessage context: []
+
+DIAG overview App.tsx depth 3 2818 B 0.1 s; onMessage context: []

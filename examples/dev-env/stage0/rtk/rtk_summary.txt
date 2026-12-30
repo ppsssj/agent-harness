@@ -1,0 +1,15 @@
+case               hook rewrite                         exit native B    rtk B  change kept-nat  kept-rtk  note
+vitest-pass-all    rtk vitest                            0/0      260       35    -87% 1/1       1/1       3,374 tests pass; native = agent reporter inside Claude Code
+vitest-3fail       rtk vitest tests/zzRtkFail.test.ts    1/1     2020      661    -67% 9/9       9/9       assertion, diff, source location, counts
+vitest-12fail      rtk vitest tests/zzRtkMany.test.ts    1/1     6489      967    -85% 12/12     5/12      issue #1813: only the first few failures kept?
+tsc-3err           rtk tsc --noEmit                      2/2      462      530    +15% 6/6       6/6       3+ type errors with file:line
+eslint-errors      rtk lint services/zzRtkLint.ts        1/1      504      329    -35% 5/5       4/5       rule ids and positions
+prettier-fail      rtk prettier --check services/zzRt    1/1      135      135     +0% 1/1       1/1       unformatted file named
+git-diff-pr        rtk git diff 611d9697cee82411f79e3    0/0    31116    26049    -16% 70/70     70/70     10 files, added lines
+git-log-20         rtk git log -20                       0/0    31565     6539    -79% 40/40     40/40     20 subjects
+git-status         rtk git status                        0/0      293      135    -54% 5/5       5/5       modified/untracked names
+npm-test-script    (not rewritten, exit 1)                 0      297        -       - -         -         what Peephole agents run: not rewritten by the hook
+npm-run-typecheck  rtk npm run -s typecheck              2/2      521      520     -0% 2/2       2/2       script form
+grep-recursive     rtk grep -rn GraphScene webview-ui    0/0     2132     2132     +0% 20/20     20/20     locations file:line
+cat-file           rtk read src/shared/obstacleRoute.    0/0    53007    53007     +0% 739/739   739/739   source lines
+head-file          rtk read src/shared/obstacleRoute.    0/0     6402     6402     +0% 86/86     86/86     first 120 lines

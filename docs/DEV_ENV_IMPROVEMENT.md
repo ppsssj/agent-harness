@@ -85,6 +85,8 @@ Fill it in the PR description (about 3 minutes); no tool to build. One block per
 - Verification failures before green: format __ / lint __ / typecheck __ / tests __ ; CI failures after push __
 - Defects found (confirmed real only), by source: own tests __ / Claude review __ / Codex review __ / human review __ / CI __ ; blocking __ / non-blocking __ ; false positives from reviewers __
 - Defects found after merge (fill in later): __
+- Session policy L|T; sessions touching this PR (count, ids); peak context __ k; share of input-side tokens above 400k __ %; compactions __ (from examples/dev-env/measure/session_context_stats.py; see docs/SESSION_CONTEXT_STUDY.md)
+- Recovery after a reset (T): handoff note __ characters; first-20-response tokens __ ; re-reads of files an earlier session had read __ ; rework commits __ ; size: changed files __ / lines __
 - Notes (UNKNOWN items, anything unusual): __
 ```
 
