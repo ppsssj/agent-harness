@@ -1,0 +1,4 @@
+{
+ "cogic.experimental.renderer": "webgl",
+ "cogic.experimental.semanticZoomPolicy": "fixed"
+}

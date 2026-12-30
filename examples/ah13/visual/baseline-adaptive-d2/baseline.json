@@ -1,0 +1,116 @@
+{
+ "policy": "adaptive",
+ "params": "{\"fixedGeometry\":\"d2\"}",
+ "window": "1900x1000",
+ "frames": [
+  {
+   "i": 0,
+   "zoom": 0.4742,
+   "lod": "symbol",
+   "file": "zoom-00-symbol-z0.4742.png"
+  },
+  {
+   "i": 1,
+   "zoom": 0.5013,
+   "lod": "symbol",
+   "file": "zoom-01-symbol-z0.5013.png"
+  },
+  {
+   "i": 2,
+   "zoom": 0.5298,
+   "lod": "symbol",
+   "file": "zoom-02-symbol-z0.5298.png"
+  },
+  {
+   "i": 3,
+   "zoom": 0.5601,
+   "lod": "symbol",
+   "file": "zoom-03-symbol-z0.5601.png"
+  },
+  {
+   "i": 4,
+   "zoom": 0.592,
+   "lod": "symbol",
+   "file": "zoom-04-symbol-z0.592.png"
+  },
+  {
+   "i": 5,
+   "zoom": 0.6257,
+   "lod": "symbol",
+   "file": "zoom-05-symbol-z0.6257.png"
+  },
+  {
+   "i": 6,
+   "zoom": 0.6614,
+   "lod": "symbol",
+   "file": "zoom-06-symbol-z0.6614.png"
+  },
+  {
+   "i": 7,
+   "zoom": 0.6991,
+   "lod": "symbol",
+   "file": "zoom-07-symbol-z0.6991.png"
+  },
+  {
+   "i": 8,
+   "zoom": 0.739,
+   "lod": "symbol",
+   "file": "zoom-08-symbol-z0.739.png"
+  },
+  {
+   "i": 9,
+   "zoom": 0.7811,
+   "lod": "symbol",
+   "file": "zoom-09-symbol-z0.7811.png"
+  },
+  {
+   "i": 10,
+   "zoom": 0.8257,
+   "lod": "symbol",
+   "file": "zoom-10-symbol-z0.8257.png"
+  },
+  {
+   "i": 11,
+   "zoom": 0.8727,
+   "lod": "symbol",
+   "file": "zoom-11-symbol-z0.8727.png"
+  },
+  {
+   "i": 12,
+   "zoom": 0.9225,
+   "lod": "symbol",
+   "file": "zoom-12-symbol-z0.9225.png"
+  },
+  {
+   "i": 13,
+   "zoom": 0.9751,
+   "lod": "symbol",
+   "file": "zoom-13-symbol-z0.9751.png"
+  },
+  {
+   "i": 14,
+   "zoom": 1.0307,
+   "lod": "symbol",
+   "file": "zoom-14-symbol-z1.0307.png"
+  }
+ ],
+ "selectedEdge": {
+  "id": "calls:function:c:/dev/harness-runs/ah13-baseline/jsx-d2-baseline/workspace/src/App.tsx:230->external:c:/dev/harness-runs/ah13-baseline/jsx-d2-baseline/workspace/src/Card.tsx:0@@jsx@@",
+  "source": "function:c:/dev/harness-runs/ah13-baseline/jsx-d2-baseline/workspace/src/App.tsx:230",
+  "target": "function:c:/dev/harness-runs/ah13-baseline/jsx-d2-baseline/workspace/src/Card.tsx:0",
+  "x": 540.1946253090978,
+  "y": 515.8453551643834,
+  "n": 46,
+  "clickedAt": {
+   "x": 589.1522790377771,
+   "y": 267.09813487495836,
+   "mode": "page"
+  }
+ },
+ "selectedNode": {
+  "at": [
+   594,
+   819
+  ]
+ }
+}
