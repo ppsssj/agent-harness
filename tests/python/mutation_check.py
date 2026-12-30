@@ -163,13 +163,23 @@ MUTANTS = [
     ("duplicate recordId allowed", "telemetry.py", "if record[\"recordId\"] in seen:", "if False:"),
     ("incomplete log treated as complete", "telemetry.py", "complete = bool(completed) and not failed and not truncated and started <= len(completed)", "complete = bool(completed)"),
     ("price date ignored", "telemetry.py", "if observed_at is not None and (observed_at < table[\"from\"]", "if False and (observed_at < table[\"from\"]"),
+    ("control character in argv accepted", "runner.py", "found = control_characters(arg)", "found = []"),
+    ("control character in cwd accepted", "runner.py", "if isinstance(cwd, str) and control_characters(cwd):", "if False:"),
+    ("missing working directory not found before the run", "runner.py", "elif not os.path.isdir(cwd):", "elif False:"),
+    ("working directory outside the project not found", "runner.py", "if os.path.commonpath([root, cwd]) != root:", "if False:"),
+    ("spawn failure leaves no evidence logs", "runner.py", "if outcome.spawn_error:  # the program never started", "if False:  # the program never started"),
+    ("preflight not run before the ledger exists", "workflow/controller.py", "problems = self.preflight(spec)", "problems = []"),
+    ("cut context file not found before the run", "workflow/controller.py", 'elif entry["truncated"]:', "elif False:"),
+    ("file the step creates reported missing", "workflow/controller.py", 'if entry["skipped"] == "NOT_A_REGULAR_FILE_INSIDE_THE_PROJECT" and hb.path_allowed(path, spec.write_scope):', "if False:"),
+    ("unstartable check retried as a code failure", "workflow/controller.py", "if unrunnable:", "if False:"),
+    ("spawn failure not classified as configuration", "workflow/controller.py", 'why == "EXECUTABLE_NOT_FOUND" or why.startswith("SPAWN_FAILED:")', 'why == "EXECUTABLE_NOT_FOUND"'),
 ]
 
 
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
-        return ["test_runner", "test_fixers", "test_adaptive"]
+        return ["test_runner", "test_fixers", "test_adaptive", "test_preflight"]
     if filename == "workflow/usage_report.py":
         return ["test_usage_accounting", "test_context", "test_adaptive"]
     if filename in ("contextpack.py", "trace.py", "workflow/routing.py", "workflow/cli_workflow.py", "hosts/stream_usage.py"):
@@ -177,7 +187,7 @@ def modules_for(filename):
     if filename in ("hosts/process.py", "hosts/base.py"):
         return ["test_hosts", "test_adaptive"]
     if filename in ("workflow/controller.py", "workflow/spec.py", "workflow/budget.py"):
-        return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive"]
+        return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive", "test_preflight"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename == "workflow/ledger.py":

@@ -41,6 +41,26 @@ class Cancelled(Exception):
 
 
 # ---------------------------------------------------------------- profile commands
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROL_NAMES = {"\x07": "BEL (from \\a)", "\x08": "BACKSPACE (from \\b)", "\t": "TAB (from \\t)", "\n": "LF (from \\n)", "\r": "CR (from \\r)",
+                  "\x0b": "VT (from \\v)", "\x0c": "FF (from \\f)", "\x00": "NUL"}
+
+
+def control_characters(text):
+    """Distinct control characters found in text, named (for example 'BEL (from \\a)'), in order of appearance."""
+    out = []
+    for ch in _CONTROL.findall(text):
+        name = _CONTROL_NAMES.get(ch, "U+%04X" % ord(ch))
+        if name not in out:
+            out.append(name)
+    return out
+
+
+def show_control(text):
+    """The text with every control character made visible, so that an error message can be read."""
+    return _CONTROL.sub(lambda m: "<0x%02X>" % ord(m.group(0)), text)[:200]
+
+
 def validate_commands(commands):
     """Strict validation of profile.commands. Returns the list of command dicts (empty if none are declared)."""
     if commands is None:
@@ -69,11 +89,19 @@ def validate_commands(commands):
             raise InputError("%s.id must be a unique identifier" % where)
         seen.add(cmd["id"])
         argv = cmd["argv"]
-        if (not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a and not re.search(r"[\x00\r\n]", a) for a in argv)):
-            raise InputError("%s.argv must be a non-empty list of non-empty strings without NUL or newlines" % where)
+        if (not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a for a in argv)):
+            raise InputError("%s.argv must be a non-empty list of non-empty strings" % where)
+        for position, arg in enumerate(argv):
+            found = control_characters(arg)
+            if found:
+                raise InputError("%s.argv[%d] contains control character(s) %s (CONTROL_CHARACTER_IN_ARGV): %s. A backslash escape such as \\a, \\b, \\t or \\n in a "
+                                 "Windows path written in a script or a JSON file becomes one of these before any program runs; use forward slashes or escape the backslash"
+                                 % (where, position, ", ".join(found), show_control(arg)))
         if argv[0] not in allowed:
             raise InputError("%s.argv[0] '%s' is not in commands.allowedExecutables" % (where, argv[0]))
         cwd = cmd.get("cwd", ".")
+        if isinstance(cwd, str) and control_characters(cwd):
+            raise InputError("%s.cwd contains control character(s) (CONTROL_CHARACTER_IN_CWD): %s" % (where, show_control(cwd)))
         parts = str(cwd).replace(chr(92), "/").split("/") if isinstance(cwd, str) else [".."]
         if not isinstance(cwd, str) or cwd.startswith(("/", chr(92))) or ":" in cwd or ".." in parts:
             raise InputError("%s.cwd must be a relative path inside the project" % where)
@@ -122,7 +150,7 @@ def validate_fixers(commands):
             raise InputError("%s.id must be a unique identifier, also distinct from the verify ids" % where)
         seen.add(cmd["id"])
         argv = cmd["argv"]
-        if (not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a and not re.search(r"[\x00\r\n]", a) for a in argv)
+        if (not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a and not control_characters(a) for a in argv)
                 or argv[0] not in allowed or argv.count(FILES_TOKEN) != 1 or argv[0] == FILES_TOKEN):
             raise InputError("%s.argv must start with an allowed executable and contain %s exactly once" % (where, FILES_TOKEN))
         cwd = cmd.get("cwd", ".")
@@ -335,6 +363,32 @@ def resolve_executable(name):
     return shutil.which(name)
 
 
+def preflight_commands(commands, project_root):
+    """Deterministic problems that make a validated verify command unrunnable, found WITHOUT running anything (so before any AI call).
+
+    Returns a list of {"id", "code", "detail"}; empty means nothing was found, which is not a promise that the command passes. Codes:
+    EXECUTABLE_NOT_FOUND, CWD_NOT_A_DIRECTORY, CWD_OUTSIDE_PROJECT, UNSAFE_ARGUMENTS (a .cmd/.bat shim would re-parse the arguments).
+    A command restricted to another platform is skipped; a heavy command is checked like any other (its approval is a separate gate).
+    """
+    findings = []
+    root = os.path.realpath(project_root)
+    for cmd in commands:
+        if cmd.get("platforms") and not any(sys.platform.startswith(p) for p in cmd["platforms"]):
+            continue
+        cid = cmd["id"]
+        exe = resolve_executable(cmd["argv"][0])
+        if not exe:
+            findings.append({"id": cid, "code": "EXECUTABLE_NOT_FOUND", "detail": cmd["argv"][0]})
+        elif process.is_batch_shim(exe) and not process.argv_is_batch_safe([exe] + cmd["argv"][1:]):
+            findings.append({"id": cid, "code": "UNSAFE_ARGUMENTS", "detail": "characters that cmd.exe would re-interpret"})
+        cwd = os.path.realpath(os.path.join(root, cmd["cwd"]))
+        if os.path.commonpath([root, cwd]) != root:
+            findings.append({"id": cid, "code": "CWD_OUTSIDE_PROJECT", "detail": cmd["cwd"]})
+        elif not os.path.isdir(cwd):
+            findings.append({"id": cid, "code": "CWD_NOT_A_DIRECTORY", "detail": cmd["cwd"]})
+    return findings
+
+
 def decide(cmd, outcome, parsed):
     """Pass/fail from the exit code and the output together. Returns (status, reasons)."""
     if outcome.spawn_error:
@@ -476,6 +530,11 @@ def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_
                 outcome = process.run_process(argv, cwd, env, b"", timeout, os.path.join(out, "evidence", cid + ".stdout.log"),
                                               os.path.join(out, "evidence", cid + ".stderr.log"), MAX_OUTPUT_BYTES, cancel_event)
                 t1 = time.time()
+                if outcome.spawn_error:  # the program never started, so no log was written: keep the evidence complete instead of failing on a missing file
+                    for log, text in ((outcome.stdout_path, ""), (outcome.stderr_path, "spawn failed: %s\n" % outcome.spawn_error)):
+                        if not os.path.exists(log):
+                            with open(log, "w", encoding="utf-8", newline="\n") as handle:
+                                handle.write(text)
                 if outcome.cancelled:
                     raise Cancelled()
                 exit_code = outcome.exit_code
