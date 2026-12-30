@@ -1,0 +1,255 @@
+{
+ "extensionPath": "C:\\dev\\harness-runs\\cogic-ah14-q3u2b",
+ "pass": true,
+ "passed": 17,
+ "total": 17,
+ "checks": [
+  {
+   "id": "A1 zoomed out (Fit) at the Symbol layer: no props label",
+   "pass": true,
+   "detail": {
+    "zoom": 0.4742,
+    "lod": "symbol"
+   }
+  },
+  {
+   "id": "B1 zooming in makes the five JSX relation labels appear",
+   "pass": true,
+   "detail": {
+    "first": {
+     "i": 16,
+     "zoom": 1.1516,
+     "lod": "symbol",
+     "props": 5
+    },
+    "last": {
+     "i": 28,
+     "zoom": 2.2,
+     "lod": "symbol",
+     "props": 5
+    }
+   }
+  },
+  {
+   "id": "B2 first appearance is at a readable zoom (0.6 to 2.2) and the layer is Symbol",
+   "pass": true,
+   "detail": {
+    "i": 16,
+    "zoom": 1.1516,
+    "lod": "symbol",
+    "props": 5
+   }
+  },
+  {
+   "id": "B3 once visible they stay visible while zooming in",
+   "pass": true,
+   "detail": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "C App.tsx->Card.tsx exact lines",
+   "pass": true,
+   "detail": {
+    "got": [
+     [
+      "2 sites",
+      "count=2 (+1 value)",
+      "onSelect={handleSelect}",
+      "title=\"Details\" (+1 value)",
+      "+2 more props"
+     ]
+    ],
+    "want": [
+     "2 sites",
+     "count=2 (+1 value)",
+     "onSelect={handleSelect}",
+     "title=\"Details\" (+1 value)",
+     "+2 more props"
+    ]
+   }
+  },
+  {
+   "id": "C Toolbar.tsx->Button.tsx exact lines",
+   "pass": true,
+   "detail": {
+    "got": [
+     [
+      "2 sites",
+      "label=\"Reset\" (+1 value)",
+      "onClick={onSave}",
+      "+ spread (unknown props)"
+     ]
+    ],
+    "want": [
+     "2 sites",
+     "label=\"Reset\" (+1 value)",
+     "onClick={onSave}",
+     "+ spread (unknown props)"
+    ]
+   }
+  },
+  {
+   "id": "C App.tsx->Badge.tsx exact lines",
+   "pass": true,
+   "detail": {
+    "got": [
+     [
+      "1 site",
+      "label=\"live\""
+     ]
+    ],
+    "want": [
+     "1 site",
+     "label=\"live\""
+    ]
+   }
+  },
+  {
+   "id": "C Toolbar.tsx->Badge.tsx exact lines",
+   "pass": true,
+   "detail": {
+    "got": [
+     [
+      "1 site",
+      "label=\"beta\""
+     ]
+    ],
+    "want": [
+     "1 site",
+     "label=\"beta\""
+    ]
+   }
+  },
+  {
+   "id": "C App.tsx->Toolbar.tsx exact lines",
+   "pass": true,
+   "detail": {
+    "got": [
+     [
+      "1 site",
+      "extra={extra}",
+      "onSave={save}"
+     ]
+    ],
+    "want": [
+     "1 site",
+     "extra={extra}",
+     "onSave={save}"
+    ]
+   }
+  },
+  {
+   "id": "C6 only JSX relation labels carry props lines",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "id": "C7 props labels are not hidden by the existing declutter rules",
+   "pass": true,
+   "detail": [
+    {
+     "id": "App.tsx->Toolbar.tsx",
+     "covered": false,
+     "zoomHidden": false
+    },
+    {
+     "id": "App.tsx->Card.tsx",
+     "covered": false,
+     "zoomHidden": false
+    },
+    {
+     "id": "App.tsx->Badge.tsx",
+     "covered": false,
+     "zoomHidden": false
+    },
+    {
+     "id": "Toolbar.tsx->Button.tsx",
+     "covered": false,
+     "zoomHidden": false
+    },
+    {
+     "id": "Toolbar.tsx->Badge.tsx",
+     "covered": false,
+     "zoomHidden": false
+    }
+   ]
+  },
+  {
+   "id": "C8 a prop row keeps at most 24 characters before its marker and three rows are drawn",
+   "pass": true,
+   "detail": [
+    "2 sites",
+    "count=2 (+1 value)",
+    "onSelect={handleSelect}",
+    "title=\"Details\" (+1 value)",
+    "+2 more props"
+   ]
+  },
+  {
+   "id": "E1 zooming out again hides them",
+   "pass": true,
+   "detail": {
+    "zoom": 0.4657,
+    "lod": "symbol"
+   }
+  },
+  {
+   "id": "F Folder layer: no props label at any zoom",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "id": "F File layer: no props label at any zoom",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "id": "G Alt + wheel at a pinned File layer zooms without changing the layer and shows no props label",
+   "pass": true,
+   "detail": {
+    "z0": {
+     "zoom": 0.4742,
+     "lod": "file"
+    },
+    "z1": {
+     "zoom": 0.9225,
+     "lod": "file"
+    }
+   }
+  },
+  {
+   "id": "H policy fixed: no props label at any zoom (product default unchanged)",
+   "pass": true,
+   "detail": []
+  }
+ ]
+}

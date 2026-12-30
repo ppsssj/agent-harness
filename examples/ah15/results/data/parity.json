@@ -1,0 +1,48 @@
+{
+ "pass": true,
+ "relations": [
+  {
+   "relation": "App.tsx->Toolbar.tsx",
+   "inspectorSites": 1,
+   "label": [
+    "1 site",
+    "extra={extra}",
+    "onSave={save}"
+   ],
+   "sitesAgree": true,
+   "rowsAgree": true,
+   "issues": [],
+   "spreadLine": false,
+   "pass": true
+  },
+  {
+   "relation": "App.tsx->Card.tsx",
+   "inspectorSites": 2,
+   "label": [
+    "2 sites",
+    "count=2 (+1 value)",
+    "onSelect={handleSelect}",
+    "title=\"Details\" (+1 value)",
+    "+2 more props"
+   ],
+   "sitesAgree": true,
+   "rowsAgree": true,
+   "issues": [],
+   "spreadLine": false,
+   "pass": true
+  },
+  {
+   "relation": "App.tsx->Badge.tsx",
+   "inspectorSites": 1,
+   "label": [
+    "1 site",
+    "label=\"live\""
+   ],
+   "sitesAgree": true,
+   "rowsAgree": true,
+   "issues": [],
+   "spreadLine": false,
+   "pass": true
+  }
+ ]
+}

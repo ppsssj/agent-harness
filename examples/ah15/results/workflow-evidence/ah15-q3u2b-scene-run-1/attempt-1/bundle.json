@@ -1,0 +1,221 @@
+{
+  "claims": [
+    {
+      "status": "PASS",
+      "type": "outcome"
+    },
+    {
+      "evidenceId": "lint-run",
+      "name": "lint",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "lint-webview-run",
+      "name": "lint-webview",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "typecheck-run",
+      "name": "typecheck",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "compile-q3-run",
+      "name": "compile-q3",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "unit-tests-tests",
+      "failed": 0,
+      "passed": 9,
+      "skipped": 0,
+      "type": "tests"
+    },
+    {
+      "evidenceId": "unit-tests-tests",
+      "name": "unit-tests",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "build-all-run",
+      "name": "build-all",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "host-tests-tests",
+      "failed": 0,
+      "passed": 674,
+      "skipped": 0,
+      "type": "tests"
+    },
+    {
+      "evidenceId": "host-tests-tests",
+      "name": "host-tests",
+      "status": "PASS",
+      "type": "check"
+    }
+  ],
+  "commitSha": "54232a9501a89c524b9297c489102bd850d33958",
+  "evidence": [
+    {
+      "id": "lint-stdout",
+      "kind": "log",
+      "path": "evidence/lint.stdout.log",
+      "sha256": "c4ced38bbf10e259399f3eee7e1c410f727b3443029a78da5a8be7155bcb85ac"
+    },
+    {
+      "id": "lint-stderr",
+      "kind": "log",
+      "path": "evidence/lint.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "lint-run",
+      "kind": "log",
+      "path": "evidence/lint.run.json",
+      "sha256": "cf170271c24c8800c26317096da1c0d0032a35770e7a8fbca8d52d46caf5ebcf"
+    },
+    {
+      "id": "lint-webview-stdout",
+      "kind": "log",
+      "path": "evidence/lint-webview.stdout.log",
+      "sha256": "250155e6781a580abb0792134aa5c5209428d73968670156dc4484343ed02f67"
+    },
+    {
+      "id": "lint-webview-stderr",
+      "kind": "log",
+      "path": "evidence/lint-webview.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "lint-webview-run",
+      "kind": "log",
+      "path": "evidence/lint-webview.run.json",
+      "sha256": "f199aa24763fe3b45523a17e528205bc81f8e462b3a5e3975eb6f48994f1dc26"
+    },
+    {
+      "id": "typecheck-stdout",
+      "kind": "log",
+      "path": "evidence/typecheck.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-stderr",
+      "kind": "log",
+      "path": "evidence/typecheck.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-run",
+      "kind": "log",
+      "path": "evidence/typecheck.run.json",
+      "sha256": "54c6da7df824cd439de964e2c5f32694a3499f984f8391141c8c358fac74ac18"
+    },
+    {
+      "id": "compile-q3-stdout",
+      "kind": "log",
+      "path": "evidence/compile-q3.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "compile-q3-stderr",
+      "kind": "log",
+      "path": "evidence/compile-q3.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "compile-q3-run",
+      "kind": "log",
+      "path": "evidence/compile-q3.run.json",
+      "sha256": "91d822f698fb27e0c14cd4cc30567aa05da5fd123af97c94ccdee31882568ca0"
+    },
+    {
+      "id": "unit-tests-stdout",
+      "kind": "log",
+      "path": "evidence/unit-tests.stdout.log",
+      "sha256": "bf9a012fc03f9e713f261c01da83b71b4e6ebb9f35b4847f6d88b72e371a3e84"
+    },
+    {
+      "id": "unit-tests-stderr",
+      "kind": "log",
+      "path": "evidence/unit-tests.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "unit-tests-run",
+      "kind": "log",
+      "path": "evidence/unit-tests.run.json",
+      "sha256": "bd59616034bf926ed9bfc144e7f8a2b888daa84027fd03e358b8a17165191a98"
+    },
+    {
+      "id": "unit-tests-tests",
+      "kind": "test-results",
+      "path": "evidence/unit-tests.test-results.json",
+      "sha256": "224b540deed6806e3f3fa0f81f252e517abe342a4f4cd4523dd5a16301bee4ef"
+    },
+    {
+      "id": "build-all-stdout",
+      "kind": "log",
+      "path": "evidence/build-all.stdout.log",
+      "sha256": "f3ce5447b04a546a122165cbab62c7cf4bf1c4eab8f325049d576d2b89b922bc"
+    },
+    {
+      "id": "build-all-stderr",
+      "kind": "log",
+      "path": "evidence/build-all.stderr.log",
+      "sha256": "aa9b7207d2d2d42fbf4e013331ee76fc39b9b042505b38551893c1f60f35b63a"
+    },
+    {
+      "id": "build-all-run",
+      "kind": "log",
+      "path": "evidence/build-all.run.json",
+      "sha256": "15fcbb7b1e5a5c684f6d467b04e875f9584d3c3a6baba695428120364331b091"
+    },
+    {
+      "id": "host-tests-stdout",
+      "kind": "log",
+      "path": "evidence/host-tests.stdout.log",
+      "sha256": "9d9ad061dbc3f851028a0509057849aff25c158eafddbf31226162012046154a"
+    },
+    {
+      "id": "host-tests-stderr",
+      "kind": "log",
+      "path": "evidence/host-tests.stderr.log",
+      "sha256": "7fd8b4dbefbfe5acaf2be64dc89499e57ed0c95b33734af6d55223e229f1bf55"
+    },
+    {
+      "id": "host-tests-run",
+      "kind": "log",
+      "path": "evidence/host-tests.run.json",
+      "sha256": "9ea1d61ba916dbc6b94c229eaa895407a337964e37e431f860ee4e611550c3f7"
+    },
+    {
+      "id": "host-tests-tests",
+      "kind": "test-results",
+      "path": "evidence/host-tests.test-results.json",
+      "sha256": "c2334ab18f72470145fb84720925e81f9fd4382429ed3a89f95cf98fcda534eb"
+    },
+    {
+      "id": "snapshot",
+      "kind": "other",
+      "path": "evidence/snapshot.json",
+      "sha256": "1736605126aa5eaaf22394792a1d920107b6f0e40a015eda209889e44286bf9a"
+    }
+  ],
+  "projectId": "cogic",
+  "run": {
+    "exitCode": 0,
+    "finishedAt": "2026-12-30T04:19:28Z",
+    "startedAt": "2026-12-30T04:16:52Z",
+    "status": "COMPLETED"
+  },
+  "runId": "ah15-q3u2b-scene-run-1",
+  "schemaVersion": "ah.evidence.v1",
+  "taskId": "ah15-q3u2b-scene"
+}

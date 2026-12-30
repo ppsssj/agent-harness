@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "npx",
+    "tsc",
+    "-p",
+    "./",
+    "--outDir",
+    "C:/dev/harness-runs/ah14-q3/build"
+  ],
+  "cwd": ".",
+  "durationMs": 5886,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T04:17:18Z",
+  "heavy": false,
+  "id": "compile-q3",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T04:17:12Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}
