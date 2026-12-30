@@ -19,7 +19,8 @@ PROFILE_VERSION = "ah.profile.v1"
 ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 ROLE_NAMES = ("planner", "implementer", "reviewer", "verifier", "reporter")
 KNOWN_APPROVAL_ACTIONS = ("heavy_host_test", "host_state_change", "privilege_escalation", "system_config_change", "network_change", "delete_evidence",
-                          "merge_main", "deploy_release", "paid_api_call", "credential_change", "git_history_rewrite", "real_ai_workflow")
+                          "merge_main", "deploy_release", "paid_api_call", "credential_change", "git_history_rewrite", "real_ai_workflow",
+                          "input_device_control")  # driving the real mouse or keyboard of the user's PC (screen-coordinate automation)
 TOP_KEYS = ("schemaVersion", "profileId", "version", "status", "description", "commands", "evidence", "performance", "resourceLimits",
             "approvals", "roles", "protected", "importer")
 
