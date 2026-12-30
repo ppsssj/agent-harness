@@ -1,0 +1,44 @@
+{
+ "panel": {
+  "panelBlocks": 0,
+  "members": [
+   {
+    "id": "calls:function:<ws>/src/Page.tsx:65->external:<ws>/src/Card.tsx:0@@jsx@@",
+    "ends": "Headerworkspace/src/Page.tsx->Card (Card.tsx)workspace/src/Card.tsx",
+    "name": "Header",
+    "toggle": null,
+    "blocks": 0,
+    "sites": 0,
+    "siteTexts": [],
+    "text": "Header\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:8:7\nuse at workspace/src/Page.tsx:9:7\ncalls:function:<ws>/src/Page.tsx:65->external:<ws>/src/Card.tsx:0@@jsx@@"
+   },
+   {
+    "id": "calls:function:<ws>/src/Page.tsx:218->external:<ws>/src/Card.tsx:0@@jsx@@",
+    "ends": "Footerworkspace/src/Page.tsx->Card (Card.tsx)workspace/src/Card.tsx",
+    "name": "Footer",
+    "toggle": null,
+    "blocks": 0,
+    "sites": 0,
+    "siteTexts": [],
+    "text": "Footer\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:15:10\ncalls:function:<ws>/src/Page.tsx:218->external:<ws>/src/Card.tsx:0@@jsx@@"
+   },
+   {
+    "id": "calls:function:<ws>/src/Page.tsx:293->external:<ws>/src/Card.tsx:0@@jsx@@",
+    "ends": "Plainworkspace/src/Page.tsx->Card (Card.tsx)workspace/src/Card.tsx",
+    "name": "Plain",
+    "toggle": null,
+    "blocks": 0,
+    "sites": 0,
+    "siteTexts": [],
+    "text": "Plain\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:19:10\ncalls:function:<ws>/src/Page.tsx:293->external:<ws>/src/Card.tsx:0@@jsx@@"
+   }
+  ],
+  "text": "AGGREGATED RELATIONS\nClose\nCALLS ×3\nworkspace/src/Page.tsx\n→\nCard (Card.tsx) (workspace/src/Card.tsx)\nUse sites are listed per relation.\nHeader\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:8:7\nuse at workspace/src/Page.tsx:9:7\ncalls:function:<ws>/src/Page.tsx:65->external:<ws>/src/Card.tsx:0@@jsx@@\nFooter\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:15:10\ncalls:function:<ws>/src/Page.tsx:218->external:<ws>/src/Card.tsx:0@@jsx@@\nPlain\nworkspace/src/Page.tsx\n->\nCard (Card.tsx)\nworkspace/src/Card.tsx\njsx\nuse at workspace/src/Page.tsx:19:10\ncalls:function:<ws>/src/Page.tsx:293->external:<ws>/src/Card.tsx:0@@jsx@@"
+ },
+ "appRelationsBlocks": [
+  "JSX props as written · App.tsx:7No props.",
+  "JSX props as written · App.tsx:8No props.",
+  "JSX props as written · App.tsx:9No props.",
+  "JSX props as written · App.tsx:10 · received by { label }label = \"live\" (string) · read as label"
+ ]
+}

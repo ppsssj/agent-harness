@@ -1,0 +1,22 @@
+{
+ "task": "Cogic Q3 U4 (aggregated Inspector: props of each relation on demand)",
+ "frozen_at": "2026-12-30",
+ "start_commit": "9fb407170f073dfcafd86b869f8bb9757790e080",
+ "start_tree": "07e3b85c903870e354223f6e452d09b71e7910f9",
+ "start_commit_note": "merge of Cogic PR #120 on feat/post-study-preparation; independent of PR #121",
+ "files_sha256": {
+  "SPEC.md": "eb8dbf9c73d8900cbdec75448fd8ee8cb47ff8a079863ecb65f875a0edef1af9",
+  "acceptance/acceptance_u4.mjs": "a3e35da96e77f22fa61bacc4d4e6b6f455a2699cf85f14656e41322ec137dffb",
+  "acceptance/baseline-start.json": "dec7d019bef754e71bb054a07953b0d34bbc45e66dd199276b7d4118699a5146",
+  "fixture/package.json": "5602fa969c613ca1e0384b50030ff750ffa90f46f2d6dbac27240fad3aff7c16",
+  "fixture/src/App.tsx": "99aea133c29f56afc3c7173e6a95a9835fa69b1126cf7df78c77b284a8283aef",
+  "fixture/src/Badge.tsx": "24cb77ef116625635d22f7b1791a684339cfbd5258df3a204a61472f71912ff8",
+  "fixture/src/Card.tsx": "d912bd3c34f64b427c2d48f50ace704a6cd9c89e50dae12b2729d958fbd6635d",
+  "fixture/src/Page.tsx": "0c3a5eb506cff90151e70bd021c68e3104a3c1c7669d0b3b025f612372ef65f7",
+  "fixture/tsconfig.json": "69c1fb200ef93d4b8389a917414bd389be6ef55d07d2ced3212381d9e8f14861",
+  "validation-summary.json": "a9e05ce59b190b66cb128741626e278afd09089a4e3d6ec9b9fd10a3000ee260"
+ },
+ "private_reference_diff_sha256": "cb94488fc6e0d89a0395ef3bfdc6b2234e779d04b407f03d8ff95f5556f33c10",
+ "private_reference_note": "the reference implementation exists only outside every repository (it validated the test); its hash is recorded so that it can later be shown unchanged",
+ "validation": "validation-summary.json"
+}
