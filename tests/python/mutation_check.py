@@ -173,6 +173,7 @@ MUTANTS = [
     ("file the step creates reported missing", "workflow/controller.py", 'if entry["skipped"] == "NOT_A_REGULAR_FILE_INSIDE_THE_PROJECT" and hb.path_allowed(path, spec.write_scope):', "if False:"),
     ("unstartable check retried as a code failure", "workflow/controller.py", "if unrunnable:", "if False:"),
     ("spawn failure not classified as configuration", "workflow/controller.py", 'why == "EXECUTABLE_NOT_FOUND" or why.startswith("SPAWN_FAILED:")', 'why == "EXECUTABLE_NOT_FOUND"'),
+    ("input device approval action unknown", "profile.py", '"input_device_control")', '"input_device_ctl")'),
 ]
 
 
