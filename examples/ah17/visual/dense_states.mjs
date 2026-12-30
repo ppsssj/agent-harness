@@ -24,17 +24,24 @@ const metrics = () => s.frame.evaluate(() => {
   };
   const props = labels.filter((l) => Array.isArray(l.propsLines)), others = labels.filter((l) => !Array.isArray(l.propsLines));
   const allRects = props.map((l) => ({ l, r: rectOf(l) })); const propRects = allRects;  // the overlap measures cover EVERY props label of the project, in view or not
-  let overCard = 0, overHeader = 0, overLabel = 0, overOtherEdge = 0;
+  // every overlap measure twice: over ALL props labels of the project, and over the ones whose box is on the screen now (the readability that matters)
+  const tally = () => ({ propsOverCards: 0, propsOverGroupHeaders: 0, propsOverLabels: 0, propsOverOtherEdges: 0 });
+  const all = tally(), shown = tally();
   for (const { l, r } of propRects) {
-    if (cards.some((c) => hit(r, c))) overCard++;
-    if (headers.some((h) => hit(r, h))) overHeader++;
-    if (others.some((o) => o.edgeId !== l.edgeId && hit(r, rectOf(o))) || propRects.some((p) => p.l !== l && hit(r, p.r))) overLabel++;
-    if (g.edges.some((e) => e.id !== l.edgeId && e.points.some((p, i) => i > 0 && segHitsRect(e.points[i - 1], p, r)))) overOtherEdge++;
+    const here = inView(r);
+    const flags = {
+      propsOverCards: cards.some((c) => hit(r, c)),
+      propsOverGroupHeaders: headers.some((h) => hit(r, h)),
+      propsOverLabels: others.some((o) => o.edgeId !== l.edgeId && hit(r, rectOf(o))) || propRects.some((p) => p.l !== l && hit(r, p.r)),
+      propsOverOtherEdges: g.edges.some((e) => e.id !== l.edgeId && e.points.some((p, i) => i > 0 && segHitsRect(e.points[i - 1], p, r))),
+    };
+    for (const k of Object.keys(flags)) if (flags[k]) { all[k]++; if (here) shown[k]++; }
   }
+  const overCard = all.propsOverCards, overHeader = all.propsOverGroupHeaders, overLabel = all.propsOverLabels, overOtherEdge = all.propsOverOtherEdges;
   return {
     zoom: +vp.zoom.toFixed(4), lod: el.dataset.semanticLod, nodes: g.nodes.length, codeCards: g.nodes.filter((n) => n.kind === "code").length, edges: g.edges.length,
     jsxEdges: g.edges.filter((e) => /@@jsx@@$/.test(String(e.id))).length, labels: others.length, propsLabels: props.length, propsLabelsInView: allRects.filter((x) => inView(x.r)).length,
-    overlap: { propsOverCards: overCard, propsOverGroupHeaders: overHeader, propsOverLabels: overLabel, propsOverOtherEdges: overOtherEdge },
+    overlap: { propsOverCards: overCard, propsOverGroupHeaders: overHeader, propsOverLabels: overLabel, propsOverOtherEdges: overOtherEdge }, overlapInView: shown,
     placement: st?.edgeWork?.labelPlacement ?? null, lastFrameMs: st?.lastFrameMs, buildEdges: st?.buildMs?.edges, buildLabels: st?.buildMs?.labels, drawCalls: st?.lastDrawCalls,
     heapUsedMb: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, sampleLabel: props[0] ? { x: props[0].x, y: props[0].y, w: props[0].w, h: props[0].h, rect: rectOf(props[0]), lines: props[0].propsLines } : null,
   };
