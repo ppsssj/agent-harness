@@ -296,3 +296,36 @@ class ContextOptimizationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpecTemplateTests(unittest.TestCase):
+    """The two conditions' specs load on the right harness and differ only by the AH-18 fields."""
+    def test_b_and_c_specs_differ_only_in_the_controls(self):
+        import importlib.util
+        from agent_harness.workflow import spec as specmod
+        mod_spec = importlib.util.spec_from_file_location("ah18_make_spec", os.path.join(HERE, "..", "..", "examples", "ah18", "make_spec.py"))
+        mod = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(mod)
+        root = tempfile.mkdtemp(prefix="ah18-spec-")
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        prompt = os.path.join(root, "prompt.txt")
+        with open(prompt, "w", encoding="utf-8") as f:
+            f.write("do the task")
+        for product in ("cogic", "peephole"):
+            built = {}
+            for cond in ("B", "C"):
+                args = ["--condition", cond, "--product", product, "--project", root, "--sha", "a" * 40, "--task-id", "t-1", "--run-id", "r-1", "--prompt-file", prompt,
+                        "--scope", "src/x.ts", "--context", "src/x.ts#sym=foo",
+                        "--checks-profile", os.path.join(tempfile.gettempdir(), "ah18-trusted", "profile.json"), "--checks-digest", "b" * 64,
+                        "--checks-output", os.path.join(tempfile.gettempdir(), "ah18-trusted", "evidence")]
+                out = os.path.join(root, cond + product + ".json")
+                self.assertEqual(mod.main(args + ["--out", out]), 0)
+                with open(out, encoding="utf-8") as f:
+                    built[cond] = json.load(f)
+                specmod.load_spec(built[cond])
+            b, c = built["B"], built["C"]
+            self.assertEqual({k: v for k, v in c["budget"].items() if k in b["budget"]}, b["budget"])  # every shared limit identical
+            extra = set(c["budget"]) - set(b["budget"])
+            self.assertEqual(extra, {"v2", "streamStopMode", "reserveTokens", "perCallMaxTokens", "maxContextShare"})
+            self.assertEqual({k: v for k, v in c.items() if k not in ("budget", "context")}, {k: v for k, v in b.items() if k not in ("budget", "context")})
+            self.assertTrue(c["context"]["optimize"] and "optimize" not in b["context"])
