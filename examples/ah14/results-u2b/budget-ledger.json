@@ -1,0 +1,16 @@
+{
+  "limitTokens": 250000,
+  "limitCalls": 3,
+  "knownTokens": null,
+  "calls": 1,
+  "unknownCalls": 1,
+  "note": "the single call was stopped by the stream input cap; its final usage was never reported (UNKNOWN); observed input-side lower bound 295285 over 8 responses",
+  "entries": [
+    {
+      "label": "ah14-q3u2b-implement-1",
+      "knownTokens": null,
+      "calls": 1,
+      "observedInputSideLowerBound": 295285
+    }
+  ]
+}

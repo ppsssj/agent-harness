@@ -1,0 +1,21 @@
+{
+  "algorithm": "sha256 (CRLF normalised to LF)",
+  "files": {
+    "examples/ah14/q3u2b/task.py": "6b7069226f378edd64b29e3a18de25b3db72ec8ad36ae7dded6b1f72f10da66b",
+    "examples/ah14/q3u2b/acceptance.test.ts": "8109db68d30541d9ef6a62d04f72cf28e5ef881448658c465fadf5965da7655c",
+    "examples/ah14/q3u2b/run_acceptance.py": "20649aed65d595294d3e502bbed33b2515153161b8df330cb327e4e30ba81812",
+    "examples/ah14/q3u2b/validate_acceptance.py": "553a83f211f6d38ae108b24a0c6543973f1140ffe5d77ef5da5634e4cf1ea55e",
+    "examples/ah14/q3u2b/reference/jsxPropsEdgeLabel.ts": "9887f513089800d28ecebd095c1860adbb4d64b8a73140822677f7c2364f228e",
+    "examples/ah14/q3u2b/make_profile_and_spec.py": "789d859d04ad88fce2d768606cf80b424b15ac737f0f06288915d26f3268b091",
+    "examples/ah14/q3u2b/visual/cogic_session.mjs": "144ce64ef352bd508789e384aae01a581d67c4c70164684ce8bd27b1a8bc6134",
+    "examples/ah14/q3u2b/visual/acceptance_ui.mjs": "d16e9ace908821fdb7881e84d59bece245e10c29eff25281fbdb3bde5c4d949e",
+    "examples/ah14/q3u2b/visual/fingerprint.mjs": "b2258149a242cf7c28796dafdcdfe44f00f644f1fdee44bd2ac1e4edc7627d1b",
+    "examples/ah14/q3u2b/visual/compare_fingerprints.py": "8d71337257927ea821b4fcf04ccc14de92818c7b238c595f48a4926a3d295908",
+    "examples/ah14/q3u2b/visual/frames.mjs": "317fb9c1e85b1907ee7258a725f5f00ecf8d3988b4845332e7f4b9e06f4f369e",
+    "examples/ah14/q3u2b/visual/resource_guard.py": "d23147d77aaee7611fb086ff4503acb7e9d6112653ed14bb8f978d51aafc2e36",
+    "docs/AH_14_Q3_U2B_PLAN.md": "98dbbef6b05fc146b02bc3f4be2d3e7ff39cb2ae428760d242db99975123d12f",
+    "profiles/cogic/profile.v0.4.0-q3b.json": "c5dfe028c00759eaf87cd3be24384d777d7045f360aa7005039e681a32e0edf9",
+    "tools/agent_harness/runner.py": "a65acc7c6cf8e807327d9b945ecfacfac8ee4355cd9783dac575acf06fcf3c07",
+    "tools/agent_harness/workflow/controller.py": "bcee7bb1ca769aab7c46ce5610539a3f77e7fecf67339f0cc96da6046615599a"
+  }
+}

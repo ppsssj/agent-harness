@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "npm",
+    "run",
+    "-s",
+    "build:all"
+  ],
+  "cwd": ".",
+  "durationMs": 22512,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T03:57:56Z",
+  "heavy": false,
+  "id": "build-all",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T03:57:34Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 600.0
+}
