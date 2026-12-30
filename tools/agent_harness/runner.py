@@ -458,7 +458,7 @@ def changed_between(before, after):
     return sorted(k for k in keys if before["files"].get(k) != after["files"].get(k))
 
 
-def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_dir, *, approved_heavy=(), cancel_event=None,
+def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_dir, *, approved_heavy=(), denied_heavy=(), cancel_event=None,
                time_budget_s=None, platform=None, parent_env=None, snapshot=None, fail_fast=False):
     """Execute the profile's verification commands and write evidence plus a bundle under out_dir (which must not exist).
 
@@ -514,7 +514,7 @@ def run_checks(commands, project_root, run_id, task_id, project_id, commit, out_
         elif cmd.get("platforms") and not any(platform.startswith(p) for p in cmd["platforms"]):
             reasons = ["PLATFORM_UNAVAILABLE"]
         elif cmd["heavy"] and cid not in approved_heavy:
-            reasons = ["APPROVAL_REQUIRED"]
+            reasons = ["APPROVAL_DENIED" if cid in denied_heavy else "APPROVAL_REQUIRED"]  # denied: the owner said no to an optional check; never a pass
         elif deadline is not None and time.time() >= deadline:
             reasons = ["TIME_BUDGET_EXHAUSTED"]
         else:
