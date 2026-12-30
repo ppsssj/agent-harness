@@ -30,3 +30,22 @@ The real stop point, the UNKNOWN record with a lower bound after an actual stop,
 ## Option (not run, needs a new approval)
 
 Repeat the same scratch task with `perCallMaxTokens` 15,000 and total `maxTokens` 30,000 (profile command fixed). From the numbers above the prediction fires after response 2 (about 13k + 6.6k > 15k); expected 13-20k tokens, 1 call, about 5 minutes. Hard bound for approval: 30,000.
+
+---
+
+# Second check (owner-approved: 1 call, per call 15,000, total 30,000): the guard stopped the call
+
+Run `ah18-guard-2`, scratch project with the unit-test setup flaw fixed (`tests/__init__.py`), harness head `982621f` (+ the setup script change only), same prompt and model as the first check. Raw ledger: `C:\dev\harness-runs\ah18-guard2\`.
+
+| Observed | Value |
+| --- | --- |
+| Stop | **yes**: `STREAM_PREDICTED_TOKEN_CAP`, after the **2nd** completed response (3.5 s), 2 tool calls (Read) |
+| Observed lower bound | **13,057** input-side tokens (2 responses; first context 6,420); recorded in `partialUsage` (`STREAM_LOWER_BOUND_OUTPUT_UNKNOWN`) |
+| Rule that fired | completed total 13,057 + last response about 6.6k > 15,000 |
+| Final usage of the call | **UNKNOWN** (no result event; known tokens 0 are *not* a measurement: `unknownUsageCalls` 1, cost unknown) |
+| Cap miss | observed lower bound minus cap = **-1,943** (under the cap). The true figure is not known: the response in flight when the process was killed, and the output tokens, are not observable |
+| Retry | none (`STREAM_PREDICTED_TOKEN_CAP` is non-retriable); run state FAILED with that reason; no further call |
+| Files | scratch project unchanged (git status clean) |
+| Budget | at most 13,057 observed of 30,000 approved; true consumption UNKNOWN |
+
+What this verifies for real: the predicted stop fires from the live stream before the response that would cross the cap; the call is recorded UNKNOWN with the observed lower bound; the run does not retry. What it does not: the exact consumption of a stopped call, the behaviour when work is half done (no writes occurred), the block of a *following* call by the UNKNOWN rule (unit-tested, not exercised with a real host here), and any guarantee of a hard ceiling. A call that was about to finish can be stopped by this rule (documented trade-off).
