@@ -1,0 +1,130 @@
+{
+ "condition": "A",
+ "exitCode": 0,
+ "timedOut": false,
+ "monitorStop": null,
+ "durationMs": 49077,
+ "observedInputSideTokens": 79909,
+ "responses": 5,
+ "cap": 300000,
+ "result": {
+  "duration_api_ms": 47854,
+  "stop_reason": "end_turn",
+  "session_id": "a4015c83-a2c1-400e-ba77-3b6368f9eb97",
+  "total_cost_usd": 0.1696758,
+  "usage": {
+   "input_tokens": 10,
+   "cache_creation_input_tokens": 18181,
+   "cache_read_input_tokens": 61718,
+   "output_tokens": 9076,
+   "output_tokens_details": {
+    "thinking_tokens": 544
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 18181,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 672,
+     "cache_read_input_tokens": 21762,
+     "cache_creation_input_tokens": 226,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 226
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 10,
+    "outputTokens": 9076,
+    "cacheReadInputTokens": 61718,
+    "cacheCreationInputTokens": 18181,
+    "webSearchRequests": 0,
+    "costUSD": 0.1696758,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 544,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 18181,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I wrote the module and its tests, but I couldn't run any of the repository checks. This session has no shell tool, only file read, write, search and edit tools. None of `npm run -s format:check`, `npm run -s lint`, `npm run -s typecheck` or `npm test` has been run, and I haven't run the new tests.\n\n**Files created**\n- `services/preview-worker/workerMetrics.ts` is the new product file. It has the required exports plus the `WorkerMetrics`, `WorkerMetricsSnapshot` and `WorkerMetricsHistogramSnapshot` types.\n- `tests/previewWorkerMetrics.test.ts` has tests for:\n  - zero state and a fixed key set;\n  - frozen bounds;\n  - inclusive bucket edges and the overflow bucket;\n  - the event mapping, including unknown labels, `__proto__` as an error code, and unknown lease outcomes;\n  - hostile inputs (null, primitives, a throwing Proxy, throwing getters, a frozen event, the wrong schema);\n  - no reference kept to the event;\n  - snapshot independence;\n  - separate instances;\n  - the real `createWorkerJobLogger` driving `sink`.\n\n**How it works**\n- `record` reads and validates the whole event first and only then applies it. A throwing getter or Proxy therefore changes nothing, and the exception is swallowed.\n- Labels are matched by strict equality against fixed lists, so they can never create new keys.\n- The module holds no module-level mutable state. The only module-level value is the frozen bounds array, which `snapshot()` copies on every call.\n- One thing the spec didn't cover: an observation whose addition would push `sumMs` to infinity is skipped. This keeps the snapshot valid JSON.\n\nPlease run `npx prettier --write` on the two files, then the four checks. The formatting in particular is unverified, because I wrote the files by hand.",
+  "ttft_ms": 1245,
+  "type": "result",
+  "duration_ms": 48158,
+  "uuid": "cf9a3482-1ecd-45b4-989f-49c8f78ea75d",
+  "ttft_stream_ms": 863,
+  "time_to_request_ms": 100,
+  "first_content_frame_ms": 863,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 10,
+    "outputTokens": 9076,
+    "cacheReadInputTokens": 61718,
+    "cacheCreationInputTokens": 18181,
+    "webSearchRequests": 0,
+    "costUSD": 0.1696758,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 544,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 18181,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2027-01-22T06:35:11.841Z"
+ }
+}

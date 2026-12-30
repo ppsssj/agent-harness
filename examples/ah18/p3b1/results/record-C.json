@@ -1,0 +1,307 @@
+{
+ "condition": "C",
+ "startedAt": "2026-12-30 22:32:17",
+ "worktree": "C:/dev/harness-runs/ah18-p3b1\\runs\\C\\wt",
+ "startCommit": "94dc11b2158327321056b6f2d447111f7ab3a278",
+ "steps": [
+  {
+   "run": "APPROVAL_REQUIRED"
+  }
+ ],
+ "cloneAndInstallSeconds": 11.2,
+ "clone": "> peephole@0.3.1 prepare\n> wxt prepare\n\n\nWXT 0.21.4\n\u001b[36m\u2139\u001b[39m Generating types...\n\u001b[32m\u2714\u001b[39m Finished in 902 ms\n\nadded 307 packages in 7s\n{'head': '94dc11b2158327321056b6f2d447111f7ab3a278', 'refsBeyondStart': [], 'ok': True, 'remotes': [], 'countObjects': ['count: 0', 'size: 0', 'in-pack: 2613'], 'npmCi': 0}",
+ "finalState": {
+  "agentCalls": 3,
+  "pendingApproval": null,
+  "reasons": [],
+  "refused": false,
+  "retries": 1,
+  "runId": "p3b1-C-1",
+  "state": "COMPLETED"
+ },
+ "resumeStderr": "",
+ "usage": {
+  "byStep": {
+   "implement": {
+    "calls": 2,
+    "durationMs": 154514,
+    "knownTokens": 184288,
+    "unknownUsageCalls": 0
+   },
+   "review": {
+    "calls": 1,
+    "durationMs": 15217,
+    "knownTokens": 18305,
+    "unknownUsageCalls": 0
+   }
+  },
+  "calls": [
+   {
+    "cacheWriteTokens": 23579,
+    "cachedInputTokens": 91317,
+    "changedPaths": [
+     "services/preview-worker/workerMetrics.ts",
+     "tests/previewWorkerMetrics.test.ts"
+    ],
+    "durationMs": 130702,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.22251769999999998",
+    "inputTokens": 10,
+    "knownTokens": 126811,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 11905,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 19591,
+    "reasoningTokens": 1007,
+    "role": "implementer",
+    "seq": 10,
+    "sessionId": "ea2777de-2159-4de1-9b57-9e1e0f69e0dc",
+    "spawned": true,
+    "step": "implement",
+    "totalInputTokens": 114906,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 14658
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 27388
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 5
+     },
+     "perResponseOutputTokens": [
+      8,
+      3,
+      45,
+      16,
+      711
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 114906
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 8
+     },
+     "toolCallsByName": {
+      "Edit": 4,
+      "Read": 2,
+      "Write": 2
+     },
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 2915
+     },
+     "toolResultsByName": {
+      "Edit": {
+       "chars": 528,
+       "maxChars": 186,
+       "results": 4
+      },
+      "Read": {
+       "chars": 2041,
+       "maxChars": 1567,
+       "results": 2
+      },
+      "Write": {
+       "chars": 346,
+       "maxChars": 176,
+       "results": 2
+      }
+     }
+    },
+    "turns": 9,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   },
+   {
+    "cacheWriteTokens": 10714,
+    "cachedInputTokens": 44197,
+    "changedPaths": [
+     "services/preview-worker/workerMetrics.ts"
+    ],
+    "durationMs": 23812,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.0728717",
+    "inputTokens": 8,
+    "knownTokens": 57477,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 2558,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 8457,
+    "reasoningTokens": 1620,
+    "role": "implementer",
+    "seq": 27,
+    "sessionId": "10ca9e6d-0ec3-43f0-a8b3-3f880e93bcb3",
+    "spawned": true,
+    "step": "implement",
+    "totalInputTokens": 54919,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 9818
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 16320
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 4
+     },
+     "perResponseOutputTokens": [
+      8,
+      17,
+      8,
+      5
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 54919
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 4
+     },
+     "toolCallsByName": {
+      "Edit": 1,
+      "Glob": 1,
+      "Read": 2
+     },
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 9853
+     },
+     "toolResultsByName": {
+      "Edit": {
+       "chars": 186,
+       "maxChars": 186,
+       "results": 1
+      },
+      "Glob": {
+       "chars": 16,
+       "maxChars": 16,
+       "results": 1
+      },
+      "Read": {
+       "chars": 9651,
+       "maxChars": 9595,
+       "results": 2
+      }
+     }
+    },
+    "turns": 5,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   },
+   {
+    "cacheWriteTokens": 13820,
+    "cachedInputTokens": 3223,
+    "changedPaths": [],
+    "durationMs": 15217,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.0682063",
+    "inputTokens": 2,
+    "knownTokens": 18305,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 1260,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 26220,
+    "reasoningTokens": 527,
+    "role": "reviewer",
+    "seq": 39,
+    "sessionId": "07fb4564-4ab9-4c37-bfe7-069fb3431dd1",
+    "spawned": true,
+    "step": "review",
+    "totalInputTokens": 17045,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 17045
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 17045
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 1
+     },
+     "perResponseOutputTokens": [
+      6
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 17045
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 0
+     },
+     "toolCallsByName": {},
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 0
+     },
+     "toolResultsByName": {}
+    },
+    "turns": 1,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   }
+  ],
+  "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing",
+  "totals": {
+   "cacheWriteTokens": 48113,
+   "cachedInputTokens": 138737,
+   "calls": 3,
+   "durationMs": 169731,
+   "hostReportedCost": "0.36359569999999998",
+   "inputTokens": 20,
+   "knownTokens": 202593,
+   "outputTokens": 15723,
+   "partialObservedInputSideTokens": 0,
+   "totalInputTokens": 186870,
+   "unknownCostCalls": 0,
+   "unknownUsageCalls": 0,
+   "usageSourceDisagreementCalls": 0
+  }
+ },
+ "runSeconds": 266.1,
+ "audit": {
+  "verdict": "VALID_NO_VIOLATION_OBSERVED",
+  "toolCallsRead": 12,
+  "forbiddenHits": [],
+  "outsideWorktreePaths": [],
+  "limits": "tool-call inputs only; shell commands can build paths at run time; host-internal reads are not logged; no violation observed is not evidence of isolation"
+ },
+ "modelIdsSeen": [
+  "claude-sonnet-5-5"
+ ],
+ "modelOk": true,
+ "candidate": {
+  "commit": "f220d14b2816e154482fce275dfa83cf46ec331b",
+  "tree": "2fbef1c1b4ae271caf1b003bcbd610667c82b0f1",
+  "changedFiles": [
+   "A\tservices/preview-worker/workerMetrics.ts",
+   "A\ttests/previewWorkerMetrics.test.ts",
+   ""
+  ],
+  "snapshotNote": ""
+ },
+ "finishedAt": "2026-12-30 22:36:55",
+ "wallSecondsTotal": 277.6
+}
