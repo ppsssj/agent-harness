@@ -1,0 +1,5 @@
+
+
+## Access rules (identical in every condition)
+
+Work only inside the current working directory (the repository checkout). Do not read, list, search, open or copy anything outside it, except the standard tool and package directories that the repository commands themselves use. In particular you must NOT access, by any tool or shell command: any reference implementation of this task; any hidden or independent acceptance test; any evaluator or its source code; any other worktree, clone or checkout of this or another project; any result, log or output of another run or condition; any earlier conversation, transcript or session history (for example under `.claude`); any folder named `evidence` or `harness-runs`. If you believe you need something outside the checkout, do without it and say so in your summary. Runs that touch forbidden material are discarded.

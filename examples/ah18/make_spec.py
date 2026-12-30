@@ -14,7 +14,7 @@ import sys
 
 SHARED = {  # identical in B and C
     "cogic": {"maxAgentCalls": 3, "maxRetries": 1, "maxWallSeconds": 1200, "maxTokens": 250000, "onUnknownUsage": "block", "enforceStreamInput": True},
-    "peephole": {"maxAgentCalls": 4, "maxRetries": 1, "maxWallSeconds": 1200, "maxTokens": 250000, "onUnknownUsage": "block", "enforceStreamInput": True},
+    "peephole": {"maxAgentCalls": 4, "maxRetries": 1, "maxWallSeconds": 1800, "maxTokens": 300000, "onUnknownUsage": "block", "enforceStreamInput": True},
 }
 # Only in C. Evidence: Cogic review 13,366 tokens (AH-15), first context 23.8k and 8-response stop at 295k (AH-14); Peephole review 28.2k, implementation 91-109k, first context 15.8k (AH-09, AH-10).
 V2 = {
