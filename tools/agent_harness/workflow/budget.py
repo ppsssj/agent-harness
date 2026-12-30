@@ -35,13 +35,20 @@ class Budget:
     max_prompt_bytes: Optional[int] = None
     step_max_tokens: tuple = ()                      # ((step, cap), ...) for plan / implement / review
     enforce_stream_input: bool = False               # stop a Claude call once its completed responses reach the remaining token budget (input side only)
+    per_call_max_tokens: Optional[int] = None        # AH-18: stream cap for any single call (input side), independent of the workflow total
+    reserve_tokens: int = 0                          # AH-18: part of the total kept back for the steps after the implementer (review); subtracted from the implementer's stream cap
+    stream_stop_mode: str = "completed"              # "completed": stop after the response that crosses the cap; "predicted": stop when the next response (at least as large as the last) would cross it
+    context_overhead_tokens: int = 12000             # AH-18: estimate of what every call carries besides the prompt (system prompt, tool definitions); observed ~13k in AH-15, an estimate, not a measurement
+    max_context_share: Optional[float] = None        # AH-18: refuse a call whose estimated per-response context exceeds this share of the cap that applies to it
 
     def to_dict(self):
         return {"maxAgentCalls": self.max_agent_calls, "maxRetries": self.max_retries, "maxWallSeconds": self.max_wall_seconds,
                 "maxTokens": self.max_tokens, "maxCost": None if self.max_cost is None else str(self.max_cost),
                 "costCurrency": self.cost_currency, "costSource": self.cost_source, "onUnknownUsage": self.on_unknown_usage,
                 "maxOutputTokens": self.max_output_tokens, "maxUncachedInputTokens": self.max_uncached_input_tokens,
-                "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens), "enforceStreamInput": self.enforce_stream_input}
+                "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens), "enforceStreamInput": self.enforce_stream_input,
+                "perCallMaxTokens": self.per_call_max_tokens, "reserveTokens": self.reserve_tokens, "streamStopMode": self.stream_stop_mode,
+                "contextOverheadTokens": self.context_overhead_tokens, "maxContextShare": self.max_context_share}
 
 
 def parse_budget(obj):
@@ -50,7 +57,8 @@ def parse_budget(obj):
     if not isinstance(obj, dict):
         raise InputError("budget must be an object")
     allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage",
-               "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens", "enforceStreamInput"}
+               "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens", "enforceStreamInput",
+               "perCallMaxTokens", "reserveTokens", "streamStopMode", "contextOverheadTokens", "maxContextShare"}
     extra = set(obj) - allowed
     if extra:
         raise InputError("unknown budget fields: %s" % sorted(extra))
@@ -86,14 +94,21 @@ def parse_budget(obj):
     steps = obj.get("stepMaxTokens", {})
     if not isinstance(steps, dict) or any(k not in ("plan", "implement", "review") or type(v) is not int or v < 1 for k, v in steps.items()):
         raise InputError("budget.stepMaxTokens must map plan, implement or review to an integer >= 1")
+    if obj.get("streamStopMode", "completed") not in ("completed", "predicted"):
+        raise InputError("budget.streamStopMode must be completed or predicted")
+    share = obj.get("maxContextShare")
+    if share is not None and (isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share <= 1):
+        raise InputError("budget.maxContextShare must be a number above 0 and at most 1")
+    extra_fields = (integer("perCallMaxTokens", None, 1000), integer("reserveTokens", 0, 0), obj.get("streamStopMode", "completed"),
+                    integer("contextOverheadTokens", 12000, 0), None if share is None else float(share))
     return Budget(calls, retries, float(wall), tokens, cost, str(obj.get("costCurrency", "USD")), obj.get("costSource", "listPriceEstimate"),
                   obj.get("onUnknownUsage", "block"), integer("maxOutputTokens", None, 1), integer("maxUncachedInputTokens", None, 1),
-                  integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())), bool(obj.get("enforceStreamInput", False)))
+                  integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())), bool(obj.get("enforceStreamInput", False)), *extra_fields)
 
 
 def usage_from_calls(host_calls, budget):
     """Aggregate recorded host calls. Returns known sums plus how many calls had unknown usage."""
-    tokens_known, tokens_unknown_calls = 0, 0
+    tokens_known, tokens_unknown_calls, lower_bound = 0, 0, 0
     cost_known, cost_unknown_calls = Decimal(0), 0
     parts_known = {"inputTokens": 0, "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0}  # reporting only; the budget uses tokensKnown
     by_step = {}
@@ -113,6 +128,9 @@ def usage_from_calls(host_calls, budget):
             entry["tokensKnown"] += sum(p["value"] for p in parts)
         else:
             tokens_unknown_calls += 1
+            partial = call.get("partialUsage")
+            if isinstance(partial, dict) and type(partial.get("observedInputSideTokens")) is int:
+                lower_bound += partial["observedInputSideTokens"]  # observed, not confirmed: the call's real total is at least this
             entry = by_step.setdefault(call.get("step") or "?", {"calls": 0, "tokensKnown": 0, "unknownCalls": 0})
             entry["calls"] += 1
             entry["unknownCalls"] += 1
@@ -122,7 +140,7 @@ def usage_from_calls(host_calls, budget):
         else:
             cost_unknown_calls += 1
     return {"tokensKnown": tokens_known, "tokenParts": parts_known, "byStep": by_step, "tokensUnknownCalls": tokens_unknown_calls,
-            "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
+            "unknownCallLowerBound": lower_bound, "costKnown": cost_known, "costUnknownCalls": cost_unknown_calls}
 
 
 def retry_preview(budget, host_calls, step):
@@ -145,18 +163,57 @@ def retry_preview(budget, host_calls, step):
             "unknownUsageCalls": usage["tokensUnknownCalls"], "basis": "the last call of the same step; an upper-bound guess, not a limit"}
 
 
-def call_input_cap(budget, host_calls):
-    """Input-side token cap for the next call, from the remaining total budget; None when not requested or when no total budget is set.
+def call_input_cap(budget, host_calls, step=None):
+    """Input-side token cap for the next call; None when no stream cap applies.
 
-    This is a stream-monitored stop, not an exact limit: it fires after the response that crosses it has completed, it ignores output
-    tokens (not reliable mid-stream), and it needs the Claude stream output. The caller still gets the between-calls checks as before.
+    The cap is the smallest of: the remaining total budget minus `reserve_tokens` (kept for the later steps) for the implementer, the
+    remaining step cap, and `per_call_max_tokens`. It is a stream-monitored stop, not an exact limit: in "completed" mode it fires after the
+    response that crosses it has been paid for; "predicted" mode stops one response earlier. It ignores output tokens (not reliable
+    mid-stream) and needs the Claude stream output. The between-calls checks still apply.
     """
-    if not budget.enforce_stream_input or budget.max_tokens is None:
+    if not budget.enforce_stream_input:
         return None
     usage = usage_from_calls(host_calls, budget)
-    if usage["tokensUnknownCalls"]:
-        return None  # the remaining budget is unknown; the normal UNKNOWN rule applies before a call is even started
-    return max(1000, budget.max_tokens - usage["tokensKnown"])
+    candidates = []
+    if budget.max_tokens is not None:
+        if usage["tokensUnknownCalls"]:
+            if budget.on_unknown_usage == "block":
+                return None  # the remaining budget is unknown; the normal UNKNOWN rule applies before a call is even started
+        reserve = budget.reserve_tokens if step in (None, "implement", "plan") else 0
+        candidates.append(budget.max_tokens - usage["tokensKnown"] - usage["unknownCallLowerBound"] - reserve)
+    caps = dict(budget.step_max_tokens)
+    if step in caps:
+        candidates.append(caps[step] - usage["byStep"].get(step, {"tokensKnown": 0})["tokensKnown"])
+    if budget.per_call_max_tokens is not None:
+        candidates.append(budget.per_call_max_tokens)
+    return max(1000, min(candidates)) if candidates else None
+
+
+def estimate_call(budget, prompt_bytes, host_calls, step=None):
+    """Before a call: what its context is likely to cost per response, and what that means for the cap. ESTIMATES, labelled as such.
+
+    The context of the first response is about prompt_bytes / 4 tokens plus a fixed overhead; every later response re-sends it and more
+    (observed growth: ~2-5k tokens per response), so the cap can be overshot by up to one response's context in "completed" mode.
+    Returns the figures and warning codes; refusal is the caller's decision (see `max_context_share`).
+    """
+    context = int(prompt_bytes / 4) + budget.context_overhead_tokens
+    cap = call_input_cap(budget, host_calls, step)
+    if cap is None and budget.max_tokens is not None:
+        usage = usage_from_calls(host_calls, budget)
+        cap = max(1000, budget.max_tokens - usage["tokensKnown"] - usage["unknownCallLowerBound"])
+    warnings = []
+    responses_in_cap = None if not cap else cap // max(1, context)
+    if cap:
+        if context >= cap:
+            warnings.append("FIRST_RESPONSE_EXCEEDS_CAP")
+        elif responses_in_cap < 6:
+            warnings.append("FEWER_THAN_6_RESPONSES_FIT")  # 6 is the lowest response count seen for a call that needed several searches
+        if budget.max_context_share is not None and context > budget.max_context_share * cap:
+            warnings.append("CONTEXT_EXCEEDS_SHARE")
+        if budget.stream_stop_mode == "completed" and context * 2 > cap:
+            warnings.append("OVERSHOOT_POSSIBLE_UP_TO_ONE_RESPONSE")
+    return {"estimated": True, "contextTokensFirstResponse": context, "streamCap": cap, "responsesThatFitCap": responses_in_cap,
+            "maxOvershootTokens": None if budget.stream_stop_mode == "predicted" else context, "warnings": warnings}
 
 
 def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, step=None, prompt_bytes=None):
@@ -173,6 +230,8 @@ def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, ste
             reasons.append("TOKEN_BUDGET_UNVERIFIABLE")
         elif usage["tokensKnown"] >= budget.max_tokens:
             reasons.append("TOKEN_BUDGET_EXHAUSTED")
+        if usage["tokensUnknownCalls"] and usage["tokensKnown"] + usage["unknownCallLowerBound"] >= budget.max_tokens and "TOKEN_BUDGET_EXHAUSTED" not in reasons:
+            reasons.append("TOKEN_BUDGET_EXHAUSTED_BY_OBSERVED_LOWER_BOUND")  # the real figure is UNKNOWN, but what was observed alone already reaches the cap
     parts = usage["tokenParts"]
     for cap, value, name in ((budget.max_output_tokens, parts["outputTokens"], "OUTPUT_TOKEN_BUDGET"),
                              (budget.max_uncached_input_tokens, parts["inputTokens"] + parts["cacheWriteTokens"], "UNCACHED_INPUT_BUDGET")):
@@ -190,6 +249,8 @@ def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, ste
             reasons.append("STEP_TOKEN_BUDGET_EXHAUSTED")
     if budget.max_prompt_bytes is not None and prompt_bytes is not None and prompt_bytes > budget.max_prompt_bytes:
         reasons.append("PROMPT_TOO_LARGE")
+    if budget.max_context_share is not None and prompt_bytes is not None and "CONTEXT_EXCEEDS_SHARE" in estimate_call(budget, prompt_bytes, host_calls, step)["warnings"]:
+        reasons.append("CONTEXT_TOO_LARGE_FOR_BUDGET")
     if budget.max_cost is not None:
         if usage["costUnknownCalls"] and budget.on_unknown_usage == "block":
             reasons.append("COST_BUDGET_UNVERIFIABLE")
@@ -203,7 +264,7 @@ def retry_allowed(budget, retries_so_far):
 
 
 # Failure causes that must not be retried automatically: another call cannot fix them or could make them worse.
-NON_RETRIABLE = ("STREAM_INPUT_TOKEN_CAP", "AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "APPROVAL_REQUIRED", "API_KEY_EXECUTION_FORBIDDEN", "AUTH_NOT_SUBSCRIPTION",
+NON_RETRIABLE = ("STREAM_INPUT_TOKEN_CAP", "STREAM_PREDICTED_TOKEN_CAP", "CONTEXT_TOO_LARGE_FOR_BUDGET", "AUTH_ERROR", "USAGE_OR_RATE_LIMIT", "APPROVAL_REQUIRED", "API_KEY_EXECUTION_FORBIDDEN", "AUTH_NOT_SUBSCRIPTION",
                  "NOT_LOGGED_IN", "USER_HOOKS_PRESENT", "WRITE_OUTSIDE_SCOPE", "READ_ONLY_VIOLATION", "DUPLICATE_EXECUTION",
                  "FORBIDDEN_FLAG_IN_ARGV", "UNSAFE_CHARACTERS_FOR_BATCH_SHIM", "TREE_TOO_LARGE_TO_SNAPSHOT")
 RETRIABLE_STATUSES = ("FAILED", "INVALID_OUTPUT", "TIMED_OUT")

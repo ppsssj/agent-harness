@@ -216,7 +216,8 @@ class Controller:
             profile = self._load_profile(spec)
             findings += runner.preflight_commands(runner.validate_commands(profile.get("commands")), spec.project_root)
         if spec.context_files:
-            _, manifest = contextpack.build_pack(spec.project_root, list(spec.context_files), spec.context_max_bytes, spec.context_max_file_bytes,
+            shaped = contextpack.optimize_files(spec.project_root, list(spec.context_files))[0] if spec.context_optimize else list(spec.context_files)
+            _, manifest = contextpack.build_pack(spec.project_root, shaped, spec.context_max_bytes, spec.context_max_file_bytes,
                                                  volatile=spec.write_scope)
             for entry in manifest["files"]:
                 path = entry["path"].split(":")[0] if re.search(r":\d+-\d+$", entry["path"]) else entry["path"]
@@ -462,14 +463,18 @@ class _Run:
             self.append("budget_blocked", {"reasons": reasons, "calls": s["calls"], "tokensKnown": usage["tokensKnown"], "tokenParts": usage["tokenParts"]})
             self._block(reasons)
             return None
+        estimate = bud.estimate_call(self.spec.budget, len(prompt.encode("utf-8")), s["hostCalls"], step)
+        if estimate["warnings"]:
+            self.append("context_warning", {"step": step, "callIndex": call_index, **estimate})
         self.append("step_started", {"step": step, "role": role, "callIndex": call_index, "timeoutSeconds": timeout})
         approval = None
         if adapter.real:
             approvals = [d for d, e in self.state()["approvals"].items() if e["request"]["action"] == "host_run" and e["request"]["target"] == adapter.name]
             approval = "approval-" + approvals[-1][:24] if approvals else None
-        cap = bud.call_input_cap(self.spec.budget, s["hostCalls"]) if (self.spec.claude_stream and adapter.name == "claude-code") else None
+        cap = bud.call_input_cap(self.spec.budget, s["hostCalls"], step) if (self.spec.claude_stream and adapter.name == "claude-code") else None
         policy = roles.policy_for(role, write_scope=self.spec.write_scope if role == "implementer" else (),
-                                  extra_tools=self.spec.extra_tools if role == "implementer" else (), approval_id=approval, max_input_tokens=cap)
+                                  extra_tools=self.spec.extra_tools if role == "implementer" else (), approval_id=approval, max_input_tokens=cap,
+                                  stream_stop_mode=self.spec.budget.stream_stop_mode)
         log_root = self.spec.log_root or os.path.join(self.c.state_root, self.spec.run_id, "host-logs")
         request = hc.HostRequest(task_id="%s-a%d" % (self.spec.task_id, call_index), run_id=self.spec.run_id, project_root=self.spec.project_root, role=role,
                                  prompt=prompt, timeout_s=timeout, policy=policy, log_root=log_root)
@@ -570,6 +575,9 @@ class _Run:
             prompt += "\n\nPLAN (from the planner, for guidance only):\n" + plan["text"]
         reasons = self.last_retry_reasons()
         pack_files = list(self.spec.context_files)
+        shaping = []
+        if self.spec.context_optimize and pack_files:
+            pack_files, shaping = contextpack.optimize_files(self.spec.project_root, pack_files)
         retry_changed = [p for p in sorted(((self.state()["artifacts"] or {}).get("hashes") or {})) if hb.path_allowed(p, self.spec.write_scope)] if reasons else []
         failures = self.retry_failures() if reasons else []
         mode, fallback, manifest, text = "full", None, None, None
@@ -601,7 +609,8 @@ class _Run:
             repeated = last_pack is not None and last_pack["data"].get("sha256") == manifest.get("sha256") and (last_call is None or last_call["seq"] < last_pack["seq"])
             if not repeated:  # the step is entered again after an approval pause; the same pack is recorded once per call
                 record = {"step": "implement", "mode": mode, "fallback": fallback, "bytes": manifest["bytes"], "sha256": manifest.get("sha256"),
-                          "omitted": manifest.get("omitted", []), "redactions": manifest.get("redactions", 0)}
+                          "omitted": manifest.get("omitted", []), "redactions": manifest.get("redactions", 0),
+                          "estimatedTokens": manifest.get("estimatedTokens") or contextpack.estimate_tokens(manifest["bytes"]), "shaping": shaping}
                 if mode == "full":
                     record["files"] = [{k: e.get(k) for k in ("path", "included", "bytes", "sha256", "truncated", "skipped")} for e in manifest["files"]]
                 else:

@@ -54,6 +54,8 @@ class ClaudeCodeAdapter(HostAdapter):
         if cap is None or not getattr(self, "stream", False):
             return None  # the json output has no per-response usage until the call ends
         from . import stream_usage
+        if request.policy.stream_stop_mode == "predicted":
+            return stream_usage.make_predictive_cap_monitor(cap)
         return stream_usage.make_input_cap_monitor(cap)
 
     def build_argv(self, request, workdir):
