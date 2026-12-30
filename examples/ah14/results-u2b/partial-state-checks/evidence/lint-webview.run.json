@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "npm",
+    "--prefix",
+    "webview-ui",
+    "run",
+    "-s",
+    "lint"
+  ],
+  "cwd": ".",
+  "durationMs": 11904,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T03:57:22Z",
+  "heavy": false,
+  "id": "lint-webview",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T03:57:10Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

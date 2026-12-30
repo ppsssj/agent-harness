@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "zoom": 0.4742,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 2,
+  "zoom": 0.5298,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 4,
+  "zoom": 0.592,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 6,
+  "zoom": 0.6614,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 8,
+  "zoom": 0.739,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 10,
+  "zoom": 0.8257,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 12,
+  "zoom": 0.9225,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 14,
+  "zoom": 1.0307,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 16,
+  "zoom": 1.1516,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 18,
+  "zoom": 1.2867,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 20,
+  "zoom": 1.4376,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 22,
+  "zoom": 1.6062,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 24,
+  "zoom": 1.7946,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 26,
+  "zoom": 2.005,
+  "lod": "symbol",
+  "propsLabels": []
+ },
+ {
+  "i": 28,
+  "zoom": 2.2,
+  "lod": "symbol",
+  "propsLabels": []
+ }
+]

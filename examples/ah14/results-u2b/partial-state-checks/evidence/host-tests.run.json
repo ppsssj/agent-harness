@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "npm",
+    "test"
+  ],
+  "cwd": ".",
+  "heavy": true,
+  "id": "host-tests",
+  "reasons": [
+    "APPROVAL_REQUIRED"
+  ],
+  "status": "NOT_RUN",
+  "timeoutSeconds": 900.0
+}

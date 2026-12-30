@@ -1,0 +1,21 @@
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 2761 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                             [39m[1m[2m  0.47 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
+[2mdist/[22m[35massets/style-Djh2z0cr.css              [39m[1m[2m158.83 kB[22m[1m[22m[2m │ gzip:  24.12 kB[22m
+[2mdist/[22m[36massets/getTexelRangeRects-CaNdR3CA.js  [39m[1m[2m  2.52 kB[22m[1m[22m[2m │ gzip:   1.00 kB[22m[2m │ map:     8.49 kB[22m
+[2mdist/[22m[36massets/CanvasPool-vpdQ7YTa.js          [39m[1m[2m  2.80 kB[22m[1m[22m[2m │ gzip:   1.24 kB[22m[2m │ map:    13.45 kB[22m
+[2mdist/[22m[36massets/index-BeoRn2gJ.js               [39m[1m[2m 13.77 kB[22m[1m[22m[2m │ gzip:   5.44 kB[22m[2m │ map:    58.37 kB[22m
+[2mdist/[22m[36massets/webworkerAll-CFB_1x-Z.js        [39m[1m[2m 16.08 kB[22m[1m[22m[2m │ gzip:   5.06 kB[22m[2m │ map:    58.43 kB[22m
+[2mdist/[22m[36massets/CanvasRenderer-M5bnrD4u.js      [39m[1m[2m 17.98 kB[22m[1m[22m[2m │ gzip:   6.05 kB[22m[2m │ map:    79.00 kB[22m
+[2mdist/[22m[36massets/browserAll-BIzpHbjW.js          [39m[1m[2m 44.10 kB[22m[1m[22m[2m │ gzip:  11.49 kB[22m[2m │ map:   165.06 kB[22m
+[2mdist/[22m[36massets/RenderTargetSystem-DuCRh1h0.js  [39m[1m[2m 55.07 kB[22m[1m[22m[2m │ gzip:  15.19 kB[22m[2m │ map:   206.30 kB[22m
+[2mdist/[22m[36massets/WebGPURenderer-j0CeSXpo.js      [39m[1m[2m 59.47 kB[22m[1m[22m[2m │ gzip:  17.02 kB[22m[2m │ map:   205.40 kB[22m
+[2mdist/[22m[36massets/WebGLRenderer-xuvJiqaG.js       [39m[1m[2m 60.25 kB[22m[1m[22m[2m │ gzip:  16.58 kB[22m[2m │ map:   210.66 kB[22m
+[2mdist/[22m[36massets/webglChunk-JIuWyEV9.js          [39m[1m[2m453.90 kB[22m[1m[22m[2m │ gzip: 139.69 kB[22m[2m │ map: 2,090.61 kB[22m
+[2mdist/[22m[36massets/index-DMcz7tYd.js               [39m[1m[33m798.04 kB[39m[22m[2m │ gzip: 259.35 kB[22m[2m │ map: 3,439.14 kB[22m
+[32m✓ built in 8.34s[39m
+[copy] dist -> C:\dev\harness-runs\cogic-ah14-q3u2b\media\webview
+[copy-webview] C:\dev\harness-runs\cogic-ah14-q3u2b\webview-ui\dist -> C:\dev\harness-runs\cogic-ah14-q3u2b\media\webview

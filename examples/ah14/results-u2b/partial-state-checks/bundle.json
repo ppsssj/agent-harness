@@ -1,0 +1,195 @@
+{
+  "claims": [
+    {
+      "status": "FAIL",
+      "type": "outcome"
+    },
+    {
+      "evidenceId": "lint-run",
+      "name": "lint",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "lint-webview-run",
+      "name": "lint-webview",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "typecheck-run",
+      "name": "typecheck",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "compile-q3-run",
+      "name": "compile-q3",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "unit-tests-tests",
+      "failed": 0,
+      "passed": 9,
+      "skipped": 0,
+      "type": "tests"
+    },
+    {
+      "evidenceId": "unit-tests-tests",
+      "name": "unit-tests",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "build-all-run",
+      "name": "build-all",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "name": "host-tests",
+      "status": "NOT_RUN",
+      "type": "check"
+    }
+  ],
+  "commitSha": "c6405ebb12f77ac2c3bb2b5960cd5052d1108184",
+  "evidence": [
+    {
+      "id": "lint-stdout",
+      "kind": "log",
+      "path": "evidence/lint.stdout.log",
+      "sha256": "c4ced38bbf10e259399f3eee7e1c410f727b3443029a78da5a8be7155bcb85ac"
+    },
+    {
+      "id": "lint-stderr",
+      "kind": "log",
+      "path": "evidence/lint.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "lint-run",
+      "kind": "log",
+      "path": "evidence/lint.run.json",
+      "sha256": "a132676eb3db376f4ce70806a0607e8701f56eaf938bbb3f87e24d418d266c1b"
+    },
+    {
+      "id": "lint-webview-stdout",
+      "kind": "log",
+      "path": "evidence/lint-webview.stdout.log",
+      "sha256": "250155e6781a580abb0792134aa5c5209428d73968670156dc4484343ed02f67"
+    },
+    {
+      "id": "lint-webview-stderr",
+      "kind": "log",
+      "path": "evidence/lint-webview.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "lint-webview-run",
+      "kind": "log",
+      "path": "evidence/lint-webview.run.json",
+      "sha256": "6e38ca698706d77aeab7f3161c1521c2e1266bf3350b4833d2311f7fe098ae3c"
+    },
+    {
+      "id": "typecheck-stdout",
+      "kind": "log",
+      "path": "evidence/typecheck.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-stderr",
+      "kind": "log",
+      "path": "evidence/typecheck.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-run",
+      "kind": "log",
+      "path": "evidence/typecheck.run.json",
+      "sha256": "519adac8485692591ab2a2a33cc52abff4bc03e03c3d871a0c894472e3832bf2"
+    },
+    {
+      "id": "compile-q3-stdout",
+      "kind": "log",
+      "path": "evidence/compile-q3.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "compile-q3-stderr",
+      "kind": "log",
+      "path": "evidence/compile-q3.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "compile-q3-run",
+      "kind": "log",
+      "path": "evidence/compile-q3.run.json",
+      "sha256": "b513b78a89e13b8ede90db37159f0b29a441a8d224db564855e6bd113767bcf1"
+    },
+    {
+      "id": "unit-tests-stdout",
+      "kind": "log",
+      "path": "evidence/unit-tests.stdout.log",
+      "sha256": "bf9a012fc03f9e713f261c01da83b71b4e6ebb9f35b4847f6d88b72e371a3e84"
+    },
+    {
+      "id": "unit-tests-stderr",
+      "kind": "log",
+      "path": "evidence/unit-tests.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "unit-tests-run",
+      "kind": "log",
+      "path": "evidence/unit-tests.run.json",
+      "sha256": "a02cb42f76edb37ea42aae71a20b076119cc5aa2aff5d75fb60881d178ff59d0"
+    },
+    {
+      "id": "unit-tests-tests",
+      "kind": "test-results",
+      "path": "evidence/unit-tests.test-results.json",
+      "sha256": "df4472838284441276ad2a5515a29455df9cc80e08a959709d8468348067eab6"
+    },
+    {
+      "id": "build-all-stdout",
+      "kind": "log",
+      "path": "evidence/build-all.stdout.log",
+      "sha256": "1ebbe575dedabf178d13b6ac70544cfb773b411cd53de71aeb3f2f9b17d4adfb"
+    },
+    {
+      "id": "build-all-stderr",
+      "kind": "log",
+      "path": "evidence/build-all.stderr.log",
+      "sha256": "aa9b7207d2d2d42fbf4e013331ee76fc39b9b042505b38551893c1f60f35b63a"
+    },
+    {
+      "id": "build-all-run",
+      "kind": "log",
+      "path": "evidence/build-all.run.json",
+      "sha256": "3b08fde48f9c45a899554618581976a95fbd0b89ba40d696aba5fca62070492a"
+    },
+    {
+      "id": "host-tests-run",
+      "kind": "log",
+      "path": "evidence/host-tests.run.json",
+      "sha256": "7d1daf76a16d3089ebdf59af6de6c978cc8122076af6c7bcb86828530816660a"
+    },
+    {
+      "id": "snapshot",
+      "kind": "other",
+      "path": "evidence/snapshot.json",
+      "sha256": "66aed88ad9adeb62e96cd9f2ce07b7a601478755e4e1a755765452a413219b90"
+    }
+  ],
+  "projectId": "cogic",
+  "run": {
+    "exitCode": 1,
+    "finishedAt": "2026-12-30T03:57:56Z",
+    "startedAt": "2026-12-30T03:57:05Z",
+    "status": "COMPLETED"
+  },
+  "runId": "ah14-partial-check",
+  "schemaVersion": "ah.evidence.v1",
+  "taskId": "checks-only"
+}

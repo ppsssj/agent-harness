@@ -1,0 +1,110 @@
+diff --git a/webview-ui/src/components/CanvasPane.tsx b/webview-ui/src/components/CanvasPane.tsx
+index 587fd81..9eb3ae5 100644
+--- a/webview-ui/src/components/CanvasPane.tsx
++++ b/webview-ui/src/components/CanvasPane.tsx
+@@ -106,6 +106,7 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
+ import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode, type RefinerMode } from "../../../src/shared/routeRefiner";
+ import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
+ import { labelPairKey } from "../../../src/shared/edgeLabel";
++import { propsEdgeLabelFrom, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
+ import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
+ import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
+ import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
+@@ -1213,6 +1214,8 @@ type DataflowEdgeData = EdgePortData & {
+   aggregate?: AggregateEdgeData;
+   /** safe-marker (experimental): the highlighted relation carries one moving marker. */
+   marker?: boolean;
++  /** Q3 unit 2b: props passed at the use sites of a JSX relation (WebGL detail label). */
++  jsxProps?: PropsEdgeLabel;
+ };
+ 
+ function architectureVisualClass(visual: ArchitectureNodeVisual | null, emphasis: "selected" | "related" | "dim" | null): string {
+@@ -1499,6 +1502,8 @@ function toReactFlowEdges(
+   endY?: (nodeId: string, handleId: string) => number,
+   /** P18-B: cards with member rows (a class's own relations, dataflow included, attach at its header). */
+   cardHasRows?: (nodeId: string) => boolean,
++  /** Q3 unit 2b: the props label of a JSX relation (relation id to label); drawn by the WebGL scene only. */
++  propsLabels?: ReadonlyMap<string, PropsEdgeLabel>,
+ ): Array<Edge<DataflowEdgeData>> {
+   const selectedNodeIdSet = new Set(selectedNodeIds ?? []);
+   const nameOf = (id: string) => {
+@@ -1649,6 +1654,9 @@ function toReactFlowEdges(
+       explicitlyHighlighted: isFocusedFlow,
+     };
+ 
++    // Q3 unit 2b: a single, not aggregated JSX relation carries its props label.
++    const jsxProps = !isDataflow && !e.aggregated && e.members.length === 1 ? propsLabels?.get(e.members[0].id) : undefined;
++
+     let lane = 0;
+     if (isDataflow) {
+       const key = `${e.source}=>${e.target}`;
+@@ -1735,6 +1743,7 @@ function toReactFlowEdges(
+           : aggregate
+             ? { aggregate, collapsedBridge: isCollapsedBridge }
+             : {}),
++        ...(jsxProps ? { jsxProps } : {}),
+       },
+       label: undefined, // keep non-dataflow labels hidden to prevent clutter
+     };
+@@ -4290,6 +4299,15 @@ export const CanvasPane = memo(function CanvasPane({
+     const withRows = new Set(displayNodes.filter((n) => ((n.data as { childItems?: unknown[] } | undefined)?.childItems?.length ?? 0) > 0).map((n) => n.id));
+     return (id: string) => withRows.has(id);
+   }, [displayNodes]);
++  const propsLabels = useMemo(() => {
++    const map = new Map<string, PropsEdgeLabel>();
++    for (const edge of graph?.edges ?? []) {
++      if (!edge.jsx?.sites?.length) continue;
++      const label = propsEdgeLabelFrom(edge.jsx.sites);
++      if (label) map.set(edge.id, label);
++    }
++    return map;
++  }, [graph]);
+   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
+     () =>
+       measureProfile(
+@@ -4307,6 +4325,7 @@ export const CanvasPane = memo(function CanvasPane({
+             architectureActive ? undefined : edgeFocusScope?.explicitEdgeIds,
+             edgeEndY,
+             cardHasRows,
++            propsLabels,
+           );
+           if (!architectureActive) return baseEdges;
+           return baseEdges.map((edge) => {
+@@ -4333,6 +4352,7 @@ export const CanvasPane = memo(function CanvasPane({
+       dataflowMotion,
+       edgeEndY,
+       cardHasRows,
++      propsLabels,
+       edgeFocusScope,
+       highlightedEdgeId,
+       previewEdgeId,
+diff --git a/webview-ui/src/webgl/model.ts b/webview-ui/src/webgl/model.ts
+index 23c4aa9..5659ff2 100644
+--- a/webview-ui/src/webgl/model.ts
++++ b/webview-ui/src/webgl/model.ts
+@@ -654,6 +654,25 @@ export function edgeLabelLinesSize(lines: readonly [string, string], slot: Badge
+   return { w: Math.max(measureText(lines[0], slot.text), measureText(lines[1], slot.text)) + 2 * slot.padX + 2 * slot.borderX, h: 2 * rowH + 2 * (slot.borderY + slot.padY) };
+ }
+ 
++/** A label with one text row per line (the props label): the same box style, the width of the widest row. Returns the box size. */
++export function paintEdgeLabelRows(ctx: CanvasRenderingContext2D, lines: readonly string[], slot: BadgeSlot, borderColor?: string) {
++  const { w, h } = edgeLabelRowsSize(lines, slot);
++  const rowH = slot.height - 2 * (slot.borderY + slot.padY);
++  const box = borderColor
++    ? { ...slot.box, top: { ...slot.box.top, color: borderColor }, right: { ...slot.box.right, color: borderColor }, bottom: { ...slot.box.bottom, color: borderColor }, left: { ...slot.box.left, color: borderColor } }
++    : slot.box;
++  paintBox(ctx, 0, 0, w, h, box);
++  lines.forEach((t, i) => drawText(ctx, t, slot.text, slot.borderX + slot.padX, slot.borderY + slot.padY + i * rowH, rowH));
++  return { w, h };
++}
++
++/** Size of that multi-row form. */
++export function edgeLabelRowsSize(lines: readonly string[], slot: BadgeSlot) {
++  const rowH = slot.height - 2 * (slot.borderY + slot.padY);
++  const widest = lines.reduce((m, t) => Math.max(m, measureText(t, slot.text)), 0);
++  return { w: widest + 2 * slot.padX + 2 * slot.borderX, h: Math.max(1, lines.length) * rowH + 2 * (slot.borderY + slot.padY) };
++}
++
+ export function edgeLabelWidth(text: string, slot: BadgeSlot) {
+   return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+ }

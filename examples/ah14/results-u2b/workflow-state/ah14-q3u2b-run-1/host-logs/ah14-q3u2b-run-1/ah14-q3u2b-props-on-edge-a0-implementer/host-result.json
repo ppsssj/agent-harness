@@ -1,0 +1,174 @@
+{
+  "approvalId": "approval-0b0471bb3be08a06b653f0f1",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob,Edit,Write",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob,Edit,Write",
+    "--permission-mode",
+    "acceptEdits"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [
+    "src/shared/jsxPropsEdgeLabel.ts",
+    "webview-ui/src/components/CanvasPane.tsx",
+    "webview-ui/src/webgl/model.ts"
+  ],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 40593
+  },
+  "executionStatus": "FAILED",
+  "exitCode": 1,
+  "failureReasons": [
+    "STREAM_INPUT_TOKEN_CAP"
+  ],
+  "host": "claude-code",
+  "model": {
+    "reason": "NOT_RUN",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "outputTruncated": false,
+  "partialUsage": {
+    "basis": "STREAM_LOWER_BOUND_OUTPUT_UNKNOWN",
+    "observedInputSideTokens": 295285,
+    "responsesObserved": 8
+  },
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah14-q3\\state\\ah14-q3u2b-run-1\\host-logs\\ah14-q3u2b-run-1\\ah14-q3u2b-props-on-edge-a0-implementer\\host-result.json",
+  "retries": 0,
+  "role": "implementer",
+  "runId": "ah14-q3u2b-run-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 200,
+  "sessionId": {
+    "reason": "NOT_RUN",
+    "status": "UNKNOWN",
+    "value": null
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah14-q3\\state\\ah14-q3u2b-run-1\\host-logs\\ah14-q3u2b-run-1\\ah14-q3u2b-props-on-edge-a0-implementer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah14-q3\\state\\ah14-q3u2b-run-1\\host-logs\\ah14-q3u2b-run-1\\ah14-q3u2b-props-on-edge-a0-implementer\\stdout.log",
+  "structuredResult": null,
+  "taskId": "ah14-q3u2b-props-on-edge-a0",
+  "telemetry": {
+    "accumulation": "NONE",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "implementer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cachedInputTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "completeness": "INCOMPLETE",
+    "durationMs": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "inputTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "listPriceEstimate": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "models": [],
+    "outputTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "recordId": "64b66ae909f9aea36973d85e8b5c821417b63f2012af61f0bdf55389c2f87999",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah14-q3u2b-run-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 71,
+      "format": "claude-json",
+      "sha256": "2eb2b7888bd669ca135f3b5a288cebed667778867d015d26e5ad84fa53e8a3d4",
+      "truncated": false
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "reason": "SOURCE_INCOMPLETE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "usageScope": "unknown",
+    "warnings": [
+      "NO_RESULT_EVENT"
+    ]
+  },
+  "telemetryStatus": "INCOMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)",
+    "MONITOR_STOP:STREAM_INPUT_TOKEN_CAP:295285"
+  ]
+}
