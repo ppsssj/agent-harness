@@ -1,5 +1,11 @@
 # agent-harness
 
+> ## Status: engine development frozen (AH-18, 2026-12-31)
+>
+> The workflow controller, budget and context-pack engine is **frozen**: no further optimization and no further comparison experiments. The AH-18 controls (`budget.v2`, predicted stream stop, `context.optimize`, `ah context`) are opt-in and, with every new field off, make the same budget decisions as the baseline (tag `harness-baseline-b-72f19e9`; 1,080-case test). The repository is not archived; code, branches, tags and evidence stay.
+>
+> **Pilot result (Peephole P3B-1, one run per condition, independent evaluator):** plain Claude Code with a shell (A), with a Stop-hook gate (A+), the baseline harness (B) and the AH-18 harness (C) all passed 39/39 acceptance tests and all repository checks; the one failure was a run with no shell. **Token saving, cost saving and quality improvement from the harness engine were not demonstrated:** C used 47 % more confirmed tokens than B from identical inputs (cause UNKNOWN, model variation likely), and the host cost estimate was highest for B and C. Limits: one run per condition, model variation, read isolation not guaranteed, a single task. Details: [AH_18_FINAL_RECORD_AND_FREEZE.md](docs/AH_18_FINAL_RECORD_AND_FREEZE.md), [AH_18_P3B1_PILOT_RESULTS.md](docs/AH_18_P3B1_PILOT_RESULTS.md). Current direction: improve the AI development environment with existing tools ([DEV_ENV_IMPROVEMENT.md](docs/DEV_ENV_IMPROVEMENT.md)).
+
 A harness-agnostic workflow layer for AI-assisted software engineering. It gives coding agents reusable procedures for investigating, deciding, implementing, verifying, and reporting work; it is not a prompt collection, autonomous framework, LLM wrapper, or replacement for an agent.
 
 ## Why

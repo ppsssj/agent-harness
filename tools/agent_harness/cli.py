@@ -345,6 +345,21 @@ def build_parser():
     r = host.add_parser("roles", help="print role contracts and the enforcement matrix")
     r.add_argument("--report", choices=("text", "json"), default="text")
     r.set_defaults(func=_cmd_host_roles)
+    ctx = top.add_parser("context", help="context pack helpers (AH-18)").add_subparsers(dest="command", required=True)
+    cr = ctx.add_parser("resume", help="print the resume context for work left on disk by a stopped run (file list and hashes, no file text)")
+    cr.add_argument("--project", required=True)
+    cr.add_argument("--changed", nargs="+", required=True, help="project-relative paths already changed")
+    cr.add_argument("--base", default="HEAD")
+    cr.add_argument("--remaining", help="what is left to do")
+    cr.add_argument("--report", choices=("text", "json"), default="text")
+    cr.set_defaults(func=_cmd_context_resume)
+    cp = ctx.add_parser("plan", help="show what a context pack would contain after shaping, with its estimated size (no model call)")
+    cp.add_argument("--project", required=True)
+    cp.add_argument("--files", nargs="+", required=True, help="entries: path, path#La-Lb, path#sym=Name")
+    cp.add_argument("--optimize", action="store_true")
+    cp.add_argument("--max-bytes", type=int, default=48000)
+    cp.add_argument("--max-file-bytes", type=int, default=16000)
+    cp.set_defaults(func=_cmd_context_plan)
     from .workflow import cli_workflow
     cli_workflow.register(top)
     from . import profile_cli
@@ -357,6 +372,22 @@ def build_parser():
     comp.add_argument("--host-result", action="append")
     comp.set_defaults(func=_cmd_completion)
     return parser
+
+
+def _cmd_context_resume(args):
+    from . import contextpack
+    text, manifest = contextpack.resume_pack(args.project, args.changed, args.base, args.remaining)
+    print(json.dumps(manifest, indent=2) if args.report == "json" else text, end="" if args.report == "text" else "\n")
+    return 0
+
+
+def _cmd_context_plan(args):
+    from . import contextpack
+    files, notes = contextpack.optimize_files(args.project, args.files) if args.optimize else (list(args.files), [])
+    _, manifest = contextpack.build_pack(args.project, files, args.max_bytes, args.max_file_bytes)
+    print(json.dumps({"files": files, "notes": notes, "bytes": manifest["bytes"], "estimatedTokens": manifest["estimatedTokens"], "estimate": True,
+                      "omitted": manifest["omitted"]}, indent=2))
+    return 0
 
 
 def main(argv=None):

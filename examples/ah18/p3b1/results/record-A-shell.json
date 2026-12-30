@@ -1,0 +1,38 @@
+{
+ "condition": "A",
+ "startedAt": "2026-12-30 22:58:16",
+ "worktree": "C:/dev/harness-runs/ah18-p3b1\\runs\\A-shell\\wt",
+ "startCommit": "94dc11b2158327321056b6f2d447111f7ab3a278",
+ "steps": [],
+ "cloneAndInstallSeconds": 11.4,
+ "clone": "> peephole@0.3.1 prepare\n> wxt prepare\n\n\nWXT 0.21.4\n\u001b[36m\u2139\u001b[39m Generating types...\n\u001b[32m\u2714\u001b[39m Finished in 996 ms\n\nadded 307 packages in 7s\n{'head': '94dc11b2158327321056b6f2d447111f7ab3a278', 'refsBeyondStart': [], 'ok': True, 'remotes': [], 'countObjects': ['count: 0', 'size: 0', 'in-pack: 2613'], 'npmCi': 0}",
+ "launcher": {
+  "exit": 0,
+  "stdout": "{\"condition\": \"A\", \"exitCode\": 0, \"timedOut\": false, \"monitorStop\": null, \"durationMs\": 233015, \"observedInputSideTokens\": 259883, \"responses\": 10, \"cap\": 300000}\n",
+  "stderr": ""
+ },
+ "runSeconds": 233.2,
+ "audit": {
+  "verdict": "VALID_NO_VIOLATION_OBSERVED",
+  "toolCallsRead": 12,
+  "forbiddenHits": [],
+  "outsideWorktreePaths": [],
+  "limits": "tool-call inputs only; shell commands can build paths at run time; host-internal reads are not logged; no violation observed is not evidence of isolation"
+ },
+ "modelIdsSeen": [
+  "claude-sonnet-5-5"
+ ],
+ "modelOk": true,
+ "candidate": {
+  "commit": "79e28c830eda9d557cfc94b9a8e77f911d5fe5d7",
+  "tree": "c115a2b83bb440274ac2f2e4afb06a57301a4dbd",
+  "changedFiles": [
+   "A\tservices/preview-worker/workerMetrics.ts",
+   "A\ttests/previewWorkerMetrics.test.ts",
+   ""
+  ],
+  "snapshotNote": ""
+ },
+ "finishedAt": "2026-12-30 23:02:21",
+ "wallSecondsTotal": 244.8
+}

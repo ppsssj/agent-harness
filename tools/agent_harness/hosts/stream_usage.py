@@ -11,10 +11,16 @@ import json
 
 def input_side_tokens(data):
     """Return (cumulative input-side tokens, number of distinct responses with usage) from raw stream bytes; a partial last line is ignored."""
-    seen, total = set(), 0
+    sizes = response_sizes(data)
+    return sum(sizes), len(sizes)
+
+
+def response_sizes(data):
+    """Input-side tokens of each distinct completed response, in stream order."""
+    seen, sizes = set(), []
     lines = data.decode("utf-8", "replace").split("\n")
     if not data.endswith(b"\n"):
-        lines = lines[:-1]  # the last line may still be arriving
+        lines = lines[:-1]
     for line in lines:
         line = line.strip()
         if not line.startswith("{"):
@@ -23,18 +29,32 @@ def input_side_tokens(data):
             event = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(event, dict) or event.get("type") != "assistant" or not isinstance(event.get("message"), dict):
-            continue
-        message = event["message"]
-        usage = message.get("usage")
-        mid = message.get("id")
+        message = event.get("message") if isinstance(event, dict) and event.get("type") == "assistant" else None
+        usage = message.get("usage") if isinstance(message, dict) else None
+        mid = message.get("id") if isinstance(message, dict) else None
         if not isinstance(usage, dict) or mid is None or mid in seen:
             continue
         parts = [usage.get(k) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")]
         if all(isinstance(p, int) and not isinstance(p, bool) and p >= 0 for p in parts):
             seen.add(mid)
-            total += sum(parts)
-    return total, len(seen)
+            sizes.append(sum(parts))
+    return sizes
+
+
+def make_predictive_cap_monitor(cap):
+    """Stops when the next response cannot fit: completed total + the last response's context > cap.
+
+    Contexts only grow within a call, so the next response costs at least as much as the last. This stops one response earlier than the
+    completed-total monitor and avoids most of the overshoot, at the price of sometimes stopping a call that was about to finish
+    (its edits stay on disk). It never stops before the first response completes.
+    """
+    def monitor(data):
+        sizes = response_sizes(data)
+        if not sizes:
+            return None
+        total = sum(sizes)
+        return "STREAM_PREDICTED_TOKEN_CAP:%d" % total if total + sizes[-1] > cap else None
+    return monitor
 
 
 def make_input_cap_monitor(cap):

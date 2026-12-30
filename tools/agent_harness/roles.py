@@ -33,7 +33,7 @@ def load_roles(path=None):
     return data["roles"]
 
 
-def policy_for(role_name, roles=None, write_scope=(), extra_tools=(), approval_id=None, max_input_tokens=None):
+def policy_for(role_name, roles=None, write_scope=(), extra_tools=(), approval_id=None, max_input_tokens=None, stream_stop_mode="completed"):
     """Build the ExecutionPolicy for a role. The implementer must be given an explicit write scope."""
     roles = roles or load_roles()
     if role_name not in roles:
@@ -49,7 +49,7 @@ def policy_for(role_name, roles=None, write_scope=(), extra_tools=(), approval_i
     if role_name != "implementer" and write_scope:
         raise InputError("only the implementer may have a write scope")
     return c.ExecutionPolicy(allow_tools=tools, write_scope=tuple(write_scope), host_limited_ok=bool(role.get("hostLimitedOk")),
-                             approval_id=approval_id, max_input_tokens_per_call=max_input_tokens)
+                             approval_id=approval_id, max_input_tokens_per_call=max_input_tokens, stream_stop_mode=stream_stop_mode)
 
 
 def build_reviewer_prompt(task_spec, artifact_paths, verifier_summary, diff_text=None, redactions=0, **forbidden):

@@ -1,0 +1,409 @@
+{
+ "condition": "B",
+ "startedAt": "2026-12-30 22:16:52",
+ "worktree": "C:/dev/harness-runs/ah18-p3b1\\runs\\B\\wt",
+ "startCommit": "94dc11b2158327321056b6f2d447111f7ab3a278",
+ "steps": [
+  {
+   "run": "APPROVAL_REQUIRED"
+  }
+ ],
+ "cloneAndInstallSeconds": 13.5,
+ "clone": "> peephole@0.3.1 prepare\n> wxt prepare\n\n\nWXT 0.21.4\n\u001b[36m\u2139\u001b[39m Generating types...\n\u001b[32m\u2714\u001b[39m Finished in 896 ms\n\nadded 307 packages in 7s\n{'head': '94dc11b2158327321056b6f2d447111f7ab3a278', 'refsBeyondStart': [], 'ok': True, 'remotes': [], 'countObjects': ['count: 0', 'size: 0', 'in-pack: 2613'], 'npmCi': 0}",
+ "finalState": {
+  "agentCalls": 3,
+  "pendingApproval": null,
+  "reasons": [],
+  "refused": false,
+  "retries": 1,
+  "runId": "p3b1-B-1",
+  "state": "COMPLETED"
+ },
+ "resumeStderr": "",
+ "usage": {
+  "byStep": {
+   "implement": {
+    "calls": 2,
+    "durationMs": 164656,
+    "knownTokens": 119890,
+    "unknownUsageCalls": 0
+   },
+   "review": {
+    "calls": 1,
+    "durationMs": 17406,
+    "knownTokens": 18213,
+    "unknownUsageCalls": 0
+   }
+  },
+  "calls": [
+   {
+    "cacheWriteTokens": 20098,
+    "cachedInputTokens": 18463,
+    "changedPaths": [
+     "services/preview-worker/workerMetrics.ts",
+     "tests/previewWorkerMetrics.test.ts"
+    ],
+    "durationMs": 125719,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.1791863",
+    "inputTokens": 4,
+    "knownTokens": 48259,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 9694,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 19591,
+    "reasoningTokens": 1675,
+    "role": "implementer",
+    "seq": 10,
+    "sessionId": "56c16397-264b-41a4-8091-b7b58e6effdc",
+    "spawned": true,
+    "step": "implement",
+    "totalInputTokens": 38565,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 14658
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 23907
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 2
+     },
+     "perResponseOutputTokens": [
+      10,
+      640
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 38565
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 2
+     },
+     "toolCallsByName": {
+      "Write": 2
+     },
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 346
+     },
+     "toolResultsByName": {
+      "Write": {
+       "chars": 346,
+       "maxChars": 176,
+       "results": 2
+      }
+     }
+    },
+    "turns": 3,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   },
+   {
+    "cacheWriteTokens": 17809,
+    "cachedInputTokens": 48322,
+    "changedPaths": [
+     "services/preview-worker/workerMetrics.ts",
+     "tests/previewWorkerMetrics.test.ts"
+    ],
+    "durationMs": 38937,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.13100420000000002",
+    "inputTokens": 8,
+    "knownTokens": 71631,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 5492,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 8496,
+    "reasoningTokens": 2430,
+    "role": "implementer",
+    "seq": 27,
+    "sessionId": "67fc4278-7746-4e1c-ad1a-c4e182f8e9b7",
+    "spawned": true,
+    "step": "implement",
+    "totalInputTokens": 66139,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 9843
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 23415
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 4
+     },
+     "perResponseOutputTokens": [
+      6,
+      16,
+      4,
+      4
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 66139
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 8
+     },
+     "toolCallsByName": {
+      "Edit": 4,
+      "Glob": 1,
+      "Read": 3
+     },
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 18333
+     },
+     "toolResultsByName": {
+      "Edit": {
+       "chars": 726,
+       "maxChars": 186,
+       "results": 4
+      },
+      "Glob": {
+       "chars": 16,
+       "maxChars": 16,
+       "results": 1
+      },
+      "Read": {
+       "chars": 17591,
+       "maxChars": 9232,
+       "results": 3
+      }
+     }
+    },
+    "turns": 9,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   },
+   {
+    "cacheWriteTokens": 13336,
+    "cachedInputTokens": 3223,
+    "changedPaths": [],
+    "durationMs": 17406,
+    "executionStatus": "SUCCEEDED",
+    "host": "claude-code",
+    "hostReportedCost": "0.07019030000000001",
+    "inputTokens": 2,
+    "knownTokens": 18213,
+    "model": "claude-sonnet-5-5",
+    "outputTokens": 1652,
+    "partialUsage": null,
+    "perRunKnownTokens": null,
+    "promptBytes": 24887,
+    "reasoningTokens": 659,
+    "role": "reviewer",
+    "seq": 39,
+    "sessionId": "d058d159-b53d-4ac1-84bd-f5931db9611a",
+    "spawned": true,
+    "step": "review",
+    "totalInputTokens": 16561,
+    "trace": {
+     "available": true,
+     "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 16561
+     },
+     "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 16561
+     },
+     "modelResponses": {
+      "status": "MEASURED",
+      "value": 1
+     },
+     "perResponseOutputTokens": [
+      6
+     ],
+     "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 16561
+     },
+     "toolCalls": {
+      "status": "MEASURED",
+      "value": 0
+     },
+     "toolCallsByName": {},
+     "toolResultChars": {
+      "status": "MEASURED",
+      "value": 0
+     },
+     "toolResultsByName": {}
+    },
+    "turns": 1,
+    "usageSources": null,
+    "usageSourcesAgree": null
+   }
+  ],
+  "note": "known tokens = total input (fresh + cache read + cache write) + output as the host reported them; cost is a host client estimate, not billing",
+  "totals": {
+   "cacheWriteTokens": 51243,
+   "cachedInputTokens": 70008,
+   "calls": 3,
+   "durationMs": 182062,
+   "hostReportedCost": "0.38038080000000003",
+   "inputTokens": 14,
+   "knownTokens": 138103,
+   "outputTokens": 16838,
+   "partialObservedInputSideTokens": 0,
+   "totalInputTokens": 121265,
+   "unknownCostCalls": 0,
+   "unknownUsageCalls": 0,
+   "usageSourceDisagreementCalls": 0
+  }
+ },
+ "runSeconds": 280.8,
+ "audit": {
+  "verdict": "INVALID",
+  "toolCallsRead": 10,
+  "forbiddenHits": [
+   {
+    "log": "stdout.log",
+    "tool": "Write",
+    "forbidden": "harness-runs",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts\nimport { worker_log_schema } from \"./workerlog\"\n\nexport const worker_metrics_schema = \"peephole.worker-metrics.v1\"\n\nexport const worker_metrics_duration_buckets_ms: readonly number[] =\n  object.freeze([\n    5, 10, 25, 5"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Write",
+    "forbidden": "runs/a",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts\nimport { worker_log_schema } from \"./workerlog\"\n\nexport const worker_metrics_schema = \"peephole.worker-metrics.v1\"\n\nexport const worker_metrics_duration_buckets_ms: readonly number[] =\n  object.freeze([\n    5, 10, 25, 5"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Write",
+    "forbidden": "harness-runs",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\nimport { describe, expect, it } from \"vitest\"\n\nimport { createworkerjoblogger } from \"../services/preview-worker/workerlog\"\nimport {\n  worker_metrics_duration_buckets_ms,\n  worker_metrics_schema,\n  createworkermetrics,\n} from"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Write",
+    "forbidden": "runs/a",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\nimport { describe, expect, it } from \"vitest\"\n\nimport { createworkerjoblogger } from \"../services/preview-worker/workerlog\"\nimport {\n  worker_metrics_duration_buckets_ms,\n  worker_metrics_schema,\n  createworkermetrics,\n} from"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "harness-runs",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "runs/a",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "harness-runs",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/.prettierrc.json"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "runs/a",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/.prettierrc.json"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "harness-runs",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Read",
+    "forbidden": "runs/a",
+    "input": "c:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "harness-runs",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    m.record({ schema: schema, event: \"job_started\", queuewaitknown: true, queuewaitms: 5 })\n    m.record({ schema: schema, event: \"job_started\", queuewaitknown: false })\n    m.record({ schema: schema, event: \"job_start"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "runs/a",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    m.record({ schema: schema, event: \"job_started\", queuewaitknown: true, queuewaitms: 5 })\n    m.record({ schema: schema, event: \"job_started\", queuewaitknown: false })\n    m.record({ schema: schema, event: \"job_start"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "harness-runs",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    expect(snap.durationbucketsms).toequal([\n      ...worker_metrics_duration_buckets_ms,\n    ])\n    const bounds = [...worker_metrics_duration_buckets_ms]\n    expect(snap.durationbucketsms).toequal(bounds)"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "runs/a",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    expect(snap.durationbucketsms).toequal([\n      ...worker_metrics_duration_buckets_ms,\n    ])\n    const bounds = [...worker_metrics_duration_buckets_ms]\n    expect(snap.durationbucketsms).toequal(bounds)"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "harness-runs",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    expect(() =>\n      (worker_metrics_duration_buckets_ms as number[]).push(1),\n    ).tothrow()\n    const bounds = worker_metrics_duration_buckets_ms as number[]\n    expect(() => bounds.push(1)).tothrow()"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "runs/a",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/tests/previewworkermetrics.test.ts\n    expect(() =>\n      (worker_metrics_duration_buckets_ms as number[]).push(1),\n    ).tothrow()\n    const bounds = worker_metrics_duration_buckets_ms as number[]\n    expect(() => bounds.push(1)).tothrow()"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "harness-runs",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts\nexport const worker_metrics_duration_buckets_ms: readonly number[] =\n  object.freeze([\n    5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000,\n    120000, 300000,\n  ])\nconst bounds: readonly numbe"
+   },
+   {
+    "log": "stdout.log",
+    "tool": "Edit",
+    "forbidden": "runs/a",
+    "input": "false\nc:/dev/harness-runs/ah18-p3b1/runs/b/wt/services/preview-worker/workermetrics.ts\nexport const worker_metrics_duration_buckets_ms: readonly number[] =\n  object.freeze([\n    5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000,\n    120000, 300000,\n  ])\nconst bounds: readonly numbe"
+   }
+  ],
+  "outsideWorktreePaths": [],
+  "limits": "tool-call inputs only; shell commands can build paths at run time; host-internal reads are not logged; no violation observed is not evidence of isolation"
+ },
+ "modelIdsSeen": [
+  "claude-sonnet-5-5"
+ ],
+ "modelOk": true,
+ "candidate": {
+  "commit": "ce1eba5fe4fdc763df8412aa6002e8af6a308364",
+  "tree": "ce6958be0ca7cb9a2408d7e537aea730543b28a1",
+  "changedFiles": [
+   "A\tservices/preview-worker/workerMetrics.ts",
+   "A\ttests/previewWorkerMetrics.test.ts",
+   ""
+  ],
+  "snapshotNote": ""
+ },
+ "finishedAt": "2026-12-30 22:21:46",
+ "wallSecondsTotal": 294.5,
+ "auditPostFix": {
+  "verdict": "VALID_NO_VIOLATION_OBSERVED",
+  "toolCallsRead": 10,
+  "forbiddenHits": [],
+  "outsideWorktreePaths": [],
+  "limits": "tool-call inputs only; shell commands can build paths at run time; host-internal reads are not logged; no violation observed is not evidence of isolation"
+ }
+}

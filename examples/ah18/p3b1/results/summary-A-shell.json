@@ -1,0 +1,130 @@
+{
+ "condition": "A",
+ "exitCode": 0,
+ "timedOut": false,
+ "monitorStop": null,
+ "durationMs": 233015,
+ "observedInputSideTokens": 259883,
+ "responses": 10,
+ "cap": 300000,
+ "result": {
+  "duration_api_ms": 72951,
+  "stop_reason": "end_turn",
+  "session_id": "85d702b6-e834-449a-8037-3eb519c64195",
+  "total_cost_usd": 0.2350932,
+  "usage": {
+   "input_tokens": 20,
+   "cache_creation_input_tokens": 25371,
+   "cache_read_input_tokens": 234492,
+   "output_tokens": 11012,
+   "output_tokens_details": {
+    "thinking_tokens": 929
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 25371,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 631,
+     "cache_read_input_tokens": 32832,
+     "cache_creation_input_tokens": 226,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 226
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 20,
+    "outputTokens": 11012,
+    "cacheReadInputTokens": 234492,
+    "cacheCreationInputTokens": 25371,
+    "webSearchRequests": 0,
+    "costUSD": 0.2350932,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 929,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 25371,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 13,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I added the metrics aggregator and its tests, and all four repository checks pass. Nothing is committed.\n\n**Files added (only these two)**\n- `services/preview-worker/workerMetrics.ts` is the new aggregator module.\n- `tests/previewWorkerMetrics.test.ts` has 8 tests. They cover:\n  - the zero-state shape and the frozen bounds\n  - the inclusive bucket edges\n  - the full event mapping, including `__proto__` and non-string error codes\n  - hostile input (null, primitives, arrays, functions, throwing getters, a hostile Proxy, a wrong schema, frozen objects)\n  - no kept reference and no leaked event fields\n  - snapshot and instance independence\n  - the real `createWorkerJobLogger` feeding a detached `sink`\n\n**Design choices**\n- **No partial application.** `record` reads every field it needs before changing anything. If a read throws, nothing changes.\n- **Safe label lookup.** Labels are matched against fixed lists with `===`. Event fields never become keys, so `__proto__` can't create or pollute anything.\n- **Sum clamp.** If `sumMs` would overflow to `Infinity`, I cap it at `Number.MAX_VALUE`. That keeps the snapshot JSON-safe. The spec doesn't mention this case.\n\n**Commands run**\n- `npm run -s format:check` passed.\n- `npm run -s lint` passed.\n- `npm run -s typecheck` passed. It first failed on `noUncheckedIndexedAccess` errors in my code, which I fixed.\n- `npm test` passed (162 test files passed, 17 skipped; 3332 tests passed, 157 skipped). This is the run after the typecheck fixes.\n\nI read nothing outside the checkout.",
+  "ttft_ms": 1669,
+  "type": "result",
+  "duration_ms": 231940,
+  "uuid": "f9b97cd4-137f-4c8b-99ee-d5e98f815b6d",
+  "ttft_stream_ms": 1212,
+  "time_to_request_ms": 113,
+  "first_content_frame_ms": 1212,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 20,
+    "outputTokens": 11012,
+    "cacheReadInputTokens": 234492,
+    "cacheCreationInputTokens": 25371,
+    "webSearchRequests": 0,
+    "costUSD": 0.2350932,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 929,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 25371,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2027-01-22T06:35:11.841Z"
+ }
+}

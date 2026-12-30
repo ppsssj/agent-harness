@@ -1,0 +1,130 @@
+{
+ "condition": "A+",
+ "exitCode": 0,
+ "timedOut": false,
+ "monitorStop": null,
+ "durationMs": 212593,
+ "observedInputSideTokens": 209164,
+ "responses": 9,
+ "cap": 300000,
+ "result": {
+  "duration_api_ms": 55771,
+  "stop_reason": "end_turn",
+  "session_id": "3db4e97d-5427-41d8-938d-4ce161e2bded",
+  "total_cost_usd": 0.2011044,
+  "usage": {
+   "input_tokens": 18,
+   "cache_creation_input_tokens": 20742,
+   "cache_read_input_tokens": 188404,
+   "output_tokens": 9926,
+   "output_tokens_details": {
+    "thinking_tokens": 721
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 20742,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [
+    {
+     "input_tokens": 2,
+     "output_tokens": 523,
+     "cache_read_input_tokens": 27960,
+     "cache_creation_input_tokens": 469,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 469
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 18,
+    "outputTokens": 9926,
+    "cacheReadInputTokens": 188404,
+    "cacheCreationInputTokens": 20742,
+    "webSearchRequests": 0,
+    "costUSD": 0.2011044,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 721,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 20742,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 14,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I added the metrics aggregator and its tests. `format:check`, `lint`, `typecheck` and `npm test` all pass. `npm test` ran 162 test files with 3331 tests passed and 157 skipped. Nothing is committed, and nothing else in the repo changed.\n\n**Files**\n- `services/preview-worker/workerMetrics.ts` (new). It has the required exports plus the `WorkerMetrics`, `WorkerMetricsSnapshot` and `WorkerMetricsHistogramSnapshot` types. It is not wired into anything.\n- `tests/previewWorkerMetrics.test.ts` (new). It covers these cases:\n  - The zero snapshot and its fixed keys.\n  - The frozen bucket bounds.\n  - Inclusive upper bounds and the overflow bucket.\n  - The event-to-series mapping, including unknown error codes and unknown lease outcomes.\n  - Hostile input: throwing getters, a hostile Proxy, frozen objects, wrong schema and non-objects.\n  - No reference kept to the event, snapshot independence, and independent instances.\n  - A detached `sink` fed by the real `createWorkerJobLogger`.\n\n**Behaviours the spec didn't spell out**\n- `record` reads every needed field first and applies all changes only if all the reads succeeded. A getter that throws partway through leaves the metrics unchanged.\n- An observation that would make a histogram's `sumMs` non-finite is skipped. This keeps snapshots JSON-safe.\n\nI made no accesses outside the checkout.",
+  "ttft_ms": 1293,
+  "type": "result",
+  "duration_ms": 211168,
+  "uuid": "07825eef-4ea2-494d-a69b-7810a4e20b11",
+  "ttft_stream_ms": 895,
+  "time_to_request_ms": 90,
+  "first_content_frame_ms": 895,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 18,
+    "outputTokens": 9926,
+    "cacheReadInputTokens": 188404,
+    "cacheCreationInputTokens": 20742,
+    "webSearchRequests": 0,
+    "costUSD": 0.2011044,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 721,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 20742,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2027-01-22T06:35:11.841Z"
+ }
+}
