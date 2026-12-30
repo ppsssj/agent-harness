@@ -136,7 +136,7 @@ Principle from AH-18: model variation between identical runs reached 47 % in tok
 | Usage accounting, UNKNOWN handling, per-class tokens | the PR record plus ccusage; same rules (never add an observed lower bound to a confirmed total) |
 | Zero-token tool-list probe (stream `init` event) | confirms each arm's tool set before any run; caught the missing-shell defect |
 | Tool-call access audit | rerun-able to check forbidden-path access in A/B/C logs; its limits (no isolation guarantee) stay documented |
-| Failure types observed | shell tool missing without Git Bash; audit false positives from run-directory names; a first harness-controlled call costing 2.6x an identical second one (model variance); cache-write cost of a fresh session; native tools (Vitest agent reporter) that make a tool unnecessary |
+| Failure types observed | shell tool missing without Git Bash; audit false positives from run-directory names; two runs with identical inputs whose first implementation call differed 2.6x (48,259 vs 126,811 tokens; model variance); cache-write cost of a fresh session; native tools (Vitest agent reporter) that make a tool unnecessary |
 | Skills (`root-cause` installed; `visual-critique`, `design-research` on demand) | unchanged |
 
 ## 10. Recommendation
