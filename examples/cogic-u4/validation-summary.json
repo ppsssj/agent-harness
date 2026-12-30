@@ -1,0 +1,72 @@
+{
+ "variants": {
+  "M1-start-commit": {
+   "failed_checks": [
+    "U4",
+    "RUN"
+   ],
+   "summary": "3/5 checks passed"
+  },
+  "M2-expanded-by-default": {
+   "failed_checks": [
+    "U2",
+    "U3",
+    "U4",
+    "U5",
+    "U6",
+    "U7",
+    "U8",
+    "U9",
+    "U10"
+   ],
+   "summary": "2/11 checks passed"
+  },
+  "M3-toggle-on-every-member": {
+   "failed_checks": [
+    "U4"
+   ],
+   "summary": "10/11 checks passed"
+  },
+  "M4-one-toggle-opens-all": {
+   "failed_checks": [
+    "U7",
+    "U8"
+   ],
+   "summary": "9/11 checks passed"
+  },
+  "M5-only-first-site": {
+   "failed_checks": [
+    "U5",
+    "U6"
+   ],
+   "summary": "9/11 checks passed"
+  },
+  "M6-no-aria-expanded": {
+   "failed_checks": [
+    "U4",
+    "U5",
+    "U7",
+    "U8",
+    "U9",
+    "U10"
+   ],
+   "summary": "5/11 checks passed"
+  },
+  "M7-cannot-collapse": {
+   "failed_checks": [
+    "U9"
+   ],
+   "summary": "10/11 checks passed"
+  },
+  "M8-inspector-list-text-changed": {
+   "failed_checks": [
+    "U11"
+   ],
+   "summary": "10/11 checks passed"
+  }
+ },
+ "reference_acceptance": "11/11 checks passed",
+ "killed": 8,
+ "total_variants": 8,
+ "note": "M1 is the start commit itself; M2..M8 are defective variants of the reference. Their definitions and the reference implementation are private and stored in no repository."
+}
