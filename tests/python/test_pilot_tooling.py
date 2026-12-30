@@ -69,10 +69,11 @@ class AuditTests(Tmp):
         self.assertEqual(out["verdict"], "INVALID")
 
     def test_the_runs_own_parent_directories_are_not_hits(self):
-        wt = "C:/dev/harness-runs/ah18-p3b1/runs/B/wt"
+        base = os.path.join(self.dir, "harness-runs", "ah18-p3b1", "runs")  # parent names that contain forbidden words; portable (no drive letter)
+        wt = os.path.join(base, "B", "wt")
         log = self.log(("Read", {"file_path": wt + "/services/x.ts"}))
         self.assertEqual(self.audit.audit([log], wt, ["ah18-p3b1/runs/a/", "ah18-p3b1/runs/c/"])["verdict"], "VALID_NO_VIOLATION_OBSERVED")
-        other = self.log(("Read", {"file_path": "C:/dev/harness-runs/ah18-p3b1/runs/A/wt/x.ts"}))
+        other = self.log(("Read", {"file_path": os.path.join(base, "A", "wt", "x.ts")}))
         self.assertEqual(self.audit.audit([other], wt, ["ah18-p3b1/runs/a/"])["verdict"], "INVALID")
 
     def test_a_repo_file_named_acceptance_is_not_a_hit(self):
