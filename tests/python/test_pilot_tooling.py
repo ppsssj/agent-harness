@@ -68,6 +68,13 @@ class AuditTests(Tmp):
         out = self.audit.audit([self.log(("Bash", {"command": "ls ../run-b-1"}))], self.wt, ["run-b-1"])
         self.assertEqual(out["verdict"], "INVALID")
 
+    def test_the_runs_own_parent_directories_are_not_hits(self):
+        wt = "C:/dev/harness-runs/ah18-p3b1/runs/B/wt"
+        log = self.log(("Read", {"file_path": wt + "/services/x.ts"}))
+        self.assertEqual(self.audit.audit([log], wt, ["ah18-p3b1/runs/a/", "ah18-p3b1/runs/c/"])["verdict"], "VALID_NO_VIOLATION_OBSERVED")
+        other = self.log(("Read", {"file_path": "C:/dev/harness-runs/ah18-p3b1/runs/A/wt/x.ts"}))
+        self.assertEqual(self.audit.audit([other], wt, ["ah18-p3b1/runs/a/"])["verdict"], "INVALID")
+
     def test_a_repo_file_named_acceptance_is_not_a_hit(self):
         out = self.audit.audit([self.log(("Read", {"file_path": self.wt + "/docs/V0_3_1_MANUAL_ACCEPTANCE.md"}))], self.wt)
         self.assertEqual(out["verdict"], "VALID_NO_VIOLATION_OBSERVED")

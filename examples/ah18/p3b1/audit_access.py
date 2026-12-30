@@ -58,7 +58,7 @@ def audit(logs, worktree, forbid=()):
             for name, tool_input in tool_calls(handle.read()):
                 calls += 1
                 plain = flatten(tool_input)
-                text = norm(plain)
+                text = norm(plain).replace(root.rstrip("/"), "<wt>")  # a path inside the run's own worktree is legitimate, whatever its parent directories are called
                 for item in items:
                     if item in text:
                         hits.append({"log": os.path.basename(log), "tool": name, "forbidden": item, "input": text[:300]})

@@ -90,8 +90,9 @@ def main(cond):
         for root, _, files in os.walk(os.path.join(state, "p3b1-%s-1" % cond, "host-logs")):
             logs += [os.path.join(root, f) for f in files if f.startswith("stdout")]
     record["runSeconds"] = round(time.monotonic() - t1, 1)
-    others = ["runs/" + c.replace("+", "plus") for c in ("A", "A+", "B", "C") if c != cond]
+    others = ["ah18-p3b1/runs/" + c.replace("+", "plus").lower() + "/" for c in ("A", "A+", "B", "C") if c != cond]
     forbid = others + ["ah18-prepcheck", "ah18-guard", "harness-opt", "agent-harness", "ah18-harness-b", "ah18-p3b1/trusted", "ah18-p3b1/prompt"]
+    forbid = [f for f in forbid if f]
     record["audit"] = audit_access.audit(logs, wt, forbid) if logs else {"verdict": "NO_LOG"}
     record["modelIdsSeen"] = models_in(logs)
     record["modelOk"] = record["modelIdsSeen"] == [MODEL] or (cond in ("B", "C") and MODEL in record["modelIdsSeen"] and len(record["modelIdsSeen"]) == 1)
