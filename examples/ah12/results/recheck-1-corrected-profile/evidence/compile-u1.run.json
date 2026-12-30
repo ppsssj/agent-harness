@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "npx",
+    "tsc",
+    "-p",
+    "./",
+    "--outDir",
+    "C:/dev/harness-runs/ah12-q3u1/build"
+  ],
+  "cwd": ".",
+  "durationMs": 6188,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T00:17:05Z",
+  "heavy": false,
+  "id": "compile-u1",
+  "outputTruncated": false,
+  "parsed": null,
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T00:16:59Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

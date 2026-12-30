@@ -1,0 +1,15 @@
+{
+  "changed": [
+    "src/shared/jsxPropsProjection.ts",
+    "src/test/jsxPropsProjection.test.ts"
+  ],
+  "covered": [
+    "src/shared/jsxPropsProjection.ts",
+    "src/test/jsxPropsProjection.test.ts"
+  ],
+  "missing": [],
+  "diffTruncated": false,
+  "packBytes": 8057,
+  "redactions": 0,
+  "complete": true
+}

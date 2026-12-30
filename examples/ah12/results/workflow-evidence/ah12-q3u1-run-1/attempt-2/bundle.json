@@ -1,0 +1,123 @@
+{
+  "claims": [
+    {
+      "status": "FAIL",
+      "type": "outcome"
+    },
+    {
+      "evidenceId": "lint-run",
+      "name": "lint",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "typecheck-run",
+      "name": "typecheck",
+      "status": "PASS",
+      "type": "check"
+    },
+    {
+      "evidenceId": "compile-u1-run",
+      "name": "compile-u1",
+      "status": "FAIL",
+      "type": "check"
+    },
+    {
+      "evidenceId": "unit-tests-run",
+      "name": "unit-tests",
+      "status": "FAIL",
+      "type": "check"
+    }
+  ],
+  "commitSha": "d49af85f72cb7e3fdfaa1bdd95a82b3a840659d5",
+  "evidence": [
+    {
+      "id": "lint-stdout",
+      "kind": "log",
+      "path": "evidence/lint.stdout.log",
+      "sha256": "1403c8a1b6c8d1cad8aa8bf696f4456a5193d9e6293ecf37216468a9c33f5cd0"
+    },
+    {
+      "id": "lint-stderr",
+      "kind": "log",
+      "path": "evidence/lint.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "lint-run",
+      "kind": "log",
+      "path": "evidence/lint.run.json",
+      "sha256": "6109259c7d38a7e78eae537a57a262caab2c874a91a566ae638f81f61078a01e"
+    },
+    {
+      "id": "typecheck-stdout",
+      "kind": "log",
+      "path": "evidence/typecheck.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-stderr",
+      "kind": "log",
+      "path": "evidence/typecheck.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "typecheck-run",
+      "kind": "log",
+      "path": "evidence/typecheck.run.json",
+      "sha256": "e0ddbb79bcfcdb207bfbb049b490b325a1c57a89ea82e833c80013d7fb65516e"
+    },
+    {
+      "id": "compile-u1-stdout",
+      "kind": "log",
+      "path": "evidence/compile-u1.stdout.log",
+      "sha256": "b13522417b6e54cfd5d4c34fcb766e4e17cfea1ed9a1a328dfd78487cbeb1a00"
+    },
+    {
+      "id": "compile-u1-stderr",
+      "kind": "log",
+      "path": "evidence/compile-u1.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "compile-u1-run",
+      "kind": "log",
+      "path": "evidence/compile-u1.run.json",
+      "sha256": "df3c63c5efeb09fa57308fcfc93335bab4736b1c86cba8ff3a6fb73fcbb4b9c3"
+    },
+    {
+      "id": "unit-tests-stdout",
+      "kind": "log",
+      "path": "evidence/unit-tests.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "unit-tests-stderr",
+      "kind": "log",
+      "path": "evidence/unit-tests.stderr.log",
+      "sha256": "27b1edd950163bb53bcac9ef957d94429e5a6a37a890625f21610c04b8685222"
+    },
+    {
+      "id": "unit-tests-run",
+      "kind": "log",
+      "path": "evidence/unit-tests.run.json",
+      "sha256": "b3ccbd943a224da802efe9f8018e12efdd529185dccaca14d325308d5de3ffeb"
+    },
+    {
+      "id": "snapshot",
+      "kind": "other",
+      "path": "evidence/snapshot.json",
+      "sha256": "f18a4ee4c5f753999e6e7ca687a4dd57461b6cf55656c8e8063388625e9b78ab"
+    }
+  ],
+  "projectId": "cogic",
+  "run": {
+    "exitCode": 2,
+    "finishedAt": "2026-12-30T00:16:07Z",
+    "startedAt": "2026-12-30T00:15:50Z",
+    "status": "COMPLETED"
+  },
+  "runId": "ah12-q3u1-run-1",
+  "schemaVersion": "ah.evidence.v1",
+  "taskId": "ah11-q3u1-props-projection"
+}

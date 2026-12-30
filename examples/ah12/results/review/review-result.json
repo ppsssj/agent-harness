@@ -1,0 +1,229 @@
+{
+  "executionStatus": "SUCCEEDED",
+  "failureReasons": [],
+  "policyViolations": [],
+  "changedPaths": [],
+  "verdict": "NO_BLOCKING_FINDINGS",
+  "totals": {
+    "calls": 1,
+    "unknownUsageCalls": 0,
+    "inputTokens": 2,
+    "cachedInputTokens": 3223,
+    "cacheWriteTokens": 8600,
+    "outputTokens": 1610,
+    "totalInputTokens": 11825,
+    "knownTokens": 13435,
+    "hostReportedCost": "0.050826300000000005",
+    "unknownCostCalls": 0,
+    "durationMs": 13905,
+    "usageSourceDisagreementCalls": 0,
+    "partialObservedInputSideTokens": 0
+  },
+  "gate": {
+    "changed": [
+      "src/shared/jsxPropsProjection.ts",
+      "src/test/jsxPropsProjection.test.ts"
+    ],
+    "covered": [
+      "src/shared/jsxPropsProjection.ts",
+      "src/test/jsxPropsProjection.test.ts"
+    ],
+    "missing": [],
+    "diffTruncated": false,
+    "packBytes": 8057,
+    "redactions": 0,
+    "complete": true
+  },
+  "usageSamples": [
+    {
+      "seconds": 0.51,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 0
+    },
+    {
+      "seconds": 1.08,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2302
+    },
+    {
+      "seconds": 1.64,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2302
+    },
+    {
+      "seconds": 2.14,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2496
+    },
+    {
+      "seconds": 2.64,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2496
+    },
+    {
+      "seconds": 3.14,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2692
+    },
+    {
+      "seconds": 3.66,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2692
+    },
+    {
+      "seconds": 4.16,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2888
+    },
+    {
+      "seconds": 4.67,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2888
+    },
+    {
+      "seconds": 5.17,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 2888
+    },
+    {
+      "seconds": 5.69,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 3084
+    },
+    {
+      "seconds": 6.22,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 3084
+    },
+    {
+      "seconds": 6.72,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 3280
+    },
+    {
+      "seconds": 7.22,
+      "inputSideTokens": 0,
+      "responses": 0,
+      "streamBytes": 3280
+    },
+    {
+      "seconds": 7.72,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 8.22,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 8.73,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 9.28,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 9.83,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 10.34,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 10.84,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 11.39,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 11.92,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 12.47,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 12.97,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 7934
+    },
+    {
+      "seconds": 13.47,
+      "inputSideTokens": 11825,
+      "responses": 1,
+      "streamBytes": 16692
+    }
+  ],
+  "model": "claude-sonnet-5-5",
+  "turns": 1,
+  "trace": {
+    "available": true,
+    "modelResponses": {
+      "status": "MEASURED",
+      "value": 1
+    },
+    "toolCalls": {
+      "status": "MEASURED",
+      "value": 0
+    },
+    "toolCallsByName": {},
+    "toolResultChars": {
+      "status": "MEASURED",
+      "value": 0
+    },
+    "toolResultsByName": {},
+    "firstContextTokens": {
+      "status": "MEASURED",
+      "value": 11825
+    },
+    "lastContextTokens": {
+      "status": "MEASURED",
+      "value": 11825
+    },
+    "sumOfContextTokens": {
+      "status": "MEASURED",
+      "value": 11825
+    },
+    "perResponseOutputTokens": [
+      3
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+
+
+  jsxPropsProjection
+    ✔ formatPropValue shows the source text
+    ✔ empty list
+    ✔ groups values, is order independent and does not mutate
+    ✔ spreads: unknown makes the projection incomplete, known does not
+
+
+  4 passing (5ms)
+

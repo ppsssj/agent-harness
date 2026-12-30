@@ -1,0 +1,162 @@
+{
+  "approvalId": "approval-ah09-review-owner-chat",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 13905
+  },
+  "executionStatus": "SUCCEEDED",
+  "exitCode": 0,
+  "failureReasons": [],
+  "host": "claude-code",
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-sonnet-5-5"
+  },
+  "outputTruncated": false,
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah12-q3u1\\review\\host-logs\\ah-ah12-q3u1-review-1\\ah-ah12-q3u1-review-reviewer\\host-result.json",
+  "retries": 0,
+  "role": "reviewer",
+  "runId": "ah-ah12-q3u1-review-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 0,
+  "sessionId": {
+    "status": "MEASURED",
+    "value": "a0c012ab-aa1e-4cf4-b0ad-91c2c111e054"
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah12-q3u1\\review\\host-logs\\ah-ah12-q3u1-review-1\\ah-ah12-q3u1-review-reviewer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah12-q3u1\\review\\host-logs\\ah-ah12-q3u1-review-1\\ah-ah12-q3u1-review-reviewer\\stdout.log",
+  "structuredResult": {
+    "isError": false,
+    "resultEvents": 1,
+    "subtype": "success",
+    "text": "**Findings**\n\n1. **Contract compliance: no deviation found.**\n   - `formatPropValue` (`jsxPropsProjection.ts:46-57`) follows every rule. `boolean-shorthand` gives \"true\" before any text check. Undefined or empty text gives the placeholder. `identifier` and `expression` are wrapped in braces. `jsx` is wrapped only when the text starts with \"<\". Other kinds return the text unchanged.\n   - Names are sorted with `compareUnits`, which uses `<` and `>`. That is UTF-16 code unit order, not locale order.\n   - Values sort by sites descending, then display, then kind. The kind tiebreak is an addition, but it only makes ties deterministic.\n   - `delivered` and `receivedAs` come from the site order file, line, column, so they are taken from the first site that passes the prop.\n   - `siteCount`, `childrenSites`, `complete` and the empty-input result are correct.\n\n2. **Order independence and immutability: satisfied.**\n   - The function sorts a copy of the input.\n   - `compareSites` adds a `JSON.stringify` tiebreak for sites at the same position. This makes the result deterministic even then.\n   - Names are never used as plain-object keys. Only `Map` and `Set` are used, so `__proto__`, `constructor` and `toString` are ordinary data.\n   - The `names` array is copied before it is stored.\n\n3. **Resolving or inventing: none.**\n   - Unknown spreads only set `complete = false`.\n   - No names are guessed behind an unknown spread, and no extra fields are added.\n\n4. **Behaviour beyond the contract: all harmless choices.**\n   - A site that repeats a prop name counts once in `passedAtSites`. Each distinct value at that site also counts once.\n   - A spread repeated within one site counts once.\n   - Spread names are compared as a sorted set, so `[\"a\",\"b\"]` and `[\"b\",\"a\"]` merge. The first one in site order is kept for display. This is a reasonable reading of \"same names\".\n   - Duplicate entries inside `names` are not removed. This is a very minor point.\n\n5. **Test sufficiency: adequate but thin.**\n   - The tests cover formatting, the empty list, `__proto__`, order independence, frozen input, the JSON round trip and the unknown/known spread distinction.\n   - They do not cover:\n     - `delivered` taken from the first site;\n     - code unit ordering against locale ordering;\n     - value ordering;\n     - repeated props within one site;\n     - spread deduplication.\n   - The verifier's separate acceptance suite passed 15 of 15, so this is not blocking.\n\nVERDICT: NO_BLOCKING_FINDINGS"
+  },
+  "taskId": "ah-ah12-q3u1-review",
+  "telemetry": {
+    "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "reviewer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "status": "MEASURED",
+      "value": 8600
+    },
+    "cachedInputTokens": {
+      "status": "MEASURED",
+      "value": 3223
+    },
+    "completeness": "COMPLETE",
+    "durationMs": {
+      "status": "MEASURED",
+      "value": 12805
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "basis": "HOST_CLIENT_ESTIMATE",
+      "currency": "USD",
+      "status": "MEASURED",
+      "value": "0.050826300000000005"
+    },
+    "inputTokens": {
+      "status": "MEASURED",
+      "value": 2
+    },
+    "listPriceEstimate": {
+      "reason": "NO_PRICE_TABLE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "status": "MEASURED",
+      "value": "claude-sonnet-5-5"
+    },
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "outputTokens": {
+      "status": "MEASURED",
+      "value": 1610
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "status": "MEASURED",
+      "value": 708
+    },
+    "recordId": "87d12c857ef5afee116c5656937ac472ca38de5ec5a6bf7809e2fb6cd190db73",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah-ah12-q3u1-review-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 11,
+      "format": "claude-json",
+      "resultEvents": 1,
+      "sha256": "0ff04dca850a62ea61dd117324240733edb177e9123e0934c3023563cd91a834",
+      "sourceOutcome": "success",
+      "truncated": false,
+      "turnCount": {
+        "status": "MEASURED",
+        "value": 1
+      }
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "status": "DERIVED",
+      "value": 11825
+    },
+    "usageScope": "whole_tree",
+    "warnings": []
+  },
+  "telemetryStatus": "COMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)"
+  ]
+}

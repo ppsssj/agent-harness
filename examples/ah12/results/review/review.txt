@@ -1,0 +1,36 @@
+**Findings**
+
+1. **Contract compliance: no deviation found.**
+   - `formatPropValue` (`jsxPropsProjection.ts:46-57`) follows every rule. `boolean-shorthand` gives "true" before any text check. Undefined or empty text gives the placeholder. `identifier` and `expression` are wrapped in braces. `jsx` is wrapped only when the text starts with "<". Other kinds return the text unchanged.
+   - Names are sorted with `compareUnits`, which uses `<` and `>`. That is UTF-16 code unit order, not locale order.
+   - Values sort by sites descending, then display, then kind. The kind tiebreak is an addition, but it only makes ties deterministic.
+   - `delivered` and `receivedAs` come from the site order file, line, column, so they are taken from the first site that passes the prop.
+   - `siteCount`, `childrenSites`, `complete` and the empty-input result are correct.
+
+2. **Order independence and immutability: satisfied.**
+   - The function sorts a copy of the input.
+   - `compareSites` adds a `JSON.stringify` tiebreak for sites at the same position. This makes the result deterministic even then.
+   - Names are never used as plain-object keys. Only `Map` and `Set` are used, so `__proto__`, `constructor` and `toString` are ordinary data.
+   - The `names` array is copied before it is stored.
+
+3. **Resolving or inventing: none.**
+   - Unknown spreads only set `complete = false`.
+   - No names are guessed behind an unknown spread, and no extra fields are added.
+
+4. **Behaviour beyond the contract: all harmless choices.**
+   - A site that repeats a prop name counts once in `passedAtSites`. Each distinct value at that site also counts once.
+   - A spread repeated within one site counts once.
+   - Spread names are compared as a sorted set, so `["a","b"]` and `["b","a"]` merge. The first one in site order is kept for display. This is a reasonable reading of "same names".
+   - Duplicate entries inside `names` are not removed. This is a very minor point.
+
+5. **Test sufficiency: adequate but thin.**
+   - The tests cover formatting, the empty list, `__proto__`, order independence, frozen input, the JSON round trip and the unknown/known spread distinction.
+   - They do not cover:
+     - `delivered` taken from the first site;
+     - code unit ordering against locale ordering;
+     - value ordering;
+     - repeated props within one site;
+     - spread deduplication.
+   - The verifier's separate acceptance suite passed 15 of 15, so this is not blocking.
+
+VERDICT: NO_BLOCKING_FINDINGS
