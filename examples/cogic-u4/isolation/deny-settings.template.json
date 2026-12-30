@@ -1,0 +1,15 @@
+{
+  "_comment": "UNTESTED template (no AI call was made to try it). Copy to <workspace>/.claude/settings.json for ONE condition after replacing <COND>. The harness session decides how the agent is really started; the rules below only name what the agent must not reach. Rule syntax is Claude Code's path-permission syntax and has to be confirmed by the first dry run.",
+  "permissions": {
+    "deny": [
+      "Read(//c/dev/isolated/u4-reference/**)",
+      "Read(//c/dev/agent-harness/**)",
+      "Read(//c/dev/harness-runs/**)",
+      "Read(//c/dev/isolated/u4-baseline/**)",
+      "Read(//c/dev/isolated/u4-runs/<OTHER-CONDITIONS>/**)",
+      "Edit(//c/dev/agent-harness/**)",
+      "Edit(//c/dev/harness-runs/**)",
+      "Edit(//c/dev/isolated/u4-runs/<OTHER-CONDITIONS>/**)"
+    ]
+  }
+}
