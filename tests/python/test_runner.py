@@ -99,8 +99,19 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(runner.parse_vitest("\x1b[32m      Tests  \x1b[39m 4 passed (4)\n")["passed"], 4)
         self.assertIsNone(runner.parse_vitest("nothing here"))
 
+    def test_mocha_summaries_from_real_output_and_the_cases_that_must_not_count(self):
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+        with open(os.path.join(here, "mocha-real-pass.txt"), encoding="utf-8") as handle:
+            self.assertEqual(runner.parse_mocha(handle.read()), {"total": 15, "failed": 0, "skipped": 0, "passed": 15})
+        with open(os.path.join(here, "mocha-real-fail.txt"), encoding="utf-8") as handle:
+            self.assertEqual(runner.parse_mocha(handle.read()), {"total": 15, "failed": 1, "skipped": 0, "passed": 14})
+        self.assertEqual(runner.parse_mocha("  3 passing (1s)\n  2 pending\n  1 failing\n"), {"total": 6, "failed": 1, "skipped": 2, "passed": 3})
+        self.assertEqual(runner.parse_mocha("\x1b[32m  4 passing\x1b[0m (9ms)\n")["passed"], 4)
+        self.assertEqual(runner.parse_mocha("  0 passing (2ms)\n")["total"], 0)  # nothing ran: zero tests, which the policy minimum then refuses
+        self.assertIsNone(runner.parse_mocha("the VS Code test instance never started\n"))  # no summary: no counts, never zero failures
+        self.assertIsNone(runner.parse_mocha("we saw 42 passing words in a sentence"))  # only a line that starts with the count is a summary
+        self.assertIn("mocha", runner.PARSERS)
 
-class CommandValidationTests(unittest.TestCase):
     def cmds(self, **over):
         cmd = dict(UNIT)
         cmd.update(over)

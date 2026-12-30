@@ -1,0 +1,8 @@
+    ✔ the result does not depend on the order of the sites, and the input is not changed
+    ✔ value order: more sites first, then by text; and the result is plain data
+    ✔ a boolean shorthand needs no text and an unrecorded text is marked, not invented
+    ✔ prop names that look like object internals are handled as data
+
+
+  15 passing (8ms)
+

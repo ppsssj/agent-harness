@@ -128,6 +128,8 @@ MUTANTS = [
     ("checks-only accepts any profile digest", "workflow/cli_workflow.py", "or prof.profile_digest(profile) != args.profile_digest:", "or False:"),
     ("unknown token class priced as zero", "workflow/usage_report.py", "if any(v is None for v in parts.values()):", "if False:"),
     ("resumed-session usage not flagged", "telemetry.py", "if model_total > run_total:", "if False:"),
+    ("mocha failing count ignored", "runner.py", 'passed, failed, skipped = counts.get("passing", 0), counts.get("failing", 0), counts.get("pending", 0)', 'passed, failed, skipped = counts.get("passing", 0), 0, counts.get("pending", 0)'),
+    ("mocha summary without counts treated as zero tests", "runner.py", 'if "passing" not in counts and "failing" not in counts:' + chr(10) + "        return None", "if False:" + chr(10) + "        return None"),
     ("pointer replace window collapsed", "workflow/ledger.py", "REPLACE_RETRY_SECONDS = 10.0", "REPLACE_RETRY_SECONDS = 0.0"),
     ("pointer replace retry cadence made constant", "workflow/ledger.py", "time.sleep(wait * (0.5 + random.random()))", "time.sleep(0.05)"),
     ("excerpt ignores the readable context files", "contextpack.py", "changed = set(changed) | set(also_readable)", "changed = set(changed)"),
