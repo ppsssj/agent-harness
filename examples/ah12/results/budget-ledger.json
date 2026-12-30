@@ -1,0 +1,24 @@
+{
+  "limitTokens": 170000,
+  "limitCalls": 3,
+  "knownTokens": 125195,
+  "calls": 3,
+  "unknownCalls": 0,
+  "entries": [
+    {
+      "label": "ah12-q3u1-implement-attempt1",
+      "knownTokens": 73187,
+      "calls": 1
+    },
+    {
+      "label": "ah12-q3u1-implement-retry",
+      "knownTokens": 38573,
+      "calls": 1
+    },
+    {
+      "label": "ah12-q3u1-review",
+      "knownTokens": 13435,
+      "calls": 1
+    }
+  ]
+}

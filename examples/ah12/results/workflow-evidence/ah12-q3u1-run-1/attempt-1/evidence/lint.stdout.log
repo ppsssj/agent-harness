@@ -1,0 +1,121 @@
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\graphDebugger\callPathAnalysis.ts
+   67:18   warning  Expected { after 'if' condition  curly
+   68:38   warning  Expected { after 'if' condition  curly
+  119:19   warning  Expected { after 'if' condition  curly
+  146:15   warning  Expected { after 'if' condition  curly
+  147:13   warning  Expected { after 'if' condition  curly
+  148:35   warning  Expected { after 'if' condition  curly
+  149:33   warning  Expected { after 'if' condition  curly
+  160:41   warning  Expected { after 'for-of'        curly
+  161:41   warning  Expected { after 'for-of'        curly
+  191:30   warning  Expected { after 'for-of'        curly
+  198:28   warning  Expected { after 'if' condition  curly
+  212:34   warning  Expected { after 'if' condition  curly
+  216:58   warning  Expected { after 'for-of'        curly
+  219:106  warning  Expected { after 'if' condition  curly
+  229:44   warning  Expected { after 'if' condition  curly
+  243:38   warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\graphDebugger\callPathVisualization.ts
+  26:89  warning  Expected { after 'if' condition  curly
+  27:97  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\panel\exportProvenanceHost.ts
+   45:19   warning  Expected { after 'if' condition  curly
+   48:17   warning  Expected { after 'if' condition  curly
+   51:17   warning  Expected { after 'if' condition  curly
+   63:98   warning  Expected { after 'for-of'        curly
+   63:120  warning  Expected { after 'for-of'        curly
+   69:29   warning  Expected { after 'if' condition  curly
+   73:15   warning  Expected { after 'if' condition  curly
+   80:34   warning  Expected { after 'for-of'        curly
+   80:52   warning  Expected { after 'if' condition  curly
+   86:23   warning  Expected { after 'if' condition  curly
+   88:39   warning  Expected { after 'for-of'        curly
+   91:42   warning  Expected { after 'for-of'        curly
+   98:13   warning  Expected { after 'if' condition  curly
+  137:26   warning  Expected { after 'if' condition  curly
+  138:33   warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\shared\exportPortable.ts
+   40:48   warning  Expected { after 'if' condition   curly
+   41:88   warning  Expected { after 'if' condition   curly
+   53:14   warning  Expected { after 'if' condition   curly
+   74:33   warning  Expected { after 'if' condition   curly
+   77:95   warning  Expected { after 'for' condition  curly
+   84:28   warning  Expected { after 'if' condition   curly
+  108:104  warning  Expected { after 'if' condition   curly
+  109:27   warning  Expected { after 'if' condition   curly
+  109:130  warning  Expected { after 'if' condition   curly
+  131:77   warning  Expected { after 'if' condition   curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\shared\exportProvenance.ts
+  50:13  warning  Expected { after 'if' condition  curly
+  55:78  warning  Expected { after 'else'          curly
+  65:58  warning  Expected { after 'if' condition  curly
+  66:25  warning  Expected { after 'if' condition  curly
+  67:27  warning  Expected { after 'if' condition  curly
+  68:28  warning  Expected { after 'if' condition  curly
+  69:22  warning  Expected { after 'if' condition  curly
+  70:19  warning  Expected { after 'if' condition  curly
+  71:27  warning  Expected { after 'if' condition  curly
+  74:76  warning  Expected { after 'if' condition  curly
+  75:69  warning  Expected { after 'if' condition  curly
+  76:35  warning  Expected { after 'if' condition  curly
+  77:47  warning  Expected { after 'if' condition  curly
+  78:24  warning  Expected { after 'if' condition  curly
+  79:43  warning  Expected { after 'if' condition  curly
+  80:42  warning  Expected { after 'if' condition  curly
+  86:32  warning  Expected { after 'if' condition  curly
+  87:46  warning  Expected { after 'if' condition  curly
+  88:43  warning  Expected { after 'if' condition  curly
+  89:70  warning  Expected { after 'if' condition  curly
+  90:29  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\shared\exportReport.ts
+   55:54  warning  Expected { after 'for-of'        curly
+   74:21  warning  Expected { after 'if' condition  curly
+   85:14  warning  Expected { after 'if' condition  curly
+   94:22  warning  Expected { after 'if' condition  curly
+  104:32  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\shared\exportSnapshot.ts
+   74:40  warning  Expected { after 'if' condition  curly
+   76:39  warning  Expected { after 'if' condition  curly
+   91:54  warning  Expected { after 'if' condition  curly
+  102:11  warning  Expected { after 'if' condition  curly
+  105:26  warning  Expected { after 'if' condition  curly
+  108:11  warning  Expected { after 'if' condition  curly
+  122:65  warning  Expected { after 'if' condition  curly
+  132:38  warning  Expected { after 'for-of'        curly
+  139:26  warning  Expected { after 'if' condition  curly
+  143:33  warning  Expected { after 'if' condition  curly
+  144:22  warning  Expected { after 'if' condition  curly
+  168:13  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\shared\runtimeComparisonPresentation.ts
+  33:44  warning  Expected { after 'if' condition  curly
+  34:52  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\test\callPathAnalysis.test.ts
+  22:21  warning  Expected { after 'if' condition  curly
+  38:21  warning  Expected { after 'if' condition  curly
+  56:37  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\test\callPathVisualization.test.ts
+  16:37  warning  Expected { after 'if' condition  curly
+  49:21  warning  Expected { after 'if' condition  curly
+  75:21  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\test\exportSnapshot.test.ts
+  54:36  warning  Expected { after 'for-of'        curly
+  55:36  warning  Expected { after 'for-of'        curly
+  55:50  warning  Expected { after 'if' condition  curly
+
+C:\dev\harness-runs\cogic-ah12-q3u1\src\test\semanticDensity.test.ts
+  189:5  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-require-imports')
+
+✖ 93 problems (0 errors, 93 warnings)
+  0 errors and 93 warnings potentially fixable with the `--fix` option.
+

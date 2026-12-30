@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "npx",
+    "mocha",
+    "--ui",
+    "tdd",
+    "C:/dev/harness-runs/ah12-q3u1/build/test/jsxPropsProjection.test.js"
+  ],
+  "cwd": ".",
+  "durationMs": 1349,
+  "exitCode": 0,
+  "finishedAt": "2026-12-30T00:17:07Z",
+  "heavy": false,
+  "id": "unit-tests",
+  "outputTruncated": false,
+  "parsed": {
+    "failed": 0,
+    "passed": 4,
+    "skipped": 0,
+    "total": 4
+  },
+  "reasons": [],
+  "secretsRedacted": 0,
+  "startedAt": "2026-12-30T00:17:05Z",
+  "status": "PASS",
+  "timedOut": false,
+  "timeoutSeconds": 300.0
+}

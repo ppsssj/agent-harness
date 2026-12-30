@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "ah.profile.v1",
+  "profileId": "cogic",
+  "version": "0.2.0-q3u1",
+  "status": "APPROVED",
+  "description": "Cogic profile restricted to AH-12 Q3 unit 1 (pure module src/shared/jsxPropsProjection.ts). Derived from the AH-11 DRAFT. Approved for this one run by the owner's AH-12 request (real Claude Code run, subscription auth only). The VS Code host test (npm test) and the webview lint are NOT part of it and are not claimed. There is no format checker in Cogic (no Prettier): eslint is the only style gate.",
+  "commands": {
+    "notes": "U1 checks: root lint, tsc --noEmit, compile-u1 (tsc --outDir outside the project) and unit-tests (mocha tdd on the compiled test of the new module, parsed by the mocha summary parser). Host suite, webview lint and format are not run.",
+    "allowedExecutables": [
+      "npm",
+      "npx",
+      "node"
+    ],
+    "verify": [
+      {
+        "id": "lint",
+        "argv": [
+          "npm",
+          "run",
+          "-s",
+          "lint"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "typecheck",
+        "argv": [
+          "npx",
+          "tsc",
+          "-p",
+          "./",
+          "--noEmit"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "compile-u1",
+        "argv": [
+          "npx",
+          "tsc",
+          "-p",
+          "./",
+          "--outDir",
+          "C:\\dev\\harness-runs\u0007h12-q3u1\build"
+        ],
+        "produces": "check",
+        "parser": "exit-code",
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "unit-tests",
+        "argv": [
+          "npx",
+          "mocha",
+          "--ui",
+          "tdd",
+          "C:\\dev\\harness-runs\u0007h12-q3u1\build\test\\jsxPropsProjection.test.js"
+        ],
+        "produces": "test-results",
+        "parser": "mocha",
+        "timeoutSeconds": 300
+      }
+    ]
+  },
+  "evidence": {
+    "requiredKinds": [
+      "test-results"
+    ],
+    "requiredChecks": [
+      "lint",
+      "typecheck",
+      "compile-u1",
+      "unit-tests"
+    ],
+    "policy": {
+      "schemaVersion": "ah.policy.v1",
+      "requiredClaims": [
+        "outcome",
+        "tests"
+      ],
+      "requiredEvidenceKinds": [
+        "test-results"
+      ],
+      "requiredChecks": [
+        "lint",
+        "typecheck",
+        "compile-u1",
+        "unit-tests"
+      ],
+      "passRequiresEvidenceKinds": [
+        "test-results"
+      ],
+      "passRequiresMinPassedTests": 1,
+      "minSamples": 3,
+      "minPercentileTailSamples": 1,
+      "percentDecimals": 0,
+      "percentTolerance": "0",
+      "valueTolerance": "0.05",
+      "allowDuplicateContent": false,
+      "requireExpectedIdentity": true
+    }
+  },
+  "approvals": {
+    "required": [
+      {
+        "action": "merge_main",
+        "reason": "merging is performed by a human"
+      },
+      {
+        "action": "deploy_release",
+        "reason": "no release, VSIX publication or Marketplace upload before the study ends and the owner decides; the survey build never changes"
+      },
+      {
+        "action": "real_ai_workflow",
+        "reason": "any real Claude Code multi-step workflow run"
+      },
+      {
+        "action": "paid_api_call",
+        "reason": "API-key execution is out of scope"
+      },
+      {
+        "action": "credential_change",
+        "reason": "publisher tokens and credentials"
+      },
+      {
+        "action": "git_history_rewrite",
+        "reason": "tags and research history are never rewritten"
+      },
+      {
+        "action": "delete_evidence",
+        "reason": "evidence directories are the audit record"
+      }
+    ]
+  },
+  "roles": {
+    "planner": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "implementer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [
+        "src/shared/jsxPropsProjection.ts",
+        "src/test/jsxPropsProjection.test.ts"
+      ],
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write"
+      ]
+    },
+    "reviewer": {
+      "read": [
+        "src/**",
+        "webview-ui/src/**",
+        "docs/**",
+        "scripts/**",
+        "e2e/**",
+        "sample-workspace/**"
+      ],
+      "write": [],
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "verifier": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": []
+    },
+    "reporter": {
+      "read": [
+        "evidence/**"
+      ],
+      "write": [],
+      "tools": [
+        "read"
+      ]
+    }
+  },
+  "protected": {
+    "globs": [
+      "docs/thesis-experiments/**",
+      "docs/post-study/**",
+      "docs/product-refinement/**",
+      "docs/p2*/**",
+      "experiments/**",
+      "test-workspace/**",
+      "scripts/package-vsix.mjs",
+      "scripts/verify-vsix.mjs",
+      "package.json",
+      "package-lock.json",
+      "webview-ui/package.json",
+      "webview-ui/package-lock.json",
+      "LICENSE",
+      "CHANGELOG.md",
+      ".github/**",
+      ".agent-harness/**",
+      "evidence/**"
+    ],
+    "notes": "Research results, study evidence, baselines, the packaging scripts, manifests and the licence are never writable by the implementing agent. The survey build (tag v0.3.0, its VSIX and its install environment) is out of reach of every harness run: no run may touch the frozen checkout, change the version participants use, or publish anything. The evidence root and the controller state directory must live outside the project."
+  }
+}

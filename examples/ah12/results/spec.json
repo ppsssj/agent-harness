@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "ah.workflow.v1",
+  "taskId": "ah11-q3u1-props-projection",
+  "runId": "ah12-q3u1-run-1",
+  "projectId": "cogic",
+  "projectRoot": "C:\\dev\\harness-runs\\cogic-ah12-q3u1",
+  "commit": {
+    "sha": "d49af85f72cb7e3fdfaa1bdd95a82b3a840659d5",
+    "check": "git"
+  },
+  "host": "claude",
+  "hosts": {
+    "implementer": "claude",
+    "reviewer": "claude"
+  },
+  "steps": {
+    "plan": {
+      "enabled": false
+    },
+    "implement": {
+      "prompt": "Task: create the new file src/shared/jsxPropsProjection.ts. It is a pure module (no imports except types from ./protocol, no vscode, DOM, React or filesystem access) that summarizes the props passed at the use sites of one JSX component relation, so that the graph and the Inspector can show the same names and values. Do not modify any existing file. You may add one test file src/test/jsxPropsProjection.test.ts (mocha tdd style, like the other tests there). TypeScript strict; follow the code style (Prettier, ESLint) of the neighbouring files in src/shared.\n\nInput types (already in ./protocol, do not redefine them): JsxSite { file, line, column, props: JsxProp[], spreads: { expression: string; names: string[] | null }[], children: { count: number } | null, propsParameter }; JsxProp { name, valueKind: JsxPropValueKind, valueText?: string, delivered, receivedAs: string | null }.\n\nExport exactly these:\n\n1. formatPropValue(kind: JsxPropValueKind, text: string | undefined): string. Shows a value as the source text says, never evaluated or resolved. kind \"boolean-shorthand\" gives \"true\" (text is ignored). If text is undefined or empty (and the kind is not boolean-shorthand) it gives \"(value text not recorded)\". kind \"string\" and \"number\" give the text unchanged. \"identifier\" and \"expression\" give the text wrapped in braces: {text}. \"jsx\" gives {text} when the text starts with \"<\", otherwise the text unchanged. Any other kind gives the text unchanged.\n\n2. projectJsxProps(sites: readonly JsxSite[]): PropsProjection, with the exported interfaces\n   PropsValueSummary { kind: JsxPropValueKind; display: string; sites: number }\n   PropsProjectionEntry { name: string; passedAtSites: number; delivered: JsxProp[\"delivered\"]; receivedAs: string | null; values: PropsValueSummary[] }\n   PropsSpreadSummary { expression: string; names: string[] | null; sites: number }\n   PropsProjection { siteCount: number; props: PropsProjectionEntry[]; spreads: PropsSpreadSummary[]; childrenSites: number; complete: boolean }\n\nRules:\n- siteCount is the number of sites given, also those with no props. childrenSites is the number of sites whose children is not null.\n- One entry per distinct prop name, sorted by name in plain UTF-16 code unit order (not locale order). passedAtSites is the number of sites that pass this prop explicitly. delivered is taken from the first site (in the site order below) that passes the prop.\n- values lists the distinct values of that prop. Two values are the same only if kind AND display are both equal. Each value counts the sites that pass it. Order: more sites first, then by display in code unit order.\n- receivedAs is the first non-null receivedAs, looking at the sites in site order; null if no site reports one. Site order is: file (code unit order), then line, then column. The result must not depend on the order of the input array, and the input array and its objects must not be changed (they may be frozen).\n- spreads lists the distinct spreads (same expression and same names, or both unknown) with the number of sites having them, sorted by expression (code unit order), then more sites first. A spread with names null is unknown: it is never turned into props, and it makes complete false. A spread with known names is listed apart from the explicit props and keeps complete true. complete is true when no spread of unknown content exists (also for an empty site list).\n- Prop names such as __proto__, constructor or toString are ordinary data: do not use plain objects as maps in a way that loses or reorders them, and never change Object.prototype.\n- The result is plain data (it survives JSON.stringify and parse unchanged); no undefined fields, no functions, no classes.\n- An empty site list gives { siteCount: 0, props: [], spreads: [], childrenSites: 0, complete: true }.\n\nDo not resolve identifiers, do not guess names behind a spread, do not add fields. The checks (format, lint, typecheck, the unit tests) are run for you by ordinary programs; you cannot run them yourself. Reply with one short line: what you added.",
+      "writeScope": [
+        "src/shared/jsxPropsProjection.ts",
+        "src/test/jsxPropsProjection.test.ts"
+      ]
+    },
+    "review": {
+      "mode": "always"
+    }
+  },
+  "checks": {
+    "profile": "C:\\dev\\harness-runs\\ah12-q3u1\\trusted\\profile.json",
+    "profileDigest": "d43bd53287e495c7e28170d5eb000626d9b14fb04fd879934287b43f28921ede",
+    "outputRoot": "C:\\dev\\harness-runs\\ah12-q3u1\\evidence"
+  },
+  "context": {
+    "files": [
+      "src/shared/protocol.ts",
+      "src/shared/graphMerge.ts"
+    ],
+    "retry": "excerpts"
+  },
+  "claudeStream": true,
+  "budget": {
+    "maxAgentCalls": 3,
+    "maxRetries": 1,
+    "maxWallSeconds": 600,
+    "maxTokens": 170000,
+    "onUnknownUsage": "block",
+    "enforceStreamInput": true
+  },
+  "hostTimeoutSeconds": 240
+}

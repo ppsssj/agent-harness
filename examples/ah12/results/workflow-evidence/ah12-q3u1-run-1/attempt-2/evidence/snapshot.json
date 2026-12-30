@@ -1,0 +1,11 @@
+{
+  "baseCommit": "d49af85f72cb7e3fdfaa1bdd95a82b3a840659d5",
+  "changedFiles": {
+    "src/shared/jsxPropsProjection.ts": "d17fd9801ca6ec84575810e6694bf62bd9dd1cb7b91d35c6e2dfd3b59345095c",
+    "src/test/jsxPropsProjection.test.ts": "ba225824aa9edc8c11b9fac49ee347d533bb6967644ad30de09602245130b41a"
+  },
+  "fileCount": 2778,
+  "runId": "ah12-q3u1-run-1",
+  "schemaVersion": "ah.snapshot.v1",
+  "treeSha256": "6ec1adec3b6f56acc18241f73b39ab27bf5cb332d3a4fd95252b70344485637a"
+}

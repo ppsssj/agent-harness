@@ -1,0 +1,167 @@
+{
+  "approvalId": "approval-376133a8c2822062a199a4f6",
+  "argv": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "Read,Grep,Glob,Edit,Write",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--permission-prompts",
+    "none",
+    "--allowedTools",
+    "Read,Grep,Glob,Edit,Write",
+    "--permission-mode",
+    "acceptEdits"
+  ],
+  "authMethod": {
+    "status": "MEASURED",
+    "value": "claude.ai"
+  },
+  "cancelled": false,
+  "changedPaths": [
+    "src/shared/jsxPropsProjection.ts",
+    "src/test/jsxPropsProjection.test.ts"
+  ],
+  "durationMs": {
+    "status": "MEASURED",
+    "value": 27405
+  },
+  "executionStatus": "SUCCEEDED",
+  "exitCode": 0,
+  "failureReasons": [],
+  "host": "claude-code",
+  "model": {
+    "status": "MEASURED",
+    "value": "claude-sonnet-5-5"
+  },
+  "outputTruncated": false,
+  "policyViolations": [],
+  "resultPath": "C:\\dev\\harness-runs\\ah12-q3u1\\state\\ah12-q3u1-run-1\\host-logs\\ah12-q3u1-run-1\\ah11-q3u1-props-projection-a0-implementer\\host-result.json",
+  "retries": 0,
+  "role": "implementer",
+  "runId": "ah12-q3u1-run-1",
+  "schemaVersion": "ah.host-result.v1",
+  "secretsRedacted": 0,
+  "sessionId": {
+    "status": "MEASURED",
+    "value": "a27b5739-2ea6-4bb5-82ba-2bbecdce6e17"
+  },
+  "stderrPath": "C:\\dev\\harness-runs\\ah12-q3u1\\state\\ah12-q3u1-run-1\\host-logs\\ah12-q3u1-run-1\\ah11-q3u1-props-projection-a0-implementer\\stderr.log",
+  "stdoutPath": "C:\\dev\\harness-runs\\ah12-q3u1\\state\\ah12-q3u1-run-1\\host-logs\\ah12-q3u1-run-1\\ah11-q3u1-props-projection-a0-implementer\\stdout.log",
+  "structuredResult": {
+    "isError": false,
+    "resultEvents": 1,
+    "subtype": "success",
+    "text": "I added `src/shared/jsxPropsProjection.ts`, which exports `formatPropValue`, `projectJsxProps` and the four interfaces, plus `src/test/jsxPropsProjection.test.ts`. I couldn't run format, lint, typecheck or the tests, so none of it has been checked.\n\nTwo things the spec left open:\n- Spreads with the same names in a different order count as the same spread. The `names` array shown is the one from the first site in site order.\n- Sites at the same file, line and column are ordered by their JSON text, so the result still doesn't depend on input order."
+  },
+  "taskId": "ah11-q3u1-props-projection-a0",
+  "telemetry": {
+    "accumulation": "LAST_RESULT_RUNNING_TOTAL",
+    "agentRole": {
+      "status": "MEASURED",
+      "value": "implementer"
+    },
+    "billedCost": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "cacheWriteTokens": {
+      "status": "MEASURED",
+      "value": 17783
+    },
+    "cachedInputTokens": {
+      "status": "MEASURED",
+      "value": 50940
+    },
+    "completeness": "COMPLETE",
+    "durationMs": {
+      "status": "MEASURED",
+      "value": 26128
+    },
+    "executionMode": "subscription-cli",
+    "host": "claude-code",
+    "hostReportedEstimate": {
+      "basis": "HOST_CLIENT_ESTIMATE",
+      "currency": "USD",
+      "status": "MEASURED",
+      "value": "0.12080199999999999"
+    },
+    "inputTokens": {
+      "status": "MEASURED",
+      "value": 8
+    },
+    "listPriceEstimate": {
+      "reason": "NO_PRICE_TABLE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "model": {
+      "status": "MEASURED",
+      "value": "claude-sonnet-5-5"
+    },
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "outputTokens": {
+      "status": "MEASURED",
+      "value": 4456
+    },
+    "provider": "anthropic",
+    "reasoningTokens": {
+      "status": "MEASURED",
+      "value": 602
+    },
+    "recordId": "b70133f6fb3da0b9b079bf2a2e5a0cb4ffa2b8a0a86784f160cd00d87880a699",
+    "requestCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "retryCount": {
+      "reason": "NOT_REPORTED_BY_SOURCE",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "runId": {
+      "status": "MEASURED",
+      "value": "ah12-q3u1-run-1"
+    },
+    "schemaVersion": "ah.telemetry.v1",
+    "source": {
+      "events": 25,
+      "format": "claude-json",
+      "resultEvents": 1,
+      "sha256": "0c04dfb11c2dcaac70f6f45740d5af3e4f47c43dd5f8ade1869498b0f526e91b",
+      "sourceOutcome": "success",
+      "truncated": false,
+      "turnCount": {
+        "status": "MEASURED",
+        "value": 7
+      }
+    },
+    "subscriptionUsage": {
+      "reason": "NOT_OBSERVABLE_FROM_CLI_OUTPUT",
+      "status": "UNKNOWN",
+      "value": null
+    },
+    "totalInputTokens": {
+      "status": "DERIVED",
+      "value": 68731
+    },
+    "usageScope": "whole_tree",
+    "warnings": []
+  },
+  "telemetryStatus": "COMPLETE",
+  "timedOut": false,
+  "unsupported": [],
+  "warnings": [
+    "HOST_VERSION:2.1.330 (Claude Code)"
+  ]
+}
