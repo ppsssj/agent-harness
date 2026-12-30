@@ -87,6 +87,9 @@ class Controller:
             pinned = spec.required_policy_digest or digest
             if pinned != digest:
                 return self._refusal(spec.run_id, "POLICY_DIGEST_MISMATCH")
+            problems = self.preflight(spec)
+            if problems:
+                return self._refusal(spec.run_id, "PREFLIGHT_FAILED", detail=problems)  # nothing is written and no host is called
             ledger.create(spec.task_id, {
                 "projectId": spec.project_id, "commit": {"sha": spec.commit_sha, "check": spec.commit_check}, "host": spec.host,
                 "policyDigest": pinned, "specDigest": spec.digest, "profileDigest": spec.checks_digest, "budget": spec.budget.to_dict(), "controllerVersion": CONTROLLER_VERSION})
@@ -201,6 +204,36 @@ class Controller:
         except LedgerCorrupt as exc:
             return self._refusal(spec.run_id, "LEDGER_CORRUPT", detail=str(exc))
         return ctx.outcome()
+
+    def preflight(self, spec):
+        """Deterministic configuration problems found BEFORE any host call: unrunnable verification commands and an unusable context pack.
+
+        Returns a list of {"id", "code", "detail"} (empty when nothing was found; that does not promise the checks will pass). The profile itself is
+        loaded by _load_policy first, which already refuses control characters in a command line.
+        """
+        findings = []
+        if spec.checks_profile:
+            profile = self._load_profile(spec)
+            findings += runner.preflight_commands(runner.validate_commands(profile.get("commands")), spec.project_root)
+        if spec.context_files:
+            _, manifest = contextpack.build_pack(spec.project_root, list(spec.context_files), spec.context_max_bytes, spec.context_max_file_bytes,
+                                                 volatile=spec.write_scope)
+            for entry in manifest["files"]:
+                path = entry["path"].split(":")[0] if re.search(r":\d+-\d+$", entry["path"]) else entry["path"]
+                if entry["skipped"] == "NOT_A_REGULAR_FILE_INSIDE_THE_PROJECT" and hb.path_allowed(path, spec.write_scope):
+                    continue  # a file the step is meant to create
+                if entry["skipped"] == "NOT_A_REGULAR_FILE_INSIDE_THE_PROJECT":
+                    findings.append({"id": "context", "code": "CONTEXT_FILE_MISSING", "detail": entry["path"]})
+                elif entry["skipped"] == "PACK_SIZE_LIMIT":
+                    findings.append({"id": "context", "code": "CONTEXT_PACK_SIZE_LIMIT", "detail": "%s does not fit in context.maxBytes=%d" % (entry["path"], spec.context_max_bytes)})
+                elif entry["skipped"] == "SENSITIVE_NAME":
+                    continue  # never shown to a model by design (the manifest records it); not a configuration error
+                elif entry["skipped"]:
+                    findings.append({"id": "context", "code": "CONTEXT_FILE_UNUSABLE", "detail": "%s (%s)" % (entry["path"], entry["skipped"])})
+                elif entry["truncated"]:
+                    findings.append({"id": "context", "code": "CONTEXT_FILE_TRUNCATED",
+                                     "detail": "%s is larger than context.maxFileBytes=%d; name a line range (path:first-last) or raise the limit" % (entry["path"], spec.context_max_file_bytes)})
+        return findings
 
     def _load_profile(self, spec):
         """The trusted profile that supplies commands and policy. Refused unless approved and equal to the owner's digest."""
@@ -831,6 +864,17 @@ class _Run:
             data = jsonutil.loads(handle.read(8 * 1024 * 1024))
         return (data.get("structuredResult") or {}).get("text")
 
+    def unrunnable_checks(self):
+        """(check id, reason) for every check of the latest attempt that never started for a deterministic reason the code cannot influence.
+
+        Only reasons the runner itself decided are used: the executable was not found, or the process could not be spawned. A failure that merely
+        looks like an environment problem in a tool's output is NOT classified here (it stays an ordinary failure), and neither is a timeout.
+        """
+        checks = next((e["data"] for e in reversed(self.events) if e["type"] == "checks_finished"), None)
+        if not checks:
+            return []
+        return [(c["id"], why) for c in checks.get("commands", []) for why in c.get("reasons", []) if why == "EXECUTABLE_NOT_FOUND" or why.startswith("SPAWN_FAILED:")]
+
     def h_verifying(self):
         spec, s = self.spec, self.state()
         if not self.commit_ok():
@@ -855,6 +899,9 @@ class _Run:
                 return self.to(st.COMPLETED)
             return self._fail(decision["reasons"] or ["COMPLETION_PROOF_INCOMPLETE"])
         codes = list(result["failureReasons"])
+        unrunnable = self.unrunnable_checks()
+        if unrunnable:  # the checks could not be started: a fault of the configuration, which no change to the code can fix
+            return self._fail(["CHECK_CONFIGURATION_ERROR"] + ["%s:%s" % (cid, why) for cid, why in unrunnable] + codes)
         retryable = result["status"] in ("FAILED", "INSUFFICIENT_EVIDENCE")
         if retryable and bud.retry_allowed(spec.budget, s["retries"]):
             self.append("retry", {"step": "implement", "reasons": codes, "estimate": bud.retry_preview(spec.budget, s["hostCalls"], "implement")})
