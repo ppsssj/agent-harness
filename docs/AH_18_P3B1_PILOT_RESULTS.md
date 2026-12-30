@@ -1,4 +1,6 @@
-# AH-18 Peephole P3B-1 pilot: results of the four conditions, plus A-no-shell (evaluator results pending)
+# AH-18 Peephole P3B-1 pilot: results of the four conditions, plus A-no-shell
+
+> **Update:** the independent evaluation has arrived (A, A+, B, C: PASS 39/39 with all checks; A-no-shell: FAIL on format and typecheck). Rows below that say "pending" are superseded by `AH_18_FINAL_RECORD_AND_FREEZE.md`, which also states that token saving, cost saving and quality improvement are **not demonstrated**. The text below is kept unchanged.
 
 One run per condition. **No statistical or general conclusion is drawn** from any number below. The independent evaluation (`evaluate.mjs`, hidden 39 tests, scope check) is run by the Peephole session; **no row has an evaluator result yet**. Isolation is not technically guaranteed (`AH_18_P3B1_PILOT_READY.md`); "no violation observed" in the audit is not evidence of isolation. Interim record of the first three runs: `AH_18_P3B1_PILOT_RUNS.md` (unchanged). Raw material under `C:\dev\harness-runs\ah18-p3b1\runs\`; condensed records in `examples/ah18/p3b1/results/`.
 
