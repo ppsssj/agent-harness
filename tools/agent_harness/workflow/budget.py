@@ -40,6 +40,7 @@ class Budget:
     stream_stop_mode: str = "completed"              # "completed": stop after the response that crosses the cap; "predicted": stop when the next response (at least as large as the last) would cross it
     context_overhead_tokens: int = 12000             # AH-18: estimate of what every call carries besides the prompt (system prompt, tool definitions); observed ~13k in AH-15, an estimate, not a measurement
     max_context_share: Optional[float] = None        # AH-18: refuse a call whose estimated per-response context exceeds this share of the cap that applies to it
+    v2: bool = False                                 # AH-18 controls: step caps as stream caps, observed lower bound in decisions, context_warning events. False = baseline behaviour
 
     def to_dict(self):
         return {"maxAgentCalls": self.max_agent_calls, "maxRetries": self.max_retries, "maxWallSeconds": self.max_wall_seconds,
@@ -48,7 +49,7 @@ class Budget:
                 "maxOutputTokens": self.max_output_tokens, "maxUncachedInputTokens": self.max_uncached_input_tokens,
                 "maxPromptBytes": self.max_prompt_bytes, "stepMaxTokens": dict(self.step_max_tokens), "enforceStreamInput": self.enforce_stream_input,
                 "perCallMaxTokens": self.per_call_max_tokens, "reserveTokens": self.reserve_tokens, "streamStopMode": self.stream_stop_mode,
-                "contextOverheadTokens": self.context_overhead_tokens, "maxContextShare": self.max_context_share}
+                "contextOverheadTokens": self.context_overhead_tokens, "maxContextShare": self.max_context_share, "v2": self.v2}
 
 
 def parse_budget(obj):
@@ -58,7 +59,7 @@ def parse_budget(obj):
         raise InputError("budget must be an object")
     allowed = {"maxAgentCalls", "maxRetries", "maxWallSeconds", "maxTokens", "maxCost", "costCurrency", "costSource", "onUnknownUsage",
                "maxOutputTokens", "maxUncachedInputTokens", "maxPromptBytes", "stepMaxTokens", "enforceStreamInput",
-               "perCallMaxTokens", "reserveTokens", "streamStopMode", "contextOverheadTokens", "maxContextShare"}
+               "perCallMaxTokens", "reserveTokens", "streamStopMode", "contextOverheadTokens", "maxContextShare", "v2"}
     extra = set(obj) - allowed
     if extra:
         raise InputError("unknown budget fields: %s" % sorted(extra))
@@ -99,8 +100,10 @@ def parse_budget(obj):
     share = obj.get("maxContextShare")
     if share is not None and (isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share <= 1):
         raise InputError("budget.maxContextShare must be a number above 0 and at most 1")
+    if type(obj.get("v2", False)) is not bool:
+        raise InputError("budget.v2 must be a boolean")
     extra_fields = (integer("perCallMaxTokens", None, 1000), integer("reserveTokens", 0, 0), obj.get("streamStopMode", "completed"),
-                    integer("contextOverheadTokens", 12000, 0), None if share is None else float(share))
+                    integer("contextOverheadTokens", 12000, 0), None if share is None else float(share), bool(obj.get("v2", False)))
     return Budget(calls, retries, float(wall), tokens, cost, str(obj.get("costCurrency", "USD")), obj.get("costSource", "listPriceEstimate"),
                   obj.get("onUnknownUsage", "block"), integer("maxOutputTokens", None, 1), integer("maxUncachedInputTokens", None, 1),
                   integer("maxPromptBytes", None, 1024), tuple(sorted(steps.items())), bool(obj.get("enforceStreamInput", False)), *extra_fields)
@@ -174,6 +177,11 @@ def call_input_cap(budget, host_calls, step=None):
     if not budget.enforce_stream_input:
         return None
     usage = usage_from_calls(host_calls, budget)
+    if not (budget.v2 or budget.per_call_max_tokens is not None or budget.reserve_tokens):
+        # baseline behaviour (AH-08): the remaining total only, none when unknown usage exists
+        if budget.max_tokens is None or usage["tokensUnknownCalls"]:
+            return None
+        return max(1000, budget.max_tokens - usage["tokensKnown"])
     candidates = []
     if budget.max_tokens is not None:
         if usage["tokensUnknownCalls"]:
@@ -181,7 +189,7 @@ def call_input_cap(budget, host_calls, step=None):
                 return None  # the remaining budget is unknown; the normal UNKNOWN rule applies before a call is even started
         reserve = budget.reserve_tokens if step in (None, "implement", "plan") else 0
         candidates.append(budget.max_tokens - usage["tokensKnown"] - usage["unknownCallLowerBound"] - reserve)
-    caps = dict(budget.step_max_tokens)
+    caps = dict(budget.step_max_tokens) if budget.v2 else {}
     if step in caps:
         candidates.append(caps[step] - usage["byStep"].get(step, {"tokensKnown": 0})["tokensKnown"])
     if budget.per_call_max_tokens is not None:
@@ -230,7 +238,7 @@ def check_before_call(budget, calls, wall_ms, host_calls, requested_timeout, ste
             reasons.append("TOKEN_BUDGET_UNVERIFIABLE")
         elif usage["tokensKnown"] >= budget.max_tokens:
             reasons.append("TOKEN_BUDGET_EXHAUSTED")
-        if usage["tokensUnknownCalls"] and usage["tokensKnown"] + usage["unknownCallLowerBound"] >= budget.max_tokens and "TOKEN_BUDGET_EXHAUSTED" not in reasons:
+        if budget.v2 and usage["tokensUnknownCalls"] and usage["tokensKnown"] + usage["unknownCallLowerBound"] >= budget.max_tokens and "TOKEN_BUDGET_EXHAUSTED" not in reasons:
             reasons.append("TOKEN_BUDGET_EXHAUSTED_BY_OBSERVED_LOWER_BOUND")  # the real figure is UNKNOWN, but what was observed alone already reaches the cap
     parts = usage["tokenParts"]
     for cap, value, name in ((budget.max_output_tokens, parts["outputTokens"], "OUTPUT_TOKEN_BUDGET"),

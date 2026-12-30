@@ -464,7 +464,7 @@ class _Run:
             self._block(reasons)
             return None
         estimate = bud.estimate_call(self.spec.budget, len(prompt.encode("utf-8")), s["hostCalls"], step)
-        if estimate["warnings"]:
+        if self.spec.budget.v2 and estimate["warnings"]:
             self.append("context_warning", {"step": step, "callIndex": call_index, **estimate})
         self.append("step_started", {"step": step, "role": role, "callIndex": call_index, "timeoutSeconds": timeout})
         approval = None

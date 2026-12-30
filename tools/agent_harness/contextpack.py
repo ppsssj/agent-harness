@@ -195,7 +195,8 @@ def optimize_files(project_root, files):
             notes.append({"entry": spec, "resolved": resolved[-1]})
         else:
             resolved.append(rel)
-            notes.append({"entry": spec, "resolved": rel, "fallback": "SYMBOL_NOT_FOUND_WHOLE_FILE"})
+            notes.append({"entry": spec, "resolved": rel, "fallback": "SYMBOL_NOT_FOUND_WHOLE_FILE",
+                          "wholeFileBytes": os.path.getsize(full) if os.path.isfile(full) else None})  # the pack grows by this much; visible in the ledger
     whole = {split_range(spec)[0] for spec in resolved if split_range(spec)[1] is None}
     by_path, order = {}, []
     for spec in resolved:

@@ -74,9 +74,50 @@ class PredictiveMonitorTests(unittest.TestCase):
             hc.validate_request(hc.HostRequest("t-1", "r-1", tempfile.gettempdir(), "reviewer", "go", 60, hc.ExecutionPolicy(stream_stop_mode="eager")))
 
 
+class RealStreamReplayTests(unittest.TestCase):
+    """A recorded real Claude stream (tests/python/fixtures). This replays the guard on real events; it is not a new model run."""
+    SAMPLE = os.path.join(HERE, "fixtures", "real-stream-sample.jsonl")
+
+    def data(self):
+        with open(self.SAMPLE, "rb") as f:
+            return f.read()
+
+    def test_sizes_sum_to_the_observed_total(self):
+        sizes = stream_usage.response_sizes(self.data())
+        self.assertEqual(sum(sizes), stream_usage.input_side_tokens(self.data())[0])
+        self.assertTrue(sizes)
+
+    def test_predicted_never_stops_later_than_completed_and_never_before_a_response(self):
+        data, sizes = self.data(), stream_usage.response_sizes(self.data())
+        lines = data.split(b"\n")
+        for cap in (1000, sizes[0], sum(sizes) // 2, sum(sizes) - 1, sum(sizes), sum(sizes) * 2):
+            first_pred = first_done = None
+            for n in range(1, len(lines) + 1):
+                chunk = b"\n".join(lines[:n]) + b"\n"
+                if first_pred is None and stream_usage.make_predictive_cap_monitor(cap)(chunk):
+                    first_pred = len(stream_usage.response_sizes(chunk))
+                if first_done is None and stream_usage.make_input_cap_monitor(cap)(chunk):
+                    first_done = len(stream_usage.response_sizes(chunk))
+            if first_done is not None:
+                self.assertIsNotNone(first_pred, cap)
+                self.assertLessEqual(first_pred, first_done)
+            if first_pred is not None:
+                self.assertGreaterEqual(first_pred, 1)
+
+    def test_a_call_that_fits_its_cap_is_never_stopped_early_by_the_completed_monitor(self):
+        total = sum(stream_usage.response_sizes(self.data()))
+        self.assertIsNone(stream_usage.make_input_cap_monitor(total + 1)(self.data()))
+
+    def test_the_predicted_monitor_can_stop_a_call_that_would_have_fitted(self):
+        # documented trade-off: a cap just above the total can still trigger the prediction at the last response
+        sizes = stream_usage.response_sizes(self.data())
+        if len(sizes) > 1:
+            self.assertIsNotNone(stream_usage.make_predictive_cap_monitor(sum(sizes) + sizes[-1] - 1)(self.data()))
+
+
 class BudgetControlTests(unittest.TestCase):
     def test_per_call_cap_is_independent_of_the_total(self):
-        b = bud.parse_budget({"maxTokens": 400000, "enforceStreamInput": True, "perCallMaxTokens": 120000})
+        b = bud.parse_budget({"maxTokens": 400000, "enforceStreamInput": True, "v2": True, "perCallMaxTokens": 120000})
         self.assertEqual(bud.call_input_cap(b, [], "implement"), 120000)
         self.assertEqual(bud.call_input_cap(b, [call("implement", 350000)], "review"), 50000)  # the total is the smaller one now
 
@@ -86,7 +127,7 @@ class BudgetControlTests(unittest.TestCase):
         self.assertEqual(bud.call_input_cap(b, [], "review"), 200000)  # the review itself may use the reserve
 
     def test_step_cap_minus_what_the_step_used(self):
-        b = bud.parse_budget({"enforceStreamInput": True, "stepMaxTokens": {"implement": 100000}})
+        b = bud.parse_budget({"enforceStreamInput": True, "v2": True, "stepMaxTokens": {"implement": 100000}})
         self.assertEqual(bud.call_input_cap(b, [call("implement", 30000)], "implement"), 70000)
 
     def test_cap_has_a_floor(self):
@@ -96,11 +137,11 @@ class BudgetControlTests(unittest.TestCase):
     def test_unknown_usage_blocks_the_cap_by_default_and_is_a_lower_bound_otherwise(self):
         b = bud.parse_budget({"maxTokens": 300000, "enforceStreamInput": True})
         self.assertIsNone(bud.call_input_cap(b, [unknown_call("implement", 295285)], "implement"))
-        allow = bud.parse_budget({"maxTokens": 300000, "enforceStreamInput": True, "onUnknownUsage": "allow"})
+        allow = bud.parse_budget({"maxTokens": 300000, "enforceStreamInput": True, "onUnknownUsage": "allow", "v2": True})
         self.assertEqual(bud.call_input_cap(allow, [unknown_call("implement", 295285)], "implement"), 4715)
 
     def test_observed_lower_bound_exhausts_the_budget_even_though_usage_is_unknown(self):
-        b = bud.parse_budget({"maxTokens": 250000, "onUnknownUsage": "allow"})
+        b = bud.parse_budget({"maxTokens": 250000, "onUnknownUsage": "allow", "v2": True})
         reasons, _ = bud.check_before_call(b, 1, 1000, [unknown_call("implement", 295285)], 60, step="review")
         self.assertIn("TOKEN_BUDGET_EXHAUSTED_BY_OBSERVED_LOWER_BOUND", reasons)
         below = bud.check_before_call(b, 1, 1000, [unknown_call("implement", 100000)], 60, step="review")[0]
@@ -135,6 +176,14 @@ class BudgetControlTests(unittest.TestCase):
         for bad in ({"streamStopMode": "x"}, {"maxContextShare": 0}, {"maxContextShare": 1.5}, {"perCallMaxTokens": 10}, {"reserveTokens": -1}):
             with self.assertRaises(InputError, msg=str(bad)):
                 bud.parse_budget(bad)
+
+    def test_without_v2_the_baseline_cap_is_unchanged_even_with_step_caps_and_unknown_usage(self):
+        old = bud.parse_budget({"maxTokens": 300000, "enforceStreamInput": True, "stepMaxTokens": {"implement": 50000}, "onUnknownUsage": "allow"})
+        self.assertEqual(bud.call_input_cap(old, [call("implement", 30000)], "implement"), 270000)   # the step cap is NOT a stream cap here
+        self.assertIsNone(bud.call_input_cap(old, [unknown_call("implement", 295285)], "implement"))  # unknown stays None
+        self.assertIsNone(bud.call_input_cap(bud.parse_budget({"enforceStreamInput": True, "stepMaxTokens": {"implement": 50000}}), []))
+        reasons, _ = bud.check_before_call(bud.parse_budget({"maxTokens": 250000, "onUnknownUsage": "allow"}), 1, 1, [unknown_call("implement", 295285)], 60, step="review")
+        self.assertNotIn("TOKEN_BUDGET_EXHAUSTED_BY_OBSERVED_LOWER_BOUND", reasons)
 
     def test_new_failures_are_not_retried(self):
         for code in ("STREAM_PREDICTED_TOKEN_CAP", "CONTEXT_TOO_LARGE_FOR_BUDGET"):
@@ -187,6 +236,27 @@ class ContextOptimizationTests(unittest.TestCase):
         for needle in ("export function alpha", "export const beta", "return 1;"):
             self.assertIn(needle, text)  # nothing that was asked for is missing
 
+    def test_optimization_never_loses_a_requested_line(self):
+        import random
+        rnd = random.Random(18)
+        total = len(self.read("a.ts").split("\n"))
+        for _ in range(200):
+            reqs = []
+            for _ in range(rnd.randint(1, 5)):
+                a = rnd.randint(1, total)
+                reqs.append((a, rnd.randint(a, total)))
+            want = {n for a, b in reqs for n in range(a, b + 1)}
+            files, _ = contextpack.optimize_files(self.root, ["a.ts#L%d-L%d" % r for r in reqs])
+            got = set()
+            for spec in files:
+                _, a, b = contextpack.split_range(spec)
+                got |= set(range(a, b + 1))
+            self.assertEqual(got, want, reqs)  # the same lines, no more and no fewer
+
+    def test_symbol_fallback_is_visible_with_its_cost(self):
+        _, notes = contextpack.optimize_files(self.root, ["a.ts#sym=nope"])
+        self.assertGreater(notes[0]["wholeFileBytes"], 100)
+
     def test_unsafe_paths_still_refused_after_shaping(self):
         files, _ = contextpack.optimize_files(self.root, ["../x.ts#sym=a", ".env#L1-L2"])
         _, manifest = contextpack.build_pack(self.root, files)
@@ -195,6 +265,17 @@ class ContextOptimizationTests(unittest.TestCase):
     def test_manifest_records_an_estimated_size(self):
         _, manifest = contextpack.build_pack(self.root, ["a.ts"])
         self.assertEqual(manifest["estimatedTokens"], contextpack.estimate_tokens(len(_.encode())))
+
+    def test_cli_context_plan_and_resume(self):
+        ah = os.path.join(HERE, "..", "..", "tools", "ah.py")
+        out = subprocess.run([sys.executable, ah, "context", "plan", "--project", self.root, "--files", "a.ts#sym=alpha", "a.ts#L5-L9", "--optimize"], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        plan = json.loads(out.stdout)
+        self.assertEqual(plan["files"], ["a.ts#L3-L9"])
+        self.assertTrue(plan["estimate"])
+        out = subprocess.run([sys.executable, ah, "context", "resume", "--project", self.root, "--changed", "a.ts", "--remaining", "x"], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("ALREADY DONE", out.stdout)
 
     def test_resume_pack_lists_done_files_without_their_text(self):
         subprocess.run(["git", "init", "-q", self.root], check=True)
