@@ -11,30 +11,8 @@ import json
 
 def input_side_tokens(data):
     """Return (cumulative input-side tokens, number of distinct responses with usage) from raw stream bytes; a partial last line is ignored."""
-    seen, total = set(), 0
-    lines = data.decode("utf-8", "replace").split("\n")
-    if not data.endswith(b"\n"):
-        lines = lines[:-1]  # the last line may still be arriving
-    for line in lines:
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(event, dict) or event.get("type") != "assistant" or not isinstance(event.get("message"), dict):
-            continue
-        message = event["message"]
-        usage = message.get("usage")
-        mid = message.get("id")
-        if not isinstance(usage, dict) or mid is None or mid in seen:
-            continue
-        parts = [usage.get(k) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")]
-        if all(isinstance(p, int) and not isinstance(p, bool) and p >= 0 for p in parts):
-            seen.add(mid)
-            total += sum(parts)
-    return total, len(seen)
+    sizes = response_sizes(data)
+    return sum(sizes), len(sizes)
 
 
 def response_sizes(data):
