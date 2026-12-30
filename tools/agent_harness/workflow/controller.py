@@ -360,6 +360,8 @@ class _Run:
         if entry is None:
             return self._block(["APPROVAL_STATE_INCONSISTENT"], resume=s["resumeState"])
         if entry["status"] == "DENIED":
+            if entry["request"].get("optional"):
+                return self.to(s["resumeState"])  # the owner said no to something the run does not need: go on, the gate will leave it out and record it
             return self._fail(["APPROVAL_DENIED:" + entry["request"]["action"]])
         if entry["status"] == "PENDING":
             self.stop = True
@@ -380,7 +382,7 @@ class _Run:
         self.to(s["workState"], ["RESUMED_AFTER_INTERRUPTION"])
 
     # ---- approvals
-    def gate(self, action, target, scope=None):
+    def gate(self, action, target, scope=None, optional=False):
         """True if an unconsumed approval for exactly this (run, action, target) exists and was consumed now."""
         scope = dict(scope or {})
         scope.setdefault("maxUses", 1)
@@ -399,10 +401,34 @@ class _Run:
                     return False
         request_id = "req-%d" % (s["lastSeq"] + 1)
         body = {"taskId": self.spec.task_id, "runId": self.spec.run_id, "action": action, "target": target, "scope": scope, "requestId": request_id}
+        if optional:
+            body["optional"] = True  # part of the request (and its digest): a denial of this request must not fail the run
         digest = hashlib.sha256(canonical(body)).hexdigest()
         self.append("approval_requested", dict(body, digest=digest, resumeState=s["state"]))
         self.to(st.APPROVAL_REQUIRED, ["APPROVAL_REQUIRED:" + action], resume=s["state"], stop=True)
         return False
+
+    def gate_optional(self, action, target, scope=None):
+        """Like gate(), for something the run does not need in order to be judged.
+
+        Returns "GRANTED" (an approval was consumed now), "DENIED" (the owner said no: nothing fails, the caller leaves the thing out and records it as not run)
+        or None (no answer yet: the run paused and asked, exactly as gate() does). Never used for a required check or for a host call.
+        """
+        scope = dict(scope or {})
+        scope.setdefault("maxUses", 1)
+        s = self.state()
+        for digest, entry in s["approvals"].items():
+            req = entry["request"]
+            if req["action"] == action and req["target"] == target and req["scope"] == scope:
+                if entry["status"] == "GRANTED":
+                    self.append("approval_consumed", {"digest": digest, "action": action, "target": target})
+                    return "GRANTED"
+                if entry["status"] == "DENIED":
+                    return "DENIED"
+                if entry["status"] == "PENDING":
+                    self.to(st.APPROVAL_REQUIRED, ["APPROVAL_REQUIRED:" + action], resume=s["state"], stop=True)
+                    return None
+        return "GRANTED" if self.gate(action, target, scope, optional=True) else None  # no request yet: gate() files it and pauses (it cannot fail here)
 
     def gates_before(self, point):
         for action, target, before in self.spec.gates:
@@ -713,12 +739,25 @@ class _Run:
         fixers = runner.validate_fixers(profile.get("commands"))
         if fixers and not self.run_fixers(fixers):
             return False
-        approved = []
+        approved, denied = [], []
+        required = set((profile.get("evidence") or {}).get("requiredChecks") or [])
         for cmd in commands:
             if cmd["heavy"] and (not cmd.get("platforms") or any(sys.platform.startswith(p) for p in cmd["platforms"])):
-                if not self.gate("heavy_host_test", cmd["id"], {"maxUses": 1}):
+                if cmd["id"] in required:
+                    # a required check that is not approved can never be judged: the run fails, as before
+                    if not self.gate("heavy_host_test", cmd["id"], {"maxUses": 1}):
+                        return False
+                    approved.append(cmd["id"])
+                    continue
+                answer = self.gate_optional("heavy_host_test", cmd["id"], {"maxUses": 1})
+                if answer is None:
                     return False
-                approved.append(cmd["id"])
+                if answer == "GRANTED":
+                    approved.append(cmd["id"])
+                else:
+                    denied.append(cmd["id"])
+                    if not any(e["type"] == "optional_check_not_run" and e["data"].get("id") == cmd["id"] for e in self.events):
+                        self.append("optional_check_not_run", {"id": cmd["id"], "reason": "APPROVAL_DENIED"})
         s = self.state()
         remaining = spec.budget.max_wall_seconds - (s["wallMs"] + s["wallUnknownMs"]) / 1000.0
         if remaining <= 0:
@@ -747,7 +786,7 @@ class _Run:
             snapshot = {"treeSha256": before["treeSha256"], "fileCount": before["fileCount"], "changedFiles": dict(sorted(artifacts.items()))}
         try:
             result = runner.run_checks(commands, spec.project_root, spec.run_id, spec.task_id, spec.project_id, spec.commit_sha, out_dir,
-                                       approved_heavy=approved, cancel_event=self.cancel_event, time_budget_s=remaining, snapshot=snapshot,
+                                       approved_heavy=approved, denied_heavy=denied, cancel_event=self.cancel_event, time_budget_s=remaining, snapshot=snapshot,
                                        fail_fast=bool((profile.get("commands") or {}).get("failFast", False)))
         except runner.Cancelled:
             result, error = None, "CANCELLED"

@@ -174,13 +174,18 @@ MUTANTS = [
     ("unstartable check retried as a code failure", "workflow/controller.py", "if unrunnable:", "if False:"),
     ("spawn failure not classified as configuration", "workflow/controller.py", 'why == "EXECUTABLE_NOT_FOUND" or why.startswith("SPAWN_FAILED:")', 'why == "EXECUTABLE_NOT_FOUND"'),
     ("input device approval action unknown", "profile.py", '"input_device_control")', '"input_device_ctl")'),
+    ("denial of an optional heavy check fails the run", "workflow/controller.py", 'if entry["request"].get("optional"):', "if False:"),
+    ("required heavy check treated as optional", "workflow/controller.py", 'if cmd["id"] in required:', "if False:"),
+    ("denied optional check not recorded", "workflow/controller.py", 'self.append("optional_check_not_run", {"id": cmd["id"], "reason": "APPROVAL_DENIED"})', "pass"),
+    ("optional request not marked optional", "workflow/controller.py", 'body["optional"] = True', "pass"),
+    ("denied check reported as merely unapproved", "runner.py", '"APPROVAL_DENIED" if cid in denied_heavy else "APPROVAL_REQUIRED"', '"APPROVAL_REQUIRED"'),
 ]
 
 
 def modules_for(filename):
     """Only the tests that exercise the mutated file (fail-fast), so the check stays quick."""
     if filename == "runner.py":
-        return ["test_runner", "test_fixers", "test_adaptive", "test_preflight"]
+        return ["test_runner", "test_fixers", "test_adaptive", "test_preflight", "test_approval_policy"]
     if filename == "workflow/usage_report.py":
         return ["test_usage_accounting", "test_context", "test_adaptive"]
     if filename in ("contextpack.py", "trace.py", "workflow/routing.py", "workflow/cli_workflow.py", "hosts/stream_usage.py"):
@@ -188,7 +193,7 @@ def modules_for(filename):
     if filename in ("hosts/process.py", "hosts/base.py"):
         return ["test_hosts", "test_adaptive"]
     if filename in ("workflow/controller.py", "workflow/spec.py", "workflow/budget.py"):
-        return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive", "test_preflight"]
+        return ["test_workflow", "test_runner", "test_fixers", "test_context", "test_adaptive", "test_preflight", "test_approval_policy"]
     if filename in ("profile.py", "profile_cli.py"):
         return ["test_peephole"]
     if filename == "workflow/ledger.py":
